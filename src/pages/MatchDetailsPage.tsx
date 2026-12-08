@@ -1,0 +1,484 @@
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { AppHeader } from '../components/AppHeader/AppHeader';
+import { CombinedStatsTable } from '../components/CombinedStatsTable/CombinedStatsTable';
+import { EmptyState, LoadingState } from '../components/States/States';
+import { TeamLogo } from '../components/TeamLogo/TeamLogo';
+import { useMatchesContext } from '../contexts/MatchesContext';
+import { useMatchDetails } from '../hooks/useMatchDetails';
+import { UnifiedMatchesCache } from '../services/unifiedCache';
+import type { IFixtureData } from '../types';
+import { getTeamForm } from '../utils/matchFormUtils';
+import { formatDate, getMatchStatusInfo } from '../utils/matchRowUtils';
+import {
+  calculateH2HStats,
+  calculateTeamStats,
+} from '../utils/MatchStatsCalculator';
+import styles from './MatchDetailsPage.module.css';
+
+type TabType = 'home' | 'away' | 'h2h' | 'homeLast5' | 'awayLast5';
+
+interface LocationState {
+  match?: IFixtureData;
+  sl?: boolean;
+}
+
+const SPECIAL_STATUSES = [
+  'AET',
+  'PEN',
+  'INT',
+  'PST',
+  'CANC',
+  'ABD',
+  'AWD',
+  'WO',
+  'FT',
+];
+
+// ---------- small presentational pieces ----------
+
+const FormLetters = ({ form }: { form: string }) => (
+  <div className={styles.form}>
+    {form.split('').map((letter, i) => (
+      <span
+        key={i}
+        className={`${styles.formLetter} ${
+          letter === 'W'
+            ? styles.formWin
+            : letter === 'D'
+              ? styles.formDraw
+              : letter === 'L'
+                ? styles.formLoss
+                : styles.formMissing
+        }`}
+      >
+        {letter}
+      </span>
+    ))}
+  </div>
+);
+
+const PredictionRow = ({
+  match,
+  homeLast5,
+  awayLast5,
+  sl,
+}: {
+  match: IFixtureData;
+  homeLast5: IFixtureData[];
+  awayLast5: IFixtureData[];
+  sl: boolean;
+}) => {
+  const {
+    isMatchLive,
+    isMatchNotStarted,
+    shouldShow1HScore,
+    statusDisplayText,
+    home1HScore,
+    away1HScore,
+    homeFTScore,
+    awayFTScore,
+    winner,
+  } = getMatchStatusInfo(match);
+
+  const { home, away } = match.teams;
+
+  return (
+    <div className={styles.prediction}>
+      <div className={styles.predTeams}>
+        {[
+          { team: home, side: 'home' as const },
+          { team: away, side: 'away' as const },
+        ].map(({ team, side }) => (
+          <div key={side} className={styles.predTeam}>
+            <TeamLogo name={team.name} logo={team.logo} showImage={sl} />
+            <span
+              className={`${styles.predTeamName} ${
+                winner === side ? styles.bold : ''
+              }`}
+            >
+              {team.name}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {!isMatchNotStarted && shouldShow1HScore && (
+        <div className={styles.scoreCol}>
+          <span className={styles.score1H}>{home1HScore}</span>
+          <span className={styles.score1H}>{away1HScore}</span>
+        </div>
+      )}
+      {!isMatchNotStarted && (
+        <div className={styles.scoreCol}>
+          <span className={`${styles.scoreFT} ${isMatchLive ? styles.live : ''}`}>
+            {homeFTScore}
+          </span>
+          <span className={`${styles.scoreFT} ${isMatchLive ? styles.live : ''}`}>
+            {awayFTScore}
+          </span>
+        </div>
+      )}
+
+      <div className={`${styles.statusCol} ${isMatchLive ? styles.live : ''}`}>
+        {statusDisplayText}
+      </div>
+
+      <div className={styles.formCol}>
+        <FormLetters form={getTeamForm(homeLast5, home.name)} />
+        <FormLetters form={getTeamForm(awayLast5, away.name)} />
+      </div>
+    </div>
+  );
+};
+
+interface HistoryRowProps {
+  match: IFixtureData;
+  focusTeamName?: string;
+  sl: boolean;
+}
+
+const HistoryRow = memo(({ match, focusTeamName, sl }: HistoryRowProps) => {
+  const {
+    shouldShow1HScore,
+    statusDisplayText,
+    home1HScore,
+    away1HScore,
+    homeFTScore,
+    awayFTScore,
+    winner,
+  } = getMatchStatusInfo(match);
+
+  const showStatus = SPECIAL_STATUSES.includes(match.fixture.status?.short ?? '');
+
+  let result: 'W' | 'D' | 'L' | null = null;
+  if (focusTeamName) {
+    const isHome = match.teams.home.name === focusTeamName;
+    const isAway = match.teams.away.name === focusTeamName;
+    if (isHome || isAway) {
+      if (winner === 'home') result = isHome ? 'W' : 'L';
+      else if (winner === 'away') result = isAway ? 'W' : 'L';
+      else result = 'D';
+    }
+  }
+
+  return (
+    <div className={styles.historyRow}>
+      <div className={styles.historyDate}>
+        <span>{formatDate(match.fixture.date)}</span>
+        <small>{new Date(match.fixture.date).getFullYear()}</small>
+      </div>
+
+      <div className={styles.historyTeams}>
+        {(['home', 'away'] as const).map(side => {
+          const team = match.teams[side];
+          return (
+            <div key={side} className={styles.historyTeam}>
+              <TeamLogo name={team.name} logo={team.logo} showImage={sl} size={20} />
+              <span className={`${styles.historyTeamName} ${winner === side ? styles.bold : ''}`}>
+                {team.name}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className={styles.historyStatus}>{showStatus ? statusDisplayText : ''}</div>
+
+      {shouldShow1HScore && (
+        <div className={styles.scoreCol}>
+          <span className={styles.score1H}>{home1HScore}</span>
+          <span className={styles.score1H}>{away1HScore}</span>
+        </div>
+      )}
+      <div className={styles.scoreCol}>
+        <span className={styles.scoreFT}>{homeFTScore}</span>
+        <span className={styles.scoreFT}>{awayFTScore}</span>
+      </div>
+
+      <div className={styles.historyResult}>
+        {result && (
+          <span
+            className={`${styles.formLetter} ${
+              result === 'W'
+                ? styles.formWin
+                : result === 'D'
+                  ? styles.formDraw
+                  : styles.formLoss
+            }`}
+          >
+            {result}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+});
+
+// ---------- main view (match is known) ----------
+
+const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) => {
+  const [activeTab, setActiveTab] = useState<TabType>('home');
+  const [showStats, setShowStats] = useState(true);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const {
+    homeMatches,
+    awayMatches,
+    h2hMatches,
+    homeMatchesLast5,
+    awayMatchesLast5,
+    prediction,
+    error,
+  } = useMatchDetails(match);
+
+  const homeName = match.teams.home.name;
+  const awayName = match.teams.away.name;
+
+  const tabs: { id: TabType; title: string; label: string }[] = [
+    { id: 'home', title: 'HOME', label: homeName },
+    { id: 'away', title: 'AWAY', label: awayName },
+    { id: 'h2h', title: 'H2H', label: 'Matches' },
+    { id: 'homeLast5', title: 'LAST', label: homeName },
+    { id: 'awayLast5', title: 'LAST', label: awayName },
+  ];
+
+  const data = useMemo(() => {
+    switch (activeTab) {
+      case 'h2h': {
+        const forStats = h2hMatches.slice(0, 5);
+        return {
+          matches: h2hMatches,
+          type: 'h2h' as const,
+          stats5: calculateH2HStats(forStats),
+          stats10: undefined,
+          statsCount: forStats.length,
+          focusTeam: undefined,
+          empty: 'No H2H matches found',
+        };
+      }
+      case 'home': {
+        const list = homeMatches.filter(m => m.teams.home.name === homeName);
+        return {
+          matches: list,
+          type: 'team' as const,
+          stats5: calculateTeamStats(list.slice(0, 5), homeName),
+          stats10: calculateTeamStats(list.slice(0, 10), homeName),
+          statsCount: list.length,
+          focusTeam: homeName,
+          empty: 'No Home matches found',
+        };
+      }
+      case 'away': {
+        const list = awayMatches.filter(m => m.teams.away.name === awayName);
+        return {
+          matches: list,
+          type: 'team' as const,
+          stats5: calculateTeamStats(list.slice(0, 5), awayName),
+          stats10: calculateTeamStats(list.slice(0, 10), awayName),
+          statsCount: list.length,
+          focusTeam: awayName,
+          empty: 'No Away matches found',
+        };
+      }
+      case 'homeLast5':
+        return {
+          matches: homeMatchesLast5,
+          type: 'team' as const,
+          stats5: calculateTeamStats(homeMatchesLast5.slice(0, 5), homeName),
+          stats10: calculateTeamStats(homeMatchesLast5.slice(0, 10), homeName),
+          statsCount: homeMatchesLast5.length,
+          focusTeam: homeName,
+          empty: 'No matches found',
+        };
+      default:
+        return {
+          matches: awayMatchesLast5,
+          type: 'team' as const,
+          stats5: calculateTeamStats(awayMatchesLast5.slice(0, 5), awayName),
+          stats10: calculateTeamStats(awayMatchesLast5.slice(0, 10), awayName),
+          statsCount: awayMatchesLast5.length,
+          focusTeam: awayName,
+          empty: 'No matches found',
+        };
+    }
+  }, [
+    activeTab,
+    h2hMatches,
+    homeMatches,
+    awayMatches,
+    homeMatchesLast5,
+    awayMatchesLast5,
+    homeName,
+    awayName,
+  ]);
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: 0 });
+  }, [activeTab]);
+
+  const tableTitle =
+    activeTab === 'h2h'
+      ? 'H2H Matches'
+      : activeTab === 'home'
+        ? `Home Matches - ${homeName}`
+        : activeTab === 'away'
+          ? `Away Matches - ${awayName}`
+          : `Last Matches - ${activeTab === 'homeLast5' ? homeName : awayName}`;
+
+  return (
+    <>
+      <PredictionRow
+        match={match}
+        homeLast5={homeMatchesLast5}
+        awayLast5={awayMatchesLast5}
+        sl={sl}
+      />
+
+      {error && (
+        <div className={styles.notice} role="status">
+          Limited data available: {error}
+        </div>
+      )}
+
+      <div className={styles.tabs} role="tablist">
+        {tabs.map(t => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === t.id}
+            className={`${styles.tab} ${activeTab === t.id ? styles.tabActive : ''}`}
+            onClick={() => setActiveTab(t.id)}
+          >
+            <span className={styles.tabTitle}>{t.title}</span>
+            <span className={styles.tabLabel}>{t.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {data.matches.length > 0 ? (
+        <>
+          <button
+            type="button"
+            className={styles.tableToggle}
+            aria-expanded={showStats}
+            onClick={() => setShowStats(v => !v)}
+          >
+            <span className={styles.tableTitle}>{tableTitle}</span>
+            <span className={styles.tableAction}>{showStats ? 'collapse' : 'expand'}</span>
+          </button>
+
+          {showStats && (
+            <CombinedStatsTable
+              type={data.type}
+              stats5={data.stats5}
+              stats10={data.stats10}
+              homeTeamName={homeName}
+              awayTeamName={awayName}
+              prediction={prediction}
+              actualMatchCount={data.statsCount}
+            />
+          )}
+
+          <div className={styles.history} ref={listRef}>
+            {data.matches.map(m => (
+              <HistoryRow
+                key={`${m.fixture.id}-${activeTab}`}
+                match={m}
+                focusTeamName={data.focusTeam}
+                sl={sl}
+              />
+            ))}
+          </div>
+        </>
+      ) : (
+        <EmptyState message={data.empty} />
+      )}
+    </>
+  );
+};
+
+// ---------- route component ----------
+
+export const MatchDetailsPage = () => {
+  const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { getSingleMatch, loadMatchDetails, isInitialLoadComplete, sl, version } =
+    useMatchesContext();
+
+  const fixtureId = Number(id);
+  const state = location.state as LocationState | null;
+
+  // Prefer the freshest copy from the context (live score), fall back to router state.
+  const match = useMemo(
+    () => getSingleMatch(fixtureId) ?? state?.match,
+    // getSingleMatch reads from refs; `version` signals that the data changed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [fixtureId, state?.match, version, isInitialLoadComplete],
+  );
+  const showLogos = sl || !!state?.sl;
+
+  // Direct link / reload: details are not cached yet -> fetch them once.
+  const [detailsKey, setDetailsKey] = useState(0);
+  const loadRef = useRef(loadMatchDetails);
+  loadRef.current = loadMatchDetails;
+  const hasMatch = !!match;
+
+  useEffect(() => {
+    if (!hasMatch || !Number.isFinite(fixtureId)) return;
+    const cache = UnifiedMatchesCache.getInstance();
+    if (cache.getMatchDetailsCacheByMatchIdSync(fixtureId)) return;
+
+    let cancelled = false;
+    void loadRef.current(fixtureId).then(result => {
+      if (!cancelled && result.success) setDetailsKey(k => k + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasMatch, fixtureId]);
+
+  const handleBack = () => {
+    if (location.key !== 'default') navigate(-1);
+    else navigate('/', { replace: true });
+  };
+
+  if (!match) {
+    return (
+      <>
+        <AppHeader title="Match" onBack={handleBack} />
+        {isInitialLoadComplete ? (
+          <EmptyState
+            message="Match not found"
+            buttonText="Back to matches"
+            onAction={() => navigate('/', { replace: true })}
+          />
+        ) : (
+          <LoadingState />
+        )}
+      </>
+    );
+  }
+
+  const kickoff = new Date(match.fixture.date).toLocaleString('en-GB', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  return (
+    <>
+      <AppHeader
+        title={match.league.name}
+        subtitle={`${match.league.country} - ${kickoff}`}
+        onBack={handleBack}
+        hideThemeToggle
+      />
+      <MatchDetailsView key={detailsKey} match={match} sl={showLogos} />
+    </>
+  );
+};

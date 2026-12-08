@@ -1,0 +1,46 @@
+.bar {
+  flex: none;
+  display: flex;
+  justify-content: space-around;
+  padding: 4px 4px calc(4px + var(--safe-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+.button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+}
+
+.button:disabled {
+  opacity: 0.45;
+}
+
+.icon {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.active .label {
+  color: var(--c-yellow);
+}
+
+:global(.theme-light) .active .label {
+  color: var(--c-primary);
+}

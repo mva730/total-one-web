@@ -1,0 +1,110 @@
+.container {
+  flex: none;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.headerTitle {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.labels {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.label {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--chip-active-bg);
+  color: var(--chip-active-text);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.arrow {
+  flex: none;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.table {
+  display: flex;
+  gap: 4px;
+  padding: 0 8px 8px;
+}
+
+.column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.columnTitle {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: pre-line;
+  font-size: 10px;
+  line-height: 1.15;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cell {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: var(--chip-bg);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cellActive {
+  background: var(--chip-active-bg);
+  color: var(--chip-active-text);
+}
+
+.cellEmpty {
+  background: transparent;
+}
+
+.reset {
+  height: 28px;
+  border-radius: 4px;
+  background: var(--c-danger);
+  color: var(--c-white);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.reset:disabled {
+  background: var(--chip-bg);
+  color: var(--text-dim);
+}

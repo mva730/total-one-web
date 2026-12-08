@@ -1,0 +1,27 @@
+.errorBanner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--c-warning);
+  color: var(--c-gray-900);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.errorDot {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--c-gray-900);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

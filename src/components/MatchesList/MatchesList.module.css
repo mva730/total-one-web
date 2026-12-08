@@ -1,0 +1,41 @@
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.group {
+  padding: 2px 16px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--c-gray-100);
+  border-left: 4px solid transparent;
+}
+
+.groupSticky {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.groupMy {
+  background: var(--c-red);
+  border-left-color: var(--c-red);
+}
+
+.groupWorld {
+  background: var(--c-border-world);
+  border-left-color: var(--c-border-world);
+}
+
+.groupCountries {
+  background: var(--c-border-countries);
+  border-left-color: var(--c-border-countries);
+}
+
+.groupOther {
+  background: var(--c-border-other);
+  border-left-color: var(--c-border-other);
+}

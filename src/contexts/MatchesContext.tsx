@@ -1,0 +1,760 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { getAvailableDates } from '../hooks/useDateManagement';
+import { dateService } from '../services/dateService';
+import { FootballApiService } from '../services/footballApiService';
+import { UnifiedMatchesCache } from '../services/unifiedCache';
+import type { IFixtureData, IInternalEnrichedFixture } from '../types';
+import { TOTAL_ITEMS } from '../types/constants';
+
+type AppVisibility = 'visible' | 'hidden';
+
+const MatchesErrorType = {
+  INTERNET_CONNECTION: 'internet-connection',
+  INITIAL_LOAD: 'initial-load',
+  LIVE_UPDATE: 'live-update',
+  RELOAD_ALL: 'reload-all',
+  RELOAD_DATE: 'reload-date',
+  MATCH_DETAILS: 'match-details',
+  WEEKLY_REPORT: 'weekly-report',
+} as const;
+
+type MatchesErrorType =
+  (typeof MatchesErrorType)[keyof typeof MatchesErrorType];
+
+export type ContextError = { type: MatchesErrorType; message: string } | null;
+
+interface MatchesContextType {
+  isInitialLoadComplete: boolean;
+  startLiveUpdates: () => void;
+  getMatchesByDate: (date: string) => IFixtureData[];
+  getWeeklyReportMatches: () => IFixtureData[];
+  loadWeeklyReportData: () => Promise<{ success: boolean }>;
+  getLiveMatches: () => IFixtureData[];
+  getSingleMatch: (fixtureId: number) => IFixtureData | undefined;
+  getFavouriteMatches: () => IFixtureData[];
+  getLeagueMatches: (leagueId: number, selectedDate: string) => IFixtureData[];
+  getLeagueMatchesLive: (leagueId: number) => IFixtureData[];
+  toggleFavourite: (matchId: number) => void;
+  isFavourite: (matchId: number) => boolean;
+  loadMatchesForDate: (date: string) => Promise<{ success: boolean }>;
+  refreshLiveMatches: () => Promise<void>;
+  reloadMatchesOnAppStart: () => Promise<void>;
+  loadMatchDetails: (fixtureId: number) => Promise<LoadMatchDetailsResult>;
+  isAppLoading: boolean;
+  isWaitingForConnection: boolean;
+  version: number;
+  error: ContextError;
+  clearError: () => void;
+  sl: boolean;
+}
+
+const MatchesContext = createContext<MatchesContextType | null>(null);
+
+const LIVE_STATUS_SET = new Set(['1H', '2H', 'HT', 'ET', 'BT', 'LIVE']);
+
+export interface LoadMatchDetailsResult {
+  success: boolean;
+  details?: IInternalEnrichedFixture;
+  isFromCache?: boolean;
+}
+
+// ✅ Новый интерфейс для хранения матчей по дням
+interface MatchesByDate {
+  [date: string]: {
+    matches: Map<number, IFixtureData>; // матчи этой даты
+  };
+}
+
+const useFavourites = () => {
+  const favouriteMatchIdsRef = useRef<Set<number>>(new Set());
+  const [favouritesVersion, setFavouritesVersion] = useState(0);
+  const cache = UnifiedMatchesCache.getInstance();
+
+  const saveFavouriteIdsToCache = useCallback(async () => {
+    try {
+      await cache.setFavouriteMatchIds([...favouriteMatchIdsRef.current]);
+      console.log(
+        `⭐ Saved ${favouriteMatchIdsRef.current.size} favourite IDs to cache`,
+      );
+    } catch (error) {
+      console.error('Failed to save favourites to cache:', error);
+    }
+  }, [cache]);
+
+  const loadFavouriteIdsFromCache = useCallback(async () => {
+    try {
+      const favouriteIds = await cache.getFavouriteMatchIds();
+      favouriteMatchIdsRef.current = new Set(favouriteIds);
+      console.log(`⭐ Loaded ${favouriteIds.length} favourite IDs from cache`);
+    } catch (error) {
+      console.error('Failed to load favourites from cache:', error);
+    }
+  }, [cache]);
+
+  const toggleFavourite = useCallback(
+    (matchId: number) => {
+      if (favouriteMatchIdsRef.current.has(matchId)) {
+        favouriteMatchIdsRef.current.delete(matchId);
+        console.log(`➖ Removed ${matchId} from favourites`);
+      } else {
+        favouriteMatchIdsRef.current.add(matchId);
+        console.log(`➕ Added ${matchId} to favourites`);
+      }
+      saveFavouriteIdsToCache();
+      setFavouritesVersion(prev => prev + 1);
+    },
+    [saveFavouriteIdsToCache],
+  );
+
+  const isFavourite = useCallback((matchId: number): boolean => {
+    return favouriteMatchIdsRef.current.has(matchId);
+  }, []);
+
+  const getFavouriteMatches = useCallback(
+    (matchesByDate: MatchesByDate): IFixtureData[] => {
+      const matches: IFixtureData[] = [];
+
+      favouriteMatchIdsRef.current.forEach(matchId => {
+        // Ищем матч по всем датам
+        for (const date in matchesByDate) {
+          const dateData = matchesByDate[date];
+          const match = dateData.matches.get(matchId);
+          if (match) {
+            matches.push(match);
+            break;
+          }
+        }
+      });
+
+      return matches;
+    },
+    [],
+  );
+
+  return {
+    favouritesVersion,
+    toggleFavourite,
+    isFavourite,
+    getFavouriteMatches,
+    loadFavouriteIdsFromCache,
+  };
+};
+
+export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const slRef = useRef<boolean>(false);
+
+  // ✅ Храним матчи по дням в ref
+  const matchesByDateRef = useRef<MatchesByDate>({});
+  const liveUpdateIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const {
+    favouritesVersion,
+    toggleFavourite,
+    isFavourite,
+    getFavouriteMatches: getFavouriteMatchesFromHook,
+    loadFavouriteIdsFromCache,
+  } = useFavourites();
+
+  const [isInitialLoadComplete, setIsInitialLoadComplete] = useState(false);
+  const [version, setVersion] = useState(0);
+  const [isAppLoading, setIsAppLoading] = useState(true);
+  const [isWaitingForConnection, setWaitingForConnection] = useState(true);
+  const [error, setError] = useState<{
+    type: MatchesErrorType;
+    message: string;
+  } | null>(null);
+  const alertShownRef = useRef(false);
+
+  const appStateRef = useRef<AppVisibility>(
+    document.visibilityState === 'hidden' ? 'hidden' : 'visible',
+  );
+  const prevStateRef = useRef<AppVisibility>(appStateRef.current);
+  const lastInactiveTimeRef = useRef<number>(0);
+
+  const footballApi = FootballApiService.getInstance();
+
+  const clearError = useCallback(() => setError(null), []);
+
+  // ✅ Функция обновления матчей для конкретной даты
+  const updateMatchesRefWithMatchesForDate = useCallback(
+    (date: string, matches: IFixtureData[]) => {
+      if (!matchesByDateRef.current[date]) {
+        matchesByDateRef.current[date] = {
+          matches: new Map(),
+        };
+      }
+
+      const dateData = matchesByDateRef.current[date];
+
+      // Очищаем старые матчи этой даты
+      dateData.matches.clear();
+
+      // Добавляем новые матчи
+      matches.forEach(match => {
+        dateData.matches.set(match.fixture.id, {
+          ...match,
+          localDate: date,
+        });
+      });
+      console.log(`✅ Updated ${matches.length} matches for date: ${date}`);
+    },
+    [],
+  );
+
+  // ✅ Функция обновления live матчей
+  const updateMatchesRefWithLiveMatches = useCallback(
+    (fixturesByDate: Record<string, IFixtureData[]>) => {
+      Object.entries(fixturesByDate).forEach(([date, matches]) => {
+        updateMatchesRefWithMatchesForDate(date, matches);
+      });
+
+      setVersion(prev => prev + 1);
+    },
+    [updateMatchesRefWithMatchesForDate],
+  );
+
+  // ✅ Функция для получения матчей по дате
+  const getMatchesByDate = (date: string): IFixtureData[] => {
+    const dateData = matchesByDateRef.current[date];
+    if (!dateData) return [];
+    return Array.from(dateData.matches.values());
+  };
+
+  // ✅ Функция для получения матчей по дате
+  const getWeeklyReportMatches = (): IFixtureData[] => {
+    const availableDates = getAvailableDates(dateService.getToday()).slice(
+      0,
+      TOTAL_ITEMS,
+    );
+
+    const result = availableDates.flatMap(d => {
+      const dateData = matchesByDateRef.current[d];
+      if (dateData?.matches) {
+        const matches = Array.from(dateData.matches.values());
+        console.log(`Date ${d}: ${matches.length} matches`);
+        return matches;
+      }
+      return [];
+    });
+
+    return result;
+  };
+
+  const loadWeeklyReportData = useCallback(async (): Promise<{
+    success: boolean;
+  }> => {
+    const allAvailableDates = getAvailableDates(
+      dateService.getToday(),
+      TOTAL_ITEMS,
+    ).slice(0, TOTAL_ITEMS);
+
+    // Фильтруем даты, для которых еще нет загруженных матчей
+    const availableDates = allAvailableDates.filter(date => {
+      // Безопасно получаем данные по дате
+      const dateData = matchesByDateRef.current[date];
+
+      // Если данных нет вообще - дата подходит для загрузки
+      if (!dateData) {
+
+        console.log(`📅 Date ${date}: no data - needs loading`);
+        return true;
+      }
+
+      // Если есть данные, но нет matches
+      if (!dateData.matches) {
+        console.log(`📅 Date ${date}: has data but no matches - needs loading`);
+        return true;
+      }
+
+      // Проверяем количество матчей
+      const hasMatches = dateData.matches.size > 0;
+      console.log(
+        `📅 Date ${date}: has ${dateData.matches.size} matches - ${
+          hasMatches ? 'already loaded' : 'needs loading'
+        }`,
+      );
+
+      // Возвращаем true если матчей нет (нужно загрузить)
+      return !hasMatches;
+    });
+
+    if (!availableDates.length) {
+      console.log('All dates are ready for report');
+      return { success: true };
+    }
+
+    setIsAppLoading(true);
+    try {
+      const result = await footballApi.getFixturesByDates(
+        availableDates,
+        20000,
+      );
+      setError(null);
+
+      Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
+        updateMatchesRefWithMatchesForDate(date, matches);
+      });
+
+      return { success: true };
+    } catch (error) {
+      setError({
+        type: MatchesErrorType.WEEKLY_REPORT,
+        message: error instanceof Error ? error.message : String(error),
+      });
+      return { success: false };
+    } finally {
+      setIsAppLoading(false);
+    }
+  }, [footballApi, updateMatchesRefWithMatchesForDate]);
+
+  const getLiveMatches = (): IFixtureData[] => {
+    const datesToCheck = [dateService.getToday(), dateService.getYesterday()];
+
+    return datesToCheck.flatMap(date => {
+      const dateData = matchesByDateRef.current[date];
+      if (!dateData) return [];
+
+      return Array.from(dateData.matches.values()).filter(match =>
+        LIVE_STATUS_SET.has(match.fixture.status.short),
+      );
+    });
+  };
+
+  const getSingleMatch = (fixtureId: number): IFixtureData | undefined => {
+    return [dateService.getToday(), dateService.getYesterday()]
+      .map(date => matchesByDateRef.current[date]?.matches.get(fixtureId))
+      .find(Boolean);
+  };
+
+  // ✅ Функция для получения избранных матчей
+  const getFavouriteMatches = (): IFixtureData[] => {
+    return getFavouriteMatchesFromHook(matchesByDateRef.current);
+  };
+
+  // ✅ Функция для получения матчей лиги
+  const getLeagueMatchesLive = (leagueId: number): IFixtureData[] => {
+    const matches: IFixtureData[] = [];
+
+    const dates = [dateService.getToday(), dateService.getYesterday()];
+
+    for (const date of dates) {
+      const dateData = matchesByDateRef.current[date];
+      if (dateData) {
+        dateData.matches.forEach(match => {
+          if (
+            match.league.id === leagueId &&
+            LIVE_STATUS_SET.has(match.fixture.status.short)
+          ) {
+            matches.push(match);
+          }
+        });
+      }
+    }
+
+    return matches;
+  };
+
+  const getLeagueMatches = (
+    leagueId: number,
+    selectedDate: string,
+  ): IFixtureData[] => {
+    const matches: IFixtureData[] = [];
+
+    const dateData = matchesByDateRef.current[selectedDate];
+    if (dateData) {
+      dateData.matches.forEach(match => {
+        if (match.league.id === leagueId) {
+          matches.push(match);
+        }
+      });
+    }
+    return matches;
+  };
+
+  const updateLiveData = useCallback(async () => {
+    try {
+      // ✅ Live-обновления только для сегодня и вчера
+      const yesterday = dateService.getYesterday();
+      const today = dateService.getToday();
+      const result = await footballApi.getFixturesByDates(
+        [yesterday, today],
+        7000,
+      );
+
+      if (result === undefined) {
+        return false;
+      }
+
+      setError(null);
+      updateMatchesRefWithLiveMatches(result.fixturesByDate);
+
+      console.log(`🔄 Live update: ${yesterday} & ${today}`);
+      return true;
+    } catch (error) {
+      setError({ type: MatchesErrorType.LIVE_UPDATE, message: error instanceof Error ? error.message : String(error) });
+      return false;
+    }
+  }, [footballApi, updateMatchesRefWithLiveMatches]);
+
+  const refreshLiveMatches = useCallback(async () => {
+    try {
+      await updateLiveData();
+    } catch (error) {
+      console.error('Failed to refresh live matches:', error);
+    }
+  }, [updateLiveData]);
+
+  const restartLiveUpdates = useCallback(() => {
+    if (liveUpdateIntervalRef.current) {
+      console.log('Method: restartLiveUpdates. Clearing previous interval');
+      clearInterval(liveUpdateIntervalRef.current);
+      liveUpdateIntervalRef.current = null;
+    }
+
+    liveUpdateIntervalRef.current = setInterval(updateLiveData, 20000);
+    console.log('🔄 Live updates interval restarted');
+  }, [updateLiveData]);
+
+  const refreshDataOnResume = useCallback(async () => {
+    try {
+      console.log('🔄 Refreshing data after app resume...');
+      await updateLiveData();
+      restartLiveUpdates();
+    } catch (error) {
+      console.error('Failed to refresh data on resume:', error);
+    }
+  }, [updateLiveData, restartLiveUpdates]);
+
+  const handleVisibilityChange = useCallback(() => {
+    const nextAppState: AppVisibility =
+      document.visibilityState === 'hidden' ? 'hidden' : 'visible';
+
+    console.log(
+      `📱 Visibility changed: ${appStateRef.current} -> ${nextAppState}`,
+    );
+
+    if (nextAppState === 'hidden') {
+      footballApi.cancelAllRequests();
+      if (liveUpdateIntervalRef.current) {
+        clearInterval(liveUpdateIntervalRef.current);
+        liveUpdateIntervalRef.current = null;
+      }
+      lastInactiveTimeRef.current = Date.now();
+      prevStateRef.current = 'hidden';
+    } else if (nextAppState === 'visible' && prevStateRef.current === 'hidden') {
+      const timeInInactive = Date.now() - lastInactiveTimeRef.current;
+      console.log(
+        `🔄 Tab became visible after ${timeInInactive}ms. Starting live updates`,
+      );
+      refreshDataOnResume();
+      prevStateRef.current = 'visible';
+    }
+
+    appStateRef.current = nextAppState;
+  }, [footballApi, refreshDataOnResume]);
+
+  useEffect(() => {
+    if (!isInitialLoadComplete) return;
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [isInitialLoadComplete, handleVisibilityChange]);
+
+  const startLiveUpdates = useCallback(async () => {
+    setIsAppLoading(true);
+    try {
+      // const success = await updateLiveData();
+      //
+      // if (!success) {
+      //   throw new Error('Failed to start live updates');
+      // }
+
+      if (!liveUpdateIntervalRef.current) {
+        liveUpdateIntervalRef.current = setInterval(updateLiveData, 20000);
+        console.log('🔄 Live updates started');
+      }
+      setError(null);
+    } catch (error) {
+      setError({ type: MatchesErrorType.LIVE_UPDATE, message: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setIsAppLoading(false);
+    }
+  }, [updateLiveData]);
+
+  const loadMatchDetails = useCallback(
+    async (fixtureId: number): Promise<LoadMatchDetailsResult> => {
+      const cache = UnifiedMatchesCache.getInstance();
+
+      try {
+        console.log(`🔍 Loading enriched data for fixture: ${fixtureId}`);
+
+        // 2. Загружаем с API
+        const result = await footballApi.getEnrichedFixture(fixtureId, 5000);
+
+        // undefined означает отмену запроса
+        if (result === undefined) {
+          console.log(`⏸️ Request cancelled for fixture ${fixtureId}`);
+          return {
+            success: false,
+          };
+        }
+
+        // null означает отсутствие обогащенных данных
+        if (result === null) {
+          console.log(`❌ No enriched data available for fixture ${fixtureId}`);
+
+          if (!alertShownRef.current) {
+            alertShownRef.current = true;
+
+            window.alert('Match details are not available yet');
+            alertShownRef.current = false;
+          }
+
+          return {
+            success: false,
+          };
+        }
+
+        // 3. Успешно загружены обогащенные данные
+        console.log(`✅ Loaded enriched data for fixture ${fixtureId}`);
+
+        // Сохраняем в кэш
+        cache.setMatchDetailsScreenCacheSync(fixtureId, result);
+
+        return {
+          success: true,
+          details: result,
+          isFromCache: false,
+        };
+      } catch (error) {
+        console.error(
+          `❌ Failed to load enriched fixture ${fixtureId}:`,
+          error,
+        );
+
+        setError({
+          type: MatchesErrorType.MATCH_DETAILS,
+          message: (error instanceof Error ? error.message : 'Check internet connection'),
+        });
+
+        return {
+          success: false,
+        };
+      }
+    },
+    [footballApi],
+  );
+
+  const waitForConnection = useCallback(async () => {
+    setWaitingForConnection(true);
+
+    try {
+      let retries = 30;
+      let hasInternet = navigator.onLine;
+
+      while (!hasInternet && retries--) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        hasInternet = navigator.onLine;
+      }
+    } finally {
+      setWaitingForConnection(false);
+    }
+  }, []);
+
+  const loadInitialData = useCallback(async () => {
+    await new Promise(resolve => setTimeout(resolve, 200));
+
+    try {
+      await waitForConnection();
+      setIsAppLoading(true);
+      const isAvailable = await footballApi.isServerAvailable();
+      if (!isAvailable) {
+        throw new Error('Check internet connection');
+      }
+
+      const dates = getAvailableDates(dateService.getToday(), 1);
+      const result = await footballApi.getFixturesByDates(dates);
+
+      slRef.current = result.sl;
+
+      if (result === undefined) {
+        setError({
+          type: MatchesErrorType.INITIAL_LOAD,
+          message: 'Error from loadInitialData',
+        });
+        return;
+      }
+
+      await loadFavouriteIdsFromCache();
+      matchesByDateRef.current = {};
+
+      Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
+        updateMatchesRefWithMatchesForDate(date, matches);
+      });
+
+      setIsInitialLoadComplete(true);
+      startLiveUpdates();
+      setError(null);
+      setVersion(prev => prev + 1);
+    } catch (error) {
+      setError({ type: MatchesErrorType.INITIAL_LOAD, message: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setIsAppLoading(false);
+    }
+  }, [
+    footballApi,
+    loadFavouriteIdsFromCache,
+    startLiveUpdates,
+    updateMatchesRefWithMatchesForDate,
+    waitForConnection,
+  ]);
+
+  const loadMatchesForDate = useCallback(
+    async (date: string): Promise<{ success: boolean }> => {
+      // ✅ Проверяем, загружена ли уже дата
+      if (matchesByDateRef.current[date]?.matches.size > 0) {
+        console.log(`📅 Date ${date} already loaded, updating version only`);
+        return { success: true };
+      }
+
+      setIsAppLoading(true);
+      try {
+        const result = await footballApi.getFixturesByDates([date]);
+
+        // slRef.current = result.sl;
+
+        if (result === undefined) {
+          setError({
+            type: MatchesErrorType.RELOAD_DATE,
+            message: 'Check internet connection',
+          });
+          return { success: false };
+        }
+
+        setError(null);
+        const matches = result.fixturesByDate[date] || [];
+        updateMatchesRefWithMatchesForDate(date, matches);
+
+        setVersion(prev => prev + 1);
+        return { success: true };
+      } catch (error) {
+        setError({
+          type: MatchesErrorType.RELOAD_DATE,
+          message: 'Check internet connection',
+        });
+        return { success: false };
+      } finally {
+        setIsAppLoading(false);
+      }
+    },
+    [footballApi, updateMatchesRefWithMatchesForDate],
+  );
+
+  const reloadMatchesOnAppStart = useCallback(async () => {
+    setIsAppLoading(true);
+    try {
+      const isAvailable = await footballApi.isServerAvailable();
+      if (!isAvailable) {
+        throw new Error('Check internet connection');
+      }
+
+      const dates = getAvailableDates(dateService.getToday(), 1);
+      const result = await footballApi.getFixturesByDates(dates);
+
+      slRef.current = result.sl;
+      setError(null);
+      // ✅ Очищаем и загружаем заново
+      matchesByDateRef.current = {};
+
+      Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
+        updateMatchesRefWithMatchesForDate(date, matches);
+      });
+
+      setIsInitialLoadComplete(true);
+      startLiveUpdates();
+      setVersion(prev => prev + 1);
+    } catch (error) {
+      setError({ type: MatchesErrorType.RELOAD_ALL, message: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setIsAppLoading(false);
+    }
+  }, [footballApi, updateMatchesRefWithMatchesForDate, startLiveUpdates]);
+
+  useEffect(() => {
+    loadInitialData();
+  }, [loadInitialData]);
+
+  useEffect(() => {
+    if (
+      error &&
+      error.type !== MatchesErrorType.LIVE_UPDATE &&
+      !alertShownRef.current
+    ) {
+      alertShownRef.current = true;
+
+      const shouldRetry =
+        !isInitialLoadComplete &&
+        window.confirm('Cannot load data. Check internet connection. Retry?');
+
+      if (shouldRetry) {
+        void reloadMatchesOnAppStart();
+      } else if (!isInitialLoadComplete) {
+        window.alert('Cannot load data. Check internet connection.');
+      }
+
+      alertShownRef.current = false;
+    }
+  }, [error, isInitialLoadComplete, reloadMatchesOnAppStart]);
+
+  useEffect(() => {
+    setVersion(prev => prev + 1);
+  }, [favouritesVersion]);
+
+  const value: MatchesContextType = {
+    sl: slRef.current,
+    loadWeeklyReportData,
+    getSingleMatch,
+    getWeeklyReportMatches,
+    getMatchesByDate,
+    getLiveMatches,
+    getFavouriteMatches,
+    getLeagueMatchesLive,
+    getLeagueMatches,
+    startLiveUpdates,
+    toggleFavourite,
+    isFavourite,
+    reloadMatchesOnAppStart,
+    loadMatchesForDate,
+    refreshLiveMatches,
+    loadMatchDetails,
+    isInitialLoadComplete,
+    isAppLoading,
+    isWaitingForConnection,
+    version,
+    error,
+    clearError,
+  };
+
+  return (
+    <MatchesContext.Provider value={value}>{children}</MatchesContext.Provider>
+  );
+};
+
+export const useMatchesContext = () => {
+  const context = useContext(MatchesContext);
+  if (!context) {
+    throw new Error('useMatchesContext must be used within MatchesProvider');
+  }
+  return context;
+};

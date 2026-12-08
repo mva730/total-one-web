@@ -1,0 +1,560 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccuracyReport } from '../components/AccuracyReport/AccuracyReport';
+import { AppHeader } from '../components/AppHeader/AppHeader';
+import { BottomControls } from '../components/BottomControls/BottomControls';
+import { DateSelector } from '../components/DateSelector/DateSelector';
+import { DisclaimerPopup } from '../components/DisclaimerPopup/DisclaimerPopup';
+import { MatchesList } from '../components/MatchesList/MatchesList';
+import { MatchRow } from '../components/MatchRow/MatchRow';
+import { EmptyState, LoadingState } from '../components/States/States';
+import { TopControls } from '../components/TopControls/TopControls';
+import { useMatchesContext } from '../contexts/MatchesContext';
+import { useTopLeaguesContext } from '../contexts/TopLeaguesContext';
+import { useDateManagement } from '../hooks/useDateManagement';
+import { useFilters } from '../hooks/useFilters';
+import { useMatchSelection } from '../hooks/useMatchSelection';
+import { dateService } from '../services/dateService';
+import { UnifiedMatchesCache } from '../services/unifiedCache';
+import type { IFixtureData, PredictionFilter, SortOrder } from '../types';
+import { NO_DAY, WEEKLY_REPORT_DAY } from '../types/constants';
+import { filterMatchesByPrediction } from '../utils/predictionFilterUtils';
+import styles from './MatchesPage.module.css';
+
+const FINISHED_STATUSES = ['FT', 'AET', 'PEN'];
+const isFinished = (m: IFixtureData) =>
+  FINISHED_STATUSES.includes(m.fixture.status?.short || '');
+
+const leagueIdsOf = (matches: IFixtureData[]) =>
+  new Set(matches.map(m => m.league.id));
+
+export const MatchesPage = () => {
+  const { topLeagueIds } = useTopLeaguesContext();
+  const [predictionFilter, setPredictionFilter] =
+    useState<PredictionFilter | null>(null);
+  const [showDisclaimer, setShowDisclaimer] = useState(false);
+
+  const [isAllExpanded, setIsAllExpanded] = useState(false);
+  const [expandedLeagues, setExpandedLeagues] = useState<Set<number>>(
+    () => new Set(),
+  );
+
+  const {
+    filters,
+    currentMode,
+    resetFilters,
+    setLiveMode,
+    setFavouritesMode,
+    setScheduleMode,
+    setAccuracyMode,
+    toggleScoreFilter,
+    toggleFirstHalfInProgressFilter,
+    toggleSecondHalfInProgressFilter,
+    toggleProbabilityFilter,
+    toggleTotal3Filter,
+    toggleFirstHalfFilter,
+    toggleHideFinishedMatches,
+    setSortWithOrder,
+  } = useFilters();
+
+  const {
+    loadWeeklyReportData,
+    getWeeklyReportMatches,
+    getMatchesByDate,
+    getLiveMatches,
+    getFavouriteMatches,
+    toggleFavourite,
+    isInitialLoadComplete,
+    isFavourite,
+    isAppLoading,
+    isWaitingForConnection,
+    error,
+    version,
+    loadMatchesForDate,
+    reloadMatchesOnAppStart,
+    sl,
+  } = useMatchesContext();
+
+  const { handleSelectMatch, matchLoading } = useMatchSelection();
+  const { today, selectedDate, availableDates, setSelectedDate } =
+    useDateManagement();
+
+  const sortOrder: SortOrder = useMemo(() => {
+    switch (filters.sortType) {
+      case 'time':
+        return filters.timeSortOrder;
+      case '1h_total_1':
+        return filters.prob1hSortOrder;
+      case 'ft_total_2':
+        return filters.probFtSortOrder;
+      case 'ft_total_3':
+        return filters.probTotal3SortOrder;
+      default:
+        return 'asc';
+    }
+  }, [
+    filters.sortType,
+    filters.timeSortOrder,
+    filters.prob1hSortOrder,
+    filters.probFtSortOrder,
+    filters.probTotal3SortOrder,
+  ]);
+
+  // Reset the accuracy cell filter when the context changes.
+  useEffect(() => {
+    setPredictionFilter(null);
+  }, [
+    selectedDate,
+    filters.showLiveOnly,
+    filters.showFavourites,
+    filters.showAccuracy,
+  ]);
+
+  // Disclaimer: show once after the initial load.
+  useEffect(() => {
+    if (!isInitialLoadComplete) return;
+    let cancelled = false;
+    void UnifiedMatchesCache.getInstance()
+      .getHasSeenDisclaimer()
+      .then(hasSeen => {
+        if (!cancelled && !hasSeen) setShowDisclaimer(true);
+      })
+      .catch(() => {
+        /* ignore storage errors */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isInitialLoadComplete]);
+
+  const handleCloseDisclaimer = useCallback(() => {
+    setShowDisclaimer(false);
+    void UnifiedMatchesCache.getInstance().setHasSeenDisclaimer(true);
+  }, []);
+
+  // The context getters read from refs, `version` signals that data changed.
+  const matchesToDisplay = useMemo(() => {
+    if (filters.showFavourites) return getFavouriteMatches();
+    if (filters.showLiveOnly) return getLiveMatches();
+    if (filters.showAccuracy) {
+      const all =
+        selectedDate === WEEKLY_REPORT_DAY
+          ? getWeeklyReportMatches()
+          : getMatchesByDate(selectedDate);
+      return all.filter(isFinished);
+    }
+    return getMatchesByDate(selectedDate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    filters.showFavourites,
+    filters.showLiveOnly,
+    filters.showAccuracy,
+    selectedDate,
+    version,
+    isInitialLoadComplete,
+  ]);
+
+  const filteredMatches = useMemo(() => {
+    let result = matchesToDisplay;
+
+    if (
+      filters.hideFinishedMatches &&
+      !filters.showAccuracy &&
+      !filters.showLiveOnly
+    ) {
+      result = result.filter(m => !isFinished(m));
+    }
+
+    if (predictionFilter) {
+      return filterMatchesByPrediction(result, predictionFilter);
+    }
+
+    if (filters.showLiveOnly) {
+      if (filters.showZeroZeroOnly) {
+        result = result.filter(m => m.goals.home === 0 && m.goals.away === 0);
+      }
+      if (filters.showFirstHalfInProgress) {
+        result = result.filter(m => m.fixture.status.short === '1H');
+      }
+      if (filters.showSecondHalfInProgress) {
+        result = result.filter(m => m.fixture.status.short === '2H');
+      }
+    }
+
+    const { fullTimeTotal2Threshold, firstHalfTotal1Threshold } = filters;
+    const fullTimeTotal3Threshold = filters.fullTimeTotal3Threshold;
+
+    if (fullTimeTotal2Threshold) {
+      result = result.filter(
+        m => (m.evaluation?.total2Match?.probability || 0) >= fullTimeTotal2Threshold,
+      );
+    }
+    if (firstHalfTotal1Threshold) {
+      result = result.filter(
+        m =>
+          (m.evaluation?.total1FirstHalf?.probability || 0) >=
+          firstHalfTotal1Threshold,
+      );
+    }
+    if (fullTimeTotal3Threshold) {
+      result = result.filter(
+        m => (m.evaluation?.total3Match?.probability || 0) >= fullTimeTotal3Threshold,
+      );
+    }
+
+    return result;
+  }, [matchesToDisplay, filters, predictionFilter]);
+
+  // ---- expand / collapse ----
+
+  const handleToggleAllExpanded = useCallback(() => {
+    const next = !isAllExpanded;
+    setIsAllExpanded(next);
+    setExpandedLeagues(next ? leagueIdsOf(filteredMatches) : new Set());
+  }, [isAllExpanded, filteredMatches]);
+
+  const handleToggleLeague = useCallback((leagueId: number) => {
+    setExpandedLeagues(prev => {
+      const next = new Set(prev);
+      if (next.has(leagueId)) next.delete(leagueId);
+      else next.add(leagueId);
+      return next;
+    });
+  }, []);
+
+  // Keep the "all expanded" flag in sync with individually toggled leagues.
+  useEffect(() => {
+    const ids = leagueIdsOf(filteredMatches);
+    const allExpanded =
+      ids.size > 0 && Array.from(ids).every(id => expandedLeagues.has(id));
+    const allCollapsed = expandedLeagues.size === 0;
+
+    if (allExpanded && !isAllExpanded) setIsAllExpanded(true);
+    else if (allCollapsed && isAllExpanded) setIsAllExpanded(false);
+  }, [expandedLeagues, filteredMatches, isAllExpanded]);
+
+  // Live mode: auto-expand every league (including ones that appear later),
+  // but never re-open a league the user collapsed manually.
+  const liveSeenLeaguesRef = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    if (!filters.showLiveOnly) {
+      liveSeenLeaguesRef.current = new Set();
+      return;
+    }
+    const fresh: number[] = [];
+    filteredMatches.forEach(m => {
+      if (!liveSeenLeaguesRef.current.has(m.league.id)) {
+        liveSeenLeaguesRef.current.add(m.league.id);
+        fresh.push(m.league.id);
+      }
+    });
+    if (fresh.length > 0) {
+      setExpandedLeagues(prev => {
+        const next = new Set(prev);
+        fresh.forEach(id => next.add(id));
+        return next;
+      });
+    }
+  }, [filters.showLiveOnly, filteredMatches]);
+
+  // ---- mode switching ----
+
+  const handleShowFavourites = useCallback(() => {
+    if (filters.showFavourites) return;
+    setFavouritesMode();
+    setSelectedDate(NO_DAY);
+    setIsAllExpanded(true);
+    setExpandedLeagues(leagueIdsOf(getFavouriteMatches()));
+  }, [
+    filters.showFavourites,
+    setFavouritesMode,
+    setSelectedDate,
+    getFavouriteMatches,
+  ]);
+
+  const handleShowLive = useCallback(() => {
+    if (filters.showLiveOnly) return;
+    setLiveMode();
+    setSelectedDate(NO_DAY);
+    const liveIds = leagueIdsOf(getLiveMatches());
+    liveSeenLeaguesRef.current = new Set(liveIds);
+    setIsAllExpanded(true);
+    setExpandedLeagues(liveIds);
+  }, [filters.showLiveOnly, setLiveMode, setSelectedDate, getLiveMatches]);
+
+  const handleShowSchedule = useCallback(() => {
+    if (filters.showSchedule) return;
+    setScheduleMode();
+    setSelectedDate(today);
+    setIsAllExpanded(false);
+    setExpandedLeagues(new Set());
+  }, [filters.showSchedule, setScheduleMode, setSelectedDate, today]);
+
+  const handleShowAccuracy = useCallback(async () => {
+    if (filters.showAccuracy) return;
+    const { success } = await loadWeeklyReportData();
+    if (success) {
+      setAccuracyMode();
+      setSelectedDate(WEEKLY_REPORT_DAY);
+      setIsAllExpanded(false);
+      setExpandedLeagues(new Set());
+    }
+  }, [
+    filters.showAccuracy,
+    loadWeeklyReportData,
+    setAccuracyMode,
+    setSelectedDate,
+  ]);
+
+  const handlePredictionFilter = useCallback(
+    (filter: PredictionFilter | null) => {
+      setPredictionFilter(filter);
+      if (filter) resetFilters();
+    },
+    [resetFilters],
+  );
+
+  const handleDateChange = useCallback(
+    async (date: string) => {
+      if (date === selectedDate) return;
+      const { success } =
+        date === WEEKLY_REPORT_DAY
+          ? await loadWeeklyReportData()
+          : await loadMatchesForDate(date);
+      if (success) {
+        setExpandedLeagues(new Set());
+        setIsAllExpanded(false);
+        setSelectedDate(date);
+      }
+    },
+    [loadMatchesForDate, loadWeeklyReportData, selectedDate, setSelectedDate],
+  );
+
+  const handleToggleFavourite = useCallback(
+    (match: IFixtureData) => toggleFavourite(match.fixture.id),
+    [toggleFavourite],
+  );
+
+  const renderMatchRow = (match: IFixtureData) => (
+    <MatchRow
+      key={`match_${match.fixture.id}`}
+      match={match}
+      onSelectMatch={handleSelectMatch}
+      onToggleFavourite={handleToggleFavourite}
+      isFavourite={isFavourite(match.fixture.id)}
+      isTopLeague={topLeagueIds.includes(match.league.id)}
+      sortType={filters.sortType}
+      currentMode={currentMode}
+      sl={sl}
+    />
+  );
+
+  // ---- empty state ----
+
+  const loading = isAppLoading || matchLoading;
+
+  const emptyState = useMemo(() => {
+    if (loading) return null;
+    const hasBefore = matchesToDisplay.length > 0;
+    const hasAfter = filteredMatches.length > 0;
+    const hasActiveFilters =
+      filters.fullTimeTotal2Threshold !== null ||
+      filters.firstHalfTotal1Threshold !== null ||
+      filters.fullTimeTotal3Threshold !== null ||
+      filters.showZeroZeroOnly ||
+      filters.showFirstHalfInProgress ||
+      filters.showSecondHalfInProgress ||
+      filters.hideFinishedMatches;
+
+    if (hasBefore && !hasAfter && (hasActiveFilters || predictionFilter)) {
+      return {
+        message: filters.showFavourites
+          ? 'All favourite matches filtered out'
+          : filters.showLiveOnly
+            ? 'All live matches filtered out'
+            : 'All matches filtered out',
+        buttonText: 'Reset filters',
+        onAction: () => {
+          setPredictionFilter(null);
+          resetFilters();
+        },
+      };
+    }
+
+    if (!hasBefore) {
+      if (filters.showFavourites) {
+        return {
+          message: 'No favourite matches',
+          buttonText: 'Get the first one from all',
+          onAction: handleShowSchedule,
+        };
+      }
+      if (filters.showLiveOnly) {
+        return {
+          message: 'No live matches',
+          buttonText: 'Go to all matches',
+          onAction: handleShowSchedule,
+        };
+      }
+      if (filters.showAccuracy) {
+        return {
+          message:
+            'No finished matches for accuracy report, check previous dates',
+        };
+      }
+      return {
+        message: `No matches scheduled on ${dateService.getTodayFormatted(
+          selectedDate,
+        )}`,
+      };
+    }
+
+    return null;
+  }, [
+    loading,
+    matchesToDisplay.length,
+    filteredMatches.length,
+    filters,
+    predictionFilter,
+    resetFilters,
+    handleShowSchedule,
+    selectedDate,
+  ]);
+
+  const isWaiting = isWaitingForConnection;
+  const bootFailed = !!error && !isInitialLoadComplete && !isWaitingForConnection;
+  const showAccuracyReport =
+    isInitialLoadComplete &&
+    filters.showAccuracy &&
+    !filters.showLiveOnly &&
+    !filters.showFavourites &&
+    matchesToDisplay.length > 0;
+
+  const scrollResetKey = [
+    currentMode,
+    selectedDate,
+    predictionFilter?.type,
+    predictionFilter?.threshold,
+    predictionFilter?.totalType,
+  ].join('|');
+
+  return (
+    <>
+      <AppHeader
+        mode={currentMode}
+        count={filteredMatches.length}
+        selectedDate={filters.showLiveOnly ? today : selectedDate}
+      />
+
+      {isInitialLoadComplete && error && (
+        <div className={styles.errorBanner} role="status">
+          <span className={styles.errorDot} aria-hidden="true" />
+          Restoring connection…
+        </div>
+      )}
+
+      {isInitialLoadComplete && (filters.showSchedule || filters.showAccuracy) && (
+        <DateSelector
+          currentMode={currentMode}
+          today={today}
+          availableDates={availableDates}
+          selectedDate={selectedDate}
+          onSelectDate={date => void handleDateChange(date)}
+        />
+      )}
+
+      {showAccuracyReport && (
+        <AccuracyReport
+          matches={matchesToDisplay}
+          selectedDate={selectedDate}
+          onFilterByPrediction={handlePredictionFilter}
+          predictionFilter={predictionFilter}
+          sl={sl}
+        />
+      )}
+
+      {isInitialLoadComplete &&
+        !filters.showAccuracy &&
+        !filters.showFavourites && (
+          <TopControls
+            sortType={filters.sortType}
+            timeSortOrder={filters.timeSortOrder}
+            prob1hSortOrder={filters.prob1hSortOrder}
+            probFtSortOrder={filters.probFtSortOrder}
+            probTotal3SortOrder={filters.probTotal3SortOrder}
+            firstHalfTotal1Threshold={filters.firstHalfTotal1Threshold}
+            fullTimeTotal2Threshold={filters.fullTimeTotal2Threshold}
+            fullTimeTotal3Threshold={filters.fullTimeTotal3Threshold}
+            showLiveOnly={filters.showLiveOnly}
+            showZeroZeroOnly={filters.showZeroZeroOnly}
+            showFirstHalfInProgress={filters.showFirstHalfInProgress}
+            showSecondHalfInProgress={filters.showSecondHalfInProgress}
+            hideFinishedMatches={filters.hideFinishedMatches}
+            onToggleFirstHalfFilter={toggleFirstHalfFilter}
+            onToggleProbabilityFilter={toggleProbabilityFilter}
+            onToggleTotal3Filter={toggleTotal3Filter}
+            onToggleScoreFilter={toggleScoreFilter}
+            onToggleFirstHalfInProgressFilter={toggleFirstHalfInProgressFilter}
+            onToggleSecondHalfInProgressFilter={toggleSecondHalfInProgressFilter}
+            onToggleHideFinishedMatches={toggleHideFinishedMatches}
+            onSetSortWithOrder={setSortWithOrder}
+            onResetFilters={resetFilters}
+            loading={loading}
+          />
+        )}
+
+      {isWaiting && <EmptyState message="Waiting for internet connection..." />}
+
+      {bootFailed && (
+        <EmptyState
+          message={error?.message || 'Cannot load data'}
+          buttonText="Try again"
+          onAction={() => void reloadMatchesOnAppStart()}
+        />
+      )}
+
+      {!isWaiting && !bootFailed && isInitialLoadComplete && emptyState && (
+        <EmptyState
+          message={emptyState.message}
+          buttonText={emptyState.buttonText}
+          onAction={emptyState.onAction}
+        />
+      )}
+
+      {!isWaiting && !bootFailed && !emptyState && isInitialLoadComplete && (
+        <MatchesList
+          matches={filteredMatches}
+          sortType={filters.sortType}
+          sortOrder={sortOrder}
+          renderMatchRow={renderMatchRow}
+          showLiveOnly={filters.showLiveOnly}
+          isAllExpanded={isAllExpanded}
+          expandedLeagues={expandedLeagues}
+          onToggleLeague={handleToggleLeague}
+          scrollResetKey={scrollResetKey}
+        />
+      )}
+
+      {/* Keeps the bottom bar pinned when a spacer is needed (loading, empty). */}
+      {isInitialLoadComplete && (
+        <BottomControls
+          showLiveOnly={filters.showLiveOnly}
+          showFavourites={filters.showFavourites}
+          showAccuracy={filters.showAccuracy}
+          showSchedule={filters.showSchedule}
+          isAllExpanded={isAllExpanded}
+          onToggleAllExpanded={handleToggleAllExpanded}
+          onShowLive={handleShowLive}
+          onShowFavourites={handleShowFavourites}
+          onShowAllMatches={handleShowSchedule}
+          onShowAccuracy={() => void handleShowAccuracy()}
+          loading={loading}
+        />
+      )}
+
+      {loading && <LoadingState />}
+      {!isInitialLoadComplete && !isWaiting && <LoadingState />}
+
+      {showDisclaimer && <DisclaimerPopup onClose={handleCloseDisclaimer} />}
+    </>
+  );
+};

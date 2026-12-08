@@ -1,0 +1,153 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 70px;
+  padding: 4px 8px 4px 0;
+  background: var(--bg-row);
+  border-top: 1px solid var(--border);
+  border-left: 4px solid transparent;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.12s;
+}
+
+.row:hover,
+.row:active {
+  background: var(--bg-hover);
+}
+
+.star {
+  flex: none;
+  width: 36px;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--c-gray-500);
+}
+
+.starActive {
+  color: var(--c-yellow);
+}
+
+.time {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 38px;
+  font-size: 12px;
+}
+
+.timeMain {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.timeDate {
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+
+.teams {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  min-width: 0;
+}
+
+.teamName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.teamWinner {
+  font-weight: 700;
+}
+
+.scores {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 14px;
+}
+
+.score1H,
+.scoreFT {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.score1H {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.scoreFT {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.status {
+  flex: none;
+  width: 36px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.live {
+  color: var(--c-red);
+  font-weight: 700;
+}
+
+.probs {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  width: 68px;
+}
+
+.prob {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.probCompact {
+  height: 18px;
+}
+
+.probDimmed {
+  background: var(--dimmed-bg);
+  color: var(--dimmed-text);
+}

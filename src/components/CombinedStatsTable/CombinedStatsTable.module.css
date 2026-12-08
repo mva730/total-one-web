@@ -1,0 +1,97 @@
+.table {
+  padding: 6px 8px 8px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.games {
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.blocks {
+  display: flex;
+  gap: 8px;
+}
+
+.block {
+  flex: 1;
+  min-width: 0;
+  padding: 6px;
+  border-radius: 6px;
+  background: var(--chip-bg);
+}
+
+.blockTitle {
+  margin-bottom: 4px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.row {
+  display: flex;
+  gap: 4px;
+}
+
+.colHead {
+  flex: 1;
+  text-align: center;
+  font-size: 9px;
+  color: var(--text-dim);
+  padding-bottom: 2px;
+}
+
+.cell {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 26px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.cellHighlight {
+  background: rgba(39, 193, 74, 0.2);
+  color: var(--c-prob-70);
+}
+
+.arrow {
+  font-size: 11px;
+}
+
+.arrowGood {
+  color: var(--c-prob-70);
+}
+
+.arrowBad {
+  color: var(--c-prob-below-50);
+}
+
+.arrowEqual {
+  color: var(--text-dim);
+}
+
+.xgRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text);
+  padding: 2px 0;
+}
+
+.xgTeam {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
