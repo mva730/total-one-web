@@ -30,7 +30,7 @@ const App = () => {
   useApplyTheme();
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/web">
       <TopLeaguesProvider>
         <MatchesProvider>
           <div className="app-shell">

@@ -17,11 +17,16 @@ registerRoute(
       cacheName: 'pages',
       networkTimeoutSeconds: 5,
     }),
+    {
+      // Only SPA under /web/ — never steal API or logos from the iOS app surface
+      allowlist: [/^\/web\//],
+    },
   ),
 );
 
 registerRoute(
-  ({ url }) => url.hostname === 'mva730.fvds.ru',
+  ({ url }) =>
+    url.hostname === 'mva730.fvds.ru' && url.pathname.startsWith('/fixtures'),
   new NetworkFirst({
     cacheName: 'api-cache',
     networkTimeoutSeconds: 8,

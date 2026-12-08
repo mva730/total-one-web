@@ -29,6 +29,25 @@ VITE_API_HOST=https://mva730.fvds.ru
 - `src/pages`, `src/components` — web UI (CSS modules)
 - PWA via `vite-plugin-pwa` (manifest + Workbox)
 
-## Deploy
+## Deploy on mva730.fvds.ru
 
-Any static host works (Cloudflare Pages, Netlify, nginx). Point the host at `dist/` after `npm run build`. HTTPS is required for installable PWA on mobile.
+PWA lives at **`/web/`** so the existing iOS client keeps using API on the same host (`/fixtures`, `/health`, `/logos`) unchanged.
+
+On the VPS (repos as siblings: `total-one-web` + `total-one-server`):
+
+```sh
+cd ~/Projects/total-one-server && git pull
+
+cd ~/Projects/total-one-web
+git pull
+npm ci
+npm run deploy:local-copy
+
+cd ~/Projects/total-one-server
+docker compose up -d nginx
+docker compose exec nginx nginx -t
+docker compose exec nginx nginx -s reload
+```
+
+App: https://mva730.fvds.ru/web/  
+Local: http://localhost:5173/web/
