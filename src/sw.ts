@@ -24,17 +24,7 @@ registerRoute(
   ),
 );
 
-registerRoute(
-  ({ url }) =>
-    url.hostname === 'mva730.fvds.ru' && url.pathname.startsWith('/fixtures'),
-  new NetworkFirst({
-    cacheName: 'api-cache',
-    networkTimeoutSeconds: 8,
-    plugins: [
-      new ExpirationPlugin({ maxEntries: 64, maxAgeSeconds: 60 * 60 * 24 }),
-    ],
-  }),
-);
+// Do not intercept /fixtures (or any API) — always hit the network, like RN.
 
 registerRoute(
   ({ request }) => request.destination === 'image',

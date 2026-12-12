@@ -46,8 +46,8 @@
 }
 
 .filterLabelOverall {
-  background: var(--c-warning);
-  color: var(--c-gray-800);
+  background: var(--c-yellow);
+  color: var(--c-gray-900);
 }
 
 .arrow {
@@ -175,8 +175,8 @@
 }
 
 .active_overall {
-  background: var(--c-warning);
-  color: var(--c-gray-800);
+  background: var(--c-yellow);
+  color: var(--c-gray-900);
 }
 
 .empty {

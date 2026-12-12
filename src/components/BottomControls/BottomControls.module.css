@@ -40,8 +40,3 @@
 .active .label {
   color: var(--c-yellow);
 }
-
-/* RN light: active tab label is red, not primary (looks black). */
-:global(.theme-light) .active .label {
-  color: var(--c-red);
-}
