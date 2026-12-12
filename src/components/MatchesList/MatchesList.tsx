@@ -165,7 +165,7 @@ export const MatchesList = ({
         const leagueKey = `league_${item.league.id}_${item.league.country}`;
 
         return (
-          <div key={leagueKey} data-league-header={item.league.id}>
+          <div key={leagueKey}>
             <LeagueHeader
               league={item.league}
               isStarred={item.isTop}
@@ -175,6 +175,7 @@ export const MatchesList = ({
               matchCount={item.matchCount}
               liveCount={item.liveCount}
               sticky={isAllExpanded}
+              dataLeagueHeader={item.league.id}
               onToggleLeagueToTop={() =>
                 void toggleLeagueToTop(item.league.id)
               }

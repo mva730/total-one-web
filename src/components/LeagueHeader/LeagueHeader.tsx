@@ -16,6 +16,8 @@ export interface LeagueHeaderProps {
   liveCount?: number;
   /** Sticky header (used when everything is expanded). */
   sticky?: boolean;
+  /** Marks this header for bottom-edge expand scroll (must be on the header only). */
+  dataLeagueHeader?: number;
   onToggleLeagueToTop: () => void;
   onPress?: () => void;
 }
@@ -29,6 +31,7 @@ const LeagueHeaderComponent = ({
   matchCount,
   liveCount,
   sticky = false,
+  dataLeagueHeader,
   onToggleLeagueToTop,
   onPress,
 }: LeagueHeaderProps) => {
@@ -49,6 +52,7 @@ const LeagueHeaderComponent = ({
     <div
       className={`${styles.header} ${sticky ? styles.sticky : ''}`}
       style={{ borderLeftColor: getLeagueColor(league.id, isTopLeague) }}
+      data-league-header={dataLeagueHeader}
       role="button"
       tabIndex={0}
       aria-expanded={isExpanded}
