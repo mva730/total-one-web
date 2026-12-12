@@ -71,13 +71,6 @@
   color: var(--text-muted);
 }
 
-.chevron {
-  color: var(--text-dim);
-  font-size: 14px;
-  width: 12px;
-  text-align: center;
-}
-
 .star {
   width: 40px;
   height: 40px;

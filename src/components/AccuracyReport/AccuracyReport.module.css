@@ -26,7 +26,8 @@
 }
 
 .filterLabel {
-  flex: 1;
+  flex: 0 1 auto;
+  max-width: 70%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -92,15 +93,18 @@
 
 .table td {
   padding: 0 2px;
+  text-align: center;
 }
 
 .pill,
 .count {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
+  width: 90%;
+  max-width: 72px;
   height: 28px;
+  margin: 0 auto;
   border-radius: 4px;
   font-size: 12px;
   font-weight: 700;

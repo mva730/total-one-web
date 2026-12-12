@@ -74,10 +74,6 @@ const LeagueHeaderComponent = ({
         </div>
       )}
 
-      <span className={styles.chevron} aria-hidden="true">
-        {isExpanded ? '▾' : '▸'}
-      </span>
-
       <button
         type="button"
         className={`${styles.star} ${isStarred ? styles.starActive : ''}`}

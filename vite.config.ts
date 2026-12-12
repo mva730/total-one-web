@@ -15,7 +15,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       minify: false,
-      includeAssets: ['favicon.svg', 'pwa-512.png'],
+      includeAssets: [
+        'favicon-32.png',
+        'favicon-192.png',
+        'apple-touch-icon.png',
+        'pwa-512.png',
+      ],
       manifest: {
         name: 'TotalOne',
         short_name: 'TotalOne',

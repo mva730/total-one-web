@@ -1,61 +1,93 @@
 .table {
-  padding: 6px 8px 8px;
+  padding: 8px;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
 
-.games {
-  margin-bottom: 6px;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.blocks {
-  display: flex;
-  gap: 8px;
-}
-
-.block {
-  flex: 1;
-  min-width: 0;
+.grid {
+  display: grid;
+  column-gap: 4px;
+  row-gap: 4px;
+  align-items: center;
   padding: 6px;
   border-radius: 6px;
   background: var(--chip-bg);
 }
 
-.blockTitle {
-  margin-bottom: 4px;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text);
+/* Last | FH GF | FH GA | FT GF | FT GA */
+.gridTeam {
+  grid-template-columns: 44px 1fr 1fr 1fr 1fr;
+  grid-template-rows: 16px 14px 26px;
 }
 
-.row {
-  display: flex;
-  gap: 4px;
+.gridTeamWith10 {
+  grid-template-rows: 16px 14px 26px 26px;
 }
 
-.colHead {
-  flex: 1;
-  text-align: center;
-  font-size: 9px;
-  color: var(--text-dim);
-  padding-bottom: 2px;
+/* Last | 1H | FT | home xG | away xG */
+.gridH2h {
+  grid-template-columns: 44px 1fr 1fr 1fr 1fr;
+  grid-template-rows: 16px 14px 26px;
 }
 
-.cell {
-  flex: 1;
+.headLast,
+.headSpan2 {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+}
+
+.headSpan2 {
+  grid-column: span 2;
+}
+
+.colHead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 14px;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--text-dim);
+  line-height: 1.1;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowLabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   height: 26px;
   border-radius: 4px;
   font-size: 13px;
   font-weight: 700;
   color: var(--text);
   font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.cellValue {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
 }
 
 .cellHighlight {
@@ -64,34 +96,24 @@
 }
 
 .arrow {
-  font-size: 11px;
+  position: absolute;
+  left: calc(100% + 1px);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
 }
 
-.arrowGood {
-  color: var(--c-prob-70);
+/* Same as RN: ↑ always green, ↓ always red (GA flips direction first). */
+.arrowUp {
+  color: #3cd845;
 }
 
-.arrowBad {
-  color: var(--c-prob-below-50);
+.arrowDown {
+  color: var(--c-red);
 }
 
 .arrowEqual {
   color: var(--text-dim);
-}
-
-.xgRow {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--text);
-  padding: 2px 0;
-}
-
-.xgTeam {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-muted);
 }
