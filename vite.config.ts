@@ -20,6 +20,7 @@ export default defineConfig({
         'favicon-192.png',
         'apple-touch-icon.png',
         'pwa-512.png',
+        'splash.png',
       ],
       manifest: {
         name: 'TotalOne',

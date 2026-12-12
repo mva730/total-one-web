@@ -522,9 +522,10 @@ export const MatchesPage = () => {
 
         {isWaiting && <EmptyState message="Waiting for internet connection..." />}
 
-        {bootFailed && (
+        {bootFailed && !loading && (
           <EmptyState
-            message={error?.message || 'Cannot load data'}
+            message={error?.message || 'Check internet connection'}
+            reason={error?.reason}
             buttonText="Try again"
             onAction={() => void reloadMatchesOnAppStart()}
           />
@@ -570,8 +571,9 @@ export const MatchesPage = () => {
         />
       )}
 
+      {/* Never cover the boot error + Try again with the spinner. */}
       {loading && <LoadingState />}
-      {!isInitialLoadComplete && !isWaiting && <LoadingState />}
+      {!isInitialLoadComplete && !isWaiting && !bootFailed && <LoadingState />}
 
       {showDisclaimer && <DisclaimerPopup onClose={handleCloseDisclaimer} />}
     </div>

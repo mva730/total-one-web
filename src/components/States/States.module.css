@@ -43,9 +43,33 @@
   text-align: center;
 }
 
+.emptyImage {
+  width: 120px;
+  height: 120px;
+  margin-bottom: 4px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 320px;
+}
+
 .message {
   font-size: 15px;
-  color: var(--text-muted);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.reason {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-dim);
+  word-break: break-word;
 }
 
 .action {

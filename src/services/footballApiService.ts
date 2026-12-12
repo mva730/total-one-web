@@ -339,13 +339,13 @@ export class FootballApiService {
         (error as { code?: string }).code === 'ERR_CANCELED'
       ) {
         console.error(`🚫 [CANCELLED-${requestId}] ${fullUrl} - ${duration}ms`);
-      } else {
-        console.error(
-          `❌ [ERROR-${requestId}] ${fullUrl} - ${duration}ms`,
-          (error instanceof Error ? error.message : String(error)),
-        );
         throw error;
       }
+      console.error(
+        `❌ [ERROR-${requestId}] ${fullUrl} - ${duration}ms`,
+        error instanceof Error ? error.message : String(error),
+      );
+      throw error;
     }
   }
 

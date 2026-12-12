@@ -11,8 +11,36 @@
     />
     <meta name="theme-color" content="#e9ecef" />
     <title>TotalOne</title>
+    <style>
+      /* Inline so splash paints before JS/CSS bundles. Matches RN LaunchScreen. */
+      .app-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: #f1f1f1;
+        transition: opacity 0.32s ease;
+      }
+      .app-splash-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        pointer-events: none;
+      }
+      .app-splash-hide {
+        opacity: 0;
+        pointer-events: none;
+      }
+    </style>
   </head>
   <body class="theme-light">
+    <!-- RN-style launch splash; removed by hideSplash() after boot starts. -->
+    <div id="app-splash" class="app-splash" aria-hidden="true">
+      <img class="app-splash-img" src="./splash.png" alt="" />
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

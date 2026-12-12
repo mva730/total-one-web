@@ -10,6 +10,7 @@ import { getAvailableDates } from '../hooks/useDateManagement';
 import { dateService } from '../services/dateService';
 import { FootballApiService } from '../services/footballApiService';
 import { UnifiedMatchesCache } from '../services/unifiedCache';
+import { hideSplash } from '../splash';
 import type { IFixtureData, IInternalEnrichedFixture } from '../types';
 import { TOTAL_ITEMS } from '../types/constants';
 
@@ -28,7 +29,35 @@ const MatchesErrorType = {
 type MatchesErrorType =
   (typeof MatchesErrorType)[keyof typeof MatchesErrorType];
 
-export type ContextError = { type: MatchesErrorType; message: string } | null;
+export type ContextError = {
+  type: MatchesErrorType;
+  /** Short user-facing copy (RN-style). */
+  message: string;
+  /** Technical detail under the message. */
+  reason?: string;
+} | null;
+
+const USER_ERROR_MESSAGE = 'Check internet connection';
+
+const isRequestCanceled = (error: unknown): boolean =>
+  (error instanceof Error && error.name === 'AbortError') ||
+  (error as { code?: string })?.code === 'ERR_CANCELED';
+
+const errorReason = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+const userFacingError = (
+  type: MatchesErrorType,
+  error?: unknown,
+  fallbackReason?: string,
+): NonNullable<ContextError> => ({
+  type,
+  message: USER_ERROR_MESSAGE,
+  reason:
+    (error !== undefined ? errorReason(error) : undefined) ||
+    fallbackReason ||
+    undefined,
+});
 
 interface MatchesContextType {
   isInitialLoadComplete: boolean;
@@ -162,10 +191,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   const [version, setVersion] = useState(0);
   const [isAppLoading, setIsAppLoading] = useState(true);
   const [isWaitingForConnection, setWaitingForConnection] = useState(true);
-  const [error, setError] = useState<{
-    type: MatchesErrorType;
-    message: string;
-  } | null>(null);
+  const [error, setError] = useState<ContextError>(null);
   const alertShownRef = useRef(false);
 
   const appStateRef = useRef<AppVisibility>(
@@ -290,10 +316,8 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
 
       return { success: true };
     } catch (error) {
-      setError({
-        type: MatchesErrorType.WEEKLY_REPORT,
-        message: error instanceof Error ? error.message : String(error),
-      });
+      if (isRequestCanceled(error)) return { success: false };
+      setError(userFacingError(MatchesErrorType.WEEKLY_REPORT, error));
       return { success: false };
     } finally {
       setIsAppLoading(false);
@@ -383,7 +407,8 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
 
       return true;
     } catch (error) {
-      setError({ type: MatchesErrorType.LIVE_UPDATE, message: error instanceof Error ? error.message : String(error) });
+      if (isRequestCanceled(error)) return false;
+      setError(userFacingError(MatchesErrorType.LIVE_UPDATE, error));
       return false;
     }
   }, [footballApi, updateMatchesRefWithLiveMatches]);
@@ -457,7 +482,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       setError(null);
     } catch (error) {
-      setError({ type: MatchesErrorType.LIVE_UPDATE, message: error instanceof Error ? error.message : String(error) });
+      setError(userFacingError(MatchesErrorType.LIVE_UPDATE, error));
     } finally {
       setIsAppLoading(false);
     }
@@ -510,10 +535,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
           error,
         );
 
-        setError({
-          type: MatchesErrorType.MATCH_DETAILS,
-          message: (error instanceof Error ? error.message : 'Check internet connection'),
-        });
+        setError(userFacingError(MatchesErrorType.MATCH_DETAILS, error));
 
         return {
           success: false,
@@ -540,7 +562,9 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const loadInitialData = useCallback(async () => {
-    await new Promise(resolve => setTimeout(resolve, 200));
+    // Same moment as RN SplashScreen.hide() — after a short beat, before data fetch.
+    await new Promise(resolve => setTimeout(resolve, 500));
+    hideSplash();
 
     try {
       await waitForConnection();
@@ -553,15 +577,18 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       const dates = getAvailableDates(dateService.getToday(), 1);
       const result = await footballApi.getFixturesByDates(dates);
 
-      slRef.current = result.sl;
-
-      if (result === undefined) {
-        setError({
-          type: MatchesErrorType.INITIAL_LOAD,
-          message: 'Error from loadInitialData',
-        });
+      if (!result) {
+        setError(
+          userFacingError(
+            MatchesErrorType.INITIAL_LOAD,
+            undefined,
+            'Empty response from loadInitialData',
+          ),
+        );
         return;
       }
+
+      slRef.current = result.sl;
 
       await loadFavouriteIdsFromCache();
       matchesByDateRef.current = {};
@@ -575,7 +602,8 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       setError(null);
       setVersion(prev => prev + 1);
     } catch (error) {
-      setError({ type: MatchesErrorType.INITIAL_LOAD, message: error instanceof Error ? error.message : String(error) });
+      if (isRequestCanceled(error)) return;
+      setError(userFacingError(MatchesErrorType.INITIAL_LOAD, error));
     } finally {
       setIsAppLoading(false);
     }
@@ -601,10 +629,13 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
         // slRef.current = result.sl;
 
         if (result === undefined) {
-          setError({
-            type: MatchesErrorType.RELOAD_DATE,
-            message: 'Check internet connection',
-          });
+          setError(
+            userFacingError(
+              MatchesErrorType.RELOAD_DATE,
+              undefined,
+              'Empty response for date',
+            ),
+          );
           return { success: false };
         }
 
@@ -615,10 +646,8 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
         setVersion(prev => prev + 1);
         return { success: true };
       } catch (error) {
-        setError({
-          type: MatchesErrorType.RELOAD_DATE,
-          message: 'Check internet connection',
-        });
+        if (isRequestCanceled(error)) return { success: false };
+        setError(userFacingError(MatchesErrorType.RELOAD_DATE, error));
         return { success: false };
       } finally {
         setIsAppLoading(false);
@@ -638,6 +667,17 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       const dates = getAvailableDates(dateService.getToday(), 1);
       const result = await footballApi.getFixturesByDates(dates);
 
+      if (!result) {
+        setError(
+          userFacingError(
+            MatchesErrorType.RELOAD_ALL,
+            undefined,
+            'Empty response on reload',
+          ),
+        );
+        return;
+      }
+
       slRef.current = result.sl;
       setError(null);
       // ✅ Очищаем и загружаем заново
@@ -651,7 +691,8 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       startLiveUpdates();
       setVersion(prev => prev + 1);
     } catch (error) {
-      setError({ type: MatchesErrorType.RELOAD_ALL, message: error instanceof Error ? error.message : String(error) });
+      if (isRequestCanceled(error)) return;
+      setError(userFacingError(MatchesErrorType.RELOAD_ALL, error));
     } finally {
       setIsAppLoading(false);
     }
@@ -661,27 +702,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     loadInitialData();
   }, [loadInitialData]);
 
-  useEffect(() => {
-    if (
-      error &&
-      error.type !== MatchesErrorType.LIVE_UPDATE &&
-      !alertShownRef.current
-    ) {
-      alertShownRef.current = true;
-
-      const shouldRetry =
-        !isInitialLoadComplete &&
-        window.confirm('Cannot load data. Check internet connection. Retry?');
-
-      if (shouldRetry) {
-        void reloadMatchesOnAppStart();
-      } else if (!isInitialLoadComplete) {
-        window.alert('Cannot load data. Check internet connection.');
-      }
-
-      alertShownRef.current = false;
-    }
-  }, [error, isInitialLoadComplete, reloadMatchesOnAppStart]);
+  // Boot / load errors are shown inline (EmptyState + Try again) — no window.confirm/alert.
 
   useEffect(() => {
     setVersion(prev => prev + 1);
