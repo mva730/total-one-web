@@ -34,10 +34,20 @@
   white-space: nowrap;
   padding: 2px 6px;
   border-radius: 4px;
-  background: var(--chip-active-bg);
-  color: var(--chip-active-text);
+  background: var(--c-success);
+  color: var(--c-white);
   font-size: 10px;
   font-weight: 700;
+}
+
+.filterLabelMiss {
+  background: var(--c-red);
+  color: var(--c-white);
+}
+
+.filterLabelOverall {
+  background: var(--c-warning);
+  color: var(--c-gray-800);
 }
 
 .arrow {
@@ -92,18 +102,23 @@
   min-width: 0;
   padding: 6px 4px;
   border-radius: 4px;
-  background: var(--chip-bg);
-  color: var(--text-muted);
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  background: var(--c-gray-500);
+  color: var(--c-gray-900);
+}
+
+:global(.theme-light) .tab {
+  background: var(--c-gray-400);
+  color: var(--c-gray-700);
 }
 
 .tabActive {
-  background: var(--chip-active-bg);
-  color: var(--chip-active-text);
+  background: var(--c-red);
+  color: var(--c-white);
 }
 
 .table {
@@ -160,8 +175,8 @@
 }
 
 .active_overall {
-  background: var(--chip-active-bg);
-  color: var(--chip-active-text);
+  background: var(--c-warning);
+  color: var(--c-gray-800);
 }
 
 .empty {

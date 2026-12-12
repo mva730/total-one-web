@@ -148,7 +148,19 @@ export const AccuracyReport = memo(
               {selectedDate === WEEKLY_REPORT_DAY ? ' · 7 days' : ''}
             </small>
           </span>
-          {filterLabel && <span className={styles.filterLabel}>{filterLabel}</span>}
+          {filterLabel && (
+            <span
+              className={`${styles.filterLabel} ${
+                predictionFilter?.type === 'miss'
+                  ? styles.filterLabelMiss
+                  : predictionFilter?.type === 'overall'
+                    ? styles.filterLabelOverall
+                    : ''
+              }`}
+            >
+              {filterLabel}
+            </span>
+          )}
           <span className={styles.arrow}>{isExpanded ? 'collapse' : 'expand'}</span>
         </button>
 
