@@ -26,7 +26,7 @@ export const usePremium = create<PremiumState>()(
   persist(
     (set, get) => ({
       // === СОСТОЯНИЕ ===
-      isPremium: false, // ← ЗАГЛУШКА! Ставим false для запуска
+      isPremium: true, // ← временно: тотал 2.5 / premium UI по умолчанию
       isLoading: false,
       error: null,
 
@@ -95,7 +95,7 @@ export const usePremium = create<PremiumState>()(
       },
     }),
     {
-      name: 'premium-storage',
+      name: 'premium-storage-v2',
       storage: createJSONStorage(() => webStorage),
     },
   ),

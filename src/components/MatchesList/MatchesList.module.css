@@ -2,30 +2,16 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior-y: contain;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 
-.section {
-  display: flex;
-  flex-direction: column;
-}
-
-.leagueBlock {
-  display: flex;
-  flex-direction: column;
-}
-
 .group {
-  display: flex;
-  align-items: center;
-  min-height: 22px;
   padding: 2px 16px;
   font-size: 11px;
   font-weight: 700;
   color: var(--c-gray-100);
   border-left: 4px solid transparent;
-  box-sizing: border-box;
 }
 
 .groupSticky {
@@ -52,20 +38,4 @@
 .groupOther {
   background: var(--c-border-other);
   border-left-color: var(--c-border-other);
-}
-
-.panel {
-  overflow: hidden;
-}
-
-.panelInstant {
-  transition: none;
-}
-
-.panelSlow {
-  transition: height 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.panelInner {
-  overflow: hidden;
 }

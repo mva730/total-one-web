@@ -152,97 +152,133 @@ export const AccuracyReport = memo(
           <span className={styles.arrow}>{isExpanded ? 'collapse' : 'expand'}</span>
         </button>
 
-        {isExpanded && (
-          <div className={styles.body}>
-            <div className={styles.tabs} role="tablist">
-              {TABS.filter(t => !t.premium || isPremium).map(t => (
-                <button
-                  key={t.type}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === t.type}
-                  className={`${styles.tab} ${
-                    activeTab === t.type ? styles.tabActive : ''
-                  }`}
-                  onClick={() => handleTab(t.type)}
-                >
-                  {t.title}
-                </button>
-              ))}
-            </div>
+        <div
+          className={`${styles.panel} ${isExpanded ? styles.panelOpen : ''}`}
+          aria-hidden={!isExpanded}
+          inert={!isExpanded ? true : undefined}
+        >
+          <div className={styles.panelInner}>
+            <div className={styles.body}>
+              <div className={styles.tabs} role="tablist">
+                {TABS.filter(t => !t.premium || isPremium).map(t => (
+                  <button
+                    key={t.type}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === t.type}
+                    className={`${styles.tab} ${
+                      activeTab === t.type ? styles.tabActive : ''
+                    }`}
+                    onClick={() => handleTab(t.type)}
+                  >
+                    {t.title}
+                  </button>
+                ))}
+              </div>
 
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Threshold</th>
-                  <th>Hit</th>
-                  <th>Miss</th>
-                  <th>Overall</th>
-                  <th>Accuracy</th>
-                  {sl && <th>Min Odd</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(stat => {
-                  const overall = stat.hitMatches + stat.missMatches;
-                  const hasData = overall > 0;
-                  const thresholdColor = colorFn(stat.threshold);
-                  const accuracyColor = colorFn(stat.accuracy);
-                  return (
-                    <tr key={`${stat.threshold}-${stat.totalType}`}>
-                      <td>
-                        <span
-                          className={styles.pill}
-                          style={{
-                            color: thresholdColor,
-                            backgroundColor: addOpacityToHex(thresholdColor, 0.2),
-                          }}
-                        >
-                          {stat.threshold}
-                        </span>
-                      </td>
-                      <td>{renderCount('hit', stat.threshold, stat.time, stat.hitMatches)}</td>
-                      <td>{renderCount('miss', stat.threshold, stat.time, stat.missMatches)}</td>
-                      <td>{renderCount('overall', stat.threshold, stat.time, overall)}</td>
-                      <td>
-                        {hasData ? (
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Threshold</th>
+                    <th>Hit</th>
+                    <th>Miss</th>
+                    <th>Overall</th>
+                    <th>Accuracy</th>
+                    {sl && <th>Min Odd</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map(stat => {
+                    const overall = stat.hitMatches + stat.missMatches;
+                    const hasData = overall > 0;
+                    const thresholdColor = colorFn(stat.threshold);
+                    const accuracyColor = colorFn(stat.accuracy);
+                    return (
+                      <tr key={`${stat.threshold}-${stat.totalType}`}>
+                        <td>
                           <span
                             className={styles.pill}
                             style={{
-                              color: accuracyColor,
-                              backgroundColor: addOpacityToHex(accuracyColor, 0.2),
+                              color: thresholdColor,
+                              backgroundColor: addOpacityToHex(
+                                thresholdColor,
+                                0.2,
+                              ),
                             }}
                           >
-                            {stat.accuracy}%
+                            {stat.threshold}
                           </span>
-                        ) : (
-                          <span className={styles.empty}>—</span>
-                        )}
-                      </td>
-                      {sl && (
+                        </td>
                         <td>
-                          {hasData && stat.hitMatches > 0 ? (
+                          {renderCount(
+                            'hit',
+                            stat.threshold,
+                            stat.time,
+                            stat.hitMatches,
+                          )}
+                        </td>
+                        <td>
+                          {renderCount(
+                            'miss',
+                            stat.threshold,
+                            stat.time,
+                            stat.missMatches,
+                          )}
+                        </td>
+                        <td>
+                          {renderCount(
+                            'overall',
+                            stat.threshold,
+                            stat.time,
+                            overall,
+                          )}
+                        </td>
+                        <td>
+                          {hasData ? (
                             <span
                               className={styles.pill}
                               style={{
                                 color: accuracyColor,
-                                backgroundColor: addOpacityToHex(accuracyColor, 0.2),
+                                backgroundColor: addOpacityToHex(
+                                  accuracyColor,
+                                  0.2,
+                                ),
                               }}
                             >
-                              {minOdd(stat.hitMatches, stat.missMatches)}
+                              {stat.accuracy}%
                             </span>
                           ) : (
                             <span className={styles.empty}>—</span>
                           )}
                         </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        {sl && (
+                          <td>
+                            {hasData && stat.hitMatches > 0 ? (
+                              <span
+                                className={styles.pill}
+                                style={{
+                                  color: accuracyColor,
+                                  backgroundColor: addOpacityToHex(
+                                    accuracyColor,
+                                    0.2,
+                                  ),
+                                }}
+                              >
+                                {minOdd(stat.hitMatches, stat.missMatches)}
+                              </span>
+                            ) : (
+                              <span className={styles.empty}>—</span>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        )}
+        </div>
       </section>
     );
   },
