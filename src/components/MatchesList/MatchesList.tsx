@@ -165,29 +165,27 @@ export const MatchesList = ({
         const leagueKey = `league_${item.league.id}_${item.league.country}`;
 
         return (
-          <div key={leagueKey}>
-            <div data-league-header={item.league.id}>
-              <LeagueHeader
-                league={item.league}
-                isStarred={item.isTop}
-                isTopLeague={item.isTop}
-                isExpanded={item.isExpanded}
-                showLiveOnly={showLiveOnly}
-                matchCount={item.matchCount}
-                liveCount={item.liveCount}
-                sticky={isAllExpanded}
-                onToggleLeagueToTop={() =>
-                  void toggleLeagueToTop(item.league.id)
-                }
-                onPress={() =>
-                  handleLeaguePress(
-                    item.league.id,
-                    item.matchCount,
-                    item.isExpanded,
-                  )
-                }
-              />
-            </div>
+          <div key={leagueKey} data-league-header={item.league.id}>
+            <LeagueHeader
+              league={item.league}
+              isStarred={item.isTop}
+              isTopLeague={item.isTop}
+              isExpanded={item.isExpanded}
+              showLiveOnly={showLiveOnly}
+              matchCount={item.matchCount}
+              liveCount={item.liveCount}
+              sticky={isAllExpanded}
+              onToggleLeagueToTop={() =>
+                void toggleLeagueToTop(item.league.id)
+              }
+              onPress={() =>
+                handleLeaguePress(
+                  item.league.id,
+                  item.matchCount,
+                  item.isExpanded,
+                )
+              }
+            />
             {item.isExpanded &&
               item.matches.map(match => renderMatchRow(match))}
           </div>

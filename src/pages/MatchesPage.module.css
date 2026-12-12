@@ -15,14 +15,13 @@
   animation: stageIn 0.34s ease;
 }
 
+/* Opacity only — transform on .stage breaks position:sticky in the list. */
 @keyframes stageIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
