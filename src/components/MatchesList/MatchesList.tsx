@@ -1,11 +1,13 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, TransitionEvent } from 'react';
+import { GroupedVirtuoso } from 'react-virtuoso';
 import { useTopLeaguesContext } from '../../contexts/TopLeaguesContext';
 import { useMatchesList } from '../../hooks/useMatchesList';
 import type { IFixtureData, League, SortOrder, SortType } from '../../types';
@@ -25,21 +27,48 @@ export interface MatchesListProps {
   scrollResetKey?: string;
 }
 
-type ListItem =
+type LeagueMeta = {
+  league: League;
+  isTop: boolean;
+  isExpanded: boolean;
+  matchCount: number;
+  liveCount: number;
+};
+
+type RowItem =
+  | { type: 'league'; meta: LeagueMeta }
   | {
-      type: 'header';
-      league: League;
-      isTop: boolean;
-      isExpanded: boolean;
-      matchCount: number;
-      liveCount: number;
+      type: 'matches';
+      leagueId: number;
       matches: IFixtureData[];
-    }
-  | { type: 'group_header'; title: string; groupType: string };
+      animate: boolean;
+      open: boolean;
+    };
+
+type StickyGroup = {
+  key: string;
+  kind: 'section' | 'league';
+  /** When expand-all, first league in a section keeps the section bar above the league. */
+  section?: { title: string; groupType: string };
+  league?: LeagueMeta;
+  items: RowItem[];
+};
 
 const LIVE_STATUSES = ['1H', '2H', 'HT', 'ET', 'BT', 'LIVE'];
-/** Background warm-up while collapsed — keeps expand-all instant. */
-const PREMOUNT_CHUNK = 8;
+const ANIM_MS = 380;
+/** Same sizes as RN FlashList — used for bottom expand auto-scroll. */
+const MATCH_ROW_HEIGHT = 70;
+const LEAGUE_HEADER_HEIGHT = 54;
+
+const getScrollParent = (el: HTMLElement | null): HTMLElement | null => {
+  let node = el?.parentElement ?? null;
+  while (node && node !== document.body) {
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY === 'auto' || overflowY === 'scroll') return node;
+    node = node.parentElement;
+  }
+  return null;
+};
 
 const countLive = (matches: IFixtureData[]) =>
   matches.filter(m => LIVE_STATUSES.includes(m.fixture.status?.short || ''))
@@ -52,46 +81,88 @@ const groupClassName: Record<string, string> = {
   other: styles.groupOther,
 };
 
-const LeagueMatches = ({
-  isExpanded,
+/** One Virtuoso row = whole league body; px height tween (open + close). */
+const MatchesPanel = ({
+  open,
   animate,
   matches,
   renderMatchRow,
+  onClosed,
 }: {
-  isExpanded: boolean;
+  open: boolean;
   animate: boolean;
   matches: IFixtureData[];
   renderMatchRow: (match: IFixtureData) => ReactElement;
+  onClosed?: () => void;
 }) => {
-  const [open, setOpen] = useState(isExpanded && !animate);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | 'auto'>(() =>
+    open && !animate ? 'auto' : 0,
+  );
+  /** `false` while locking px height from `auto` — browsers can't tween auto→0. */
+  const [tween, setTween] = useState(false);
 
   useLayoutEffect(() => {
+    const inner = innerRef.current;
+    const panel = panelRef.current;
+    const full = inner?.scrollHeight ?? 0;
+
     if (!animate) {
-      setOpen(isExpanded);
+      setTween(false);
+      setHeight(open ? 'auto' : 0);
       return;
     }
 
-    if (isExpanded) {
-      setOpen(false);
+    if (open) {
+      // expand: 0 → full
+      setTween(true);
+      setHeight(0);
       const id = requestAnimationFrame(() => {
-        requestAnimationFrame(() => setOpen(true));
+        requestAnimationFrame(() => setHeight(full));
       });
       return () => cancelAnimationFrame(id);
     }
 
-    setOpen(false);
-  }, [isExpanded, animate]);
+    // collapse: auto/current → explicit px (no tween) → 0 (with tween)
+    const locked =
+      full ||
+      (typeof height === 'number' ? height : 0) ||
+      panel?.getBoundingClientRect().height ||
+      0;
+    setTween(false);
+    setHeight(locked);
+    // Force layout so the px height is committed before enabling transition.
+    panel?.getBoundingClientRect();
+    const id = requestAnimationFrame(() => {
+      setTween(true);
+      requestAnimationFrame(() => setHeight(0));
+    });
+    return () => cancelAnimationFrame(id);
+    // height intentionally omitted — only react to open/animate/content
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, animate, matches.length]);
+
+  const handleTransitionEnd = (e: TransitionEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.propertyName !== 'height') return;
+    if (open) {
+      setTween(false);
+      setHeight('auto');
+    } else {
+      onClosed?.();
+    }
+  };
 
   return (
     <div
-      className={`${styles.panel} ${open ? styles.panelOpen : ''} ${
-        animate ? styles.panelSlow : styles.panelInstant
-      }`}
-      hidden={!isExpanded && !animate}
-      aria-hidden={!isExpanded}
-      inert={!isExpanded ? true : undefined}
+      ref={panelRef}
+      className={`${styles.panel} ${tween ? styles.panelSlow : styles.panelInstant}`}
+      style={{ height }}
+      onTransitionEnd={handleTransitionEnd}
+      aria-hidden={!open}
     >
-      <div className={styles.panelInner}>
+      <div className={styles.panelInner} ref={innerRef}>
         {matches.map(match => renderMatchRow(match))}
       </div>
     </div>
@@ -110,16 +181,13 @@ export const MatchesList = ({
   scrollResetKey,
 }: MatchesListProps) => {
   const { topLeagueIds, toggleLeagueToTop } = useTopLeaguesContext();
-  const scrollRef = useRef<HTMLDivElement>(null);
   const prevExpandedRef = useRef(expandedLeagues);
-  const premountGenRef = useRef(0);
+  const matchesCacheRef = useRef(new Map<number, IFixtureData[]>());
   const [animatingLeagueId, setAnimatingLeagueId] = useState<number | null>(
     null,
   );
-  /** Rows stay mounted once warmed up — expand/collapse all only toggles CSS. */
-  const [mountedLeagues, setMountedLeagues] = useState<Set<number>>(
-    () => new Set(expandedLeagues),
-  );
+  /** Keep matches in the list while the close tween runs. */
+  const [closingLeagueId, setClosingLeagueId] = useState<number | null>(null);
 
   const { leagueGroups } = useMatchesList({
     matches,
@@ -132,53 +200,23 @@ export const MatchesList = ({
     showLiveOnly,
   });
 
-  const listData = useMemo(() => {
-    const data: ListItem[] = [];
-
-    leagueGroups.forEach(group => {
-      const nonEmpty = group.leaguesWithMatches.filter(l => l.matches.length);
-      if (nonEmpty.length === 0) return;
-
-      data.push({
-        type: 'group_header',
-        title: group.title,
-        groupType: group.type,
-      });
-
-      nonEmpty.forEach(({ league, matches: leagueMatches }) => {
-        data.push({
-          type: 'header',
-          league,
-          isTop: topLeagueIds.includes(league.id),
-          isExpanded: expandedLeagues.has(league.id),
-          matchCount: leagueMatches.length,
-          liveCount: countLive(leagueMatches),
-          matches: leagueMatches,
-        });
-      });
-    });
-
-    return data;
-  }, [leagueGroups, topLeagueIds, expandedLeagues]);
-
-  const allLeagueIds = useMemo(() => {
-    const ids: number[] = [];
-    listData.forEach(item => {
-      if (item.type === 'header') ids.push(item.league.id);
-    });
-    return ids;
-  }, [listData]);
-
-  // Reset warm cache when the list identity changes.
+  // Cache match rows for close animation after a league leaves expandedLeagues.
   useEffect(() => {
-    premountGenRef.current += 1;
-    setMountedLeagues(new Set(expandedLeagues));
+    leagueGroups.forEach(group => {
+      group.leaguesWithMatches.forEach(({ league, matches: leagueMatches }) => {
+        if (leagueMatches.length) {
+          matchesCacheRef.current.set(league.id, leagueMatches);
+        }
+      });
+    });
+  }, [leagueGroups]);
+
+  useEffect(() => {
     setAnimatingLeagueId(null);
+    setClosingLeagueId(null);
     prevExpandedRef.current = expandedLeagues;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on list identity
   }, [scrollResetKey]);
 
-  // Animate only single-league toggles; bulk expand/collapse stays instant.
   useLayoutEffect(() => {
     const prev = prevExpandedRef.current;
     prevExpandedRef.current = expandedLeagues;
@@ -202,115 +240,252 @@ export const MatchesList = ({
 
     if (delta === 1) {
       setAnimatingLeagueId(added ?? removed);
+      if (removed != null) setClosingLeagueId(removed);
+      else setClosingLeagueId(null);
     } else if (delta > 1) {
       setAnimatingLeagueId(null);
+      setClosingLeagueId(null);
     }
   }, [expandedLeagues]);
 
-  // Drop single-league animation flag after the slow transition ends.
+  // Clear open-animation flag after expand finishes.
   useEffect(() => {
-    if (animatingLeagueId == null) return;
-    const t = window.setTimeout(() => setAnimatingLeagueId(null), 480);
+    if (animatingLeagueId == null || closingLeagueId != null) return;
+    const t = window.setTimeout(() => setAnimatingLeagueId(null), ANIM_MS + 40);
     return () => window.clearTimeout(t);
-  }, [animatingLeagueId, expandedLeagues]);
+  }, [animatingLeagueId, closingLeagueId]);
 
-  // Single-league open: mount that league immediately for the slow animation.
-  useLayoutEffect(() => {
-    if (animatingLeagueId == null) return;
-    setMountedLeagues(prev => {
-      if (prev.has(animatingLeagueId)) return prev;
-      const next = new Set(prev);
-      next.add(animatingLeagueId);
-      return next;
-    });
-  }, [animatingLeagueId]);
-
-  // Warm-mount every league in the background so expand/collapse all is CSS-only.
-  // If expand-all fires early, catch up in larger frame chunks (never one sync mount).
+  // Fallback if transitionend does not fire on close.
   useEffect(() => {
-    const pending = allLeagueIds.filter(id => !mountedLeagues.has(id));
-    if (pending.length === 0) return;
+    if (closingLeagueId == null) return;
+    const t = window.setTimeout(() => {
+      setClosingLeagueId(null);
+      setAnimatingLeagueId(null);
+    }, ANIM_MS + 80);
+    return () => window.clearTimeout(t);
+  }, [closingLeagueId]);
 
-    const chunk = isAllExpanded ? 16 : PREMOUNT_CHUNK;
-    const gen = ++premountGenRef.current;
-    let index = 0;
-    let raf = 0;
+  /**
+   * GroupedVirtuoso sticky headers:
+   * - collapsed view → section bars stick
+   * - expand-all → each league header sticks
+   * Matches of a league are ONE row so height can animate.
+   */
+  const { groups, groupCounts, flatItems } = useMemo(() => {
+    const next: StickyGroup[] = [];
 
-    const step = () => {
-      if (gen !== premountGenRef.current) return;
-
-      const slice = pending.slice(index, index + chunk);
-      index += slice.length;
-      if (slice.length === 0) return;
-
-      setMountedLeagues(prev => {
-        const next = new Set(prev);
-        slice.forEach(id => next.add(id));
-        return next;
+    const pushMatchesRow = (
+      items: RowItem[],
+      leagueId: number,
+      leagueMatches: IFixtureData[],
+      isExpanded: boolean,
+    ) => {
+      const isClosing = closingLeagueId === leagueId;
+      if (!isExpanded && !isClosing) return;
+      const rows =
+        leagueMatches.length > 0
+          ? leagueMatches
+          : (matchesCacheRef.current.get(leagueId) ?? []);
+      if (rows.length === 0) return;
+      items.push({
+        type: 'matches',
+        leagueId,
+        matches: rows,
+        animate: animatingLeagueId === leagueId,
+        open: isExpanded,
       });
+    };
 
-      if (index < pending.length) {
-        raf = requestAnimationFrame(step);
+    leagueGroups.forEach(group => {
+      const nonEmpty = group.leaguesWithMatches.filter(l => l.matches.length);
+      if (nonEmpty.length === 0) return;
+
+      if (!isAllExpanded) {
+        const items: RowItem[] = [];
+        nonEmpty.forEach(({ league, matches: leagueMatches }) => {
+          const isExpanded = expandedLeagues.has(league.id);
+          items.push({
+            type: 'league',
+            meta: {
+              league,
+              isTop: topLeagueIds.includes(league.id),
+              isExpanded,
+              matchCount: leagueMatches.length,
+              liveCount: countLive(leagueMatches),
+            },
+          });
+          pushMatchesRow(items, league.id, leagueMatches, isExpanded);
+        });
+        next.push({
+          key: `section_${group.type}`,
+          kind: 'section',
+          section: { title: group.title, groupType: group.type },
+          items,
+        });
+        return;
       }
-    };
 
-    raf = requestAnimationFrame(step);
-    return () => {
-      premountGenRef.current += 1;
-      cancelAnimationFrame(raf);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- warm against list ids
-  }, [allLeagueIds, scrollResetKey, isAllExpanded]);
+      nonEmpty.forEach(({ league, matches: leagueMatches }, leagueIndex) => {
+        const isExpanded = expandedLeagues.has(league.id);
+        const items: RowItem[] = [];
+        pushMatchesRow(items, league.id, leagueMatches, isExpanded);
+        next.push({
+          key: `league_${league.id}_${league.country}`,
+          kind: 'league',
+          // Section bar belongs in the sticky slot above the league (not as a row under it).
+          section:
+            leagueIndex === 0
+              ? { title: group.title, groupType: group.type }
+              : undefined,
+          league: {
+            league,
+            isTop: topLeagueIds.includes(league.id),
+            isExpanded,
+            matchCount: leagueMatches.length,
+            liveCount: countLive(leagueMatches),
+          },
+          items,
+        });
+      });
+    });
 
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 });
-  }, [scrollResetKey]);
+    return {
+      groups: next,
+      groupCounts: next.map(g => g.items.length),
+      flatItems: next.flatMap(g => g.items),
+    };
+  }, [
+    leagueGroups,
+    topLeagueIds,
+    expandedLeagues,
+    isAllExpanded,
+    animatingLeagueId,
+    closingLeagueId,
+  ]);
+
+  /**
+   * RN FlashList parity: when expanding a league near the bottom edge,
+   * nudge the list down so the first matches are visible.
+   */
+  const scrollAfterExpandNearBottom = useCallback(
+    (leagueId: number, matchCount: number) => {
+      window.setTimeout(() => {
+        const header = document.querySelector<HTMLElement>(
+          `[data-league-header="${leagueId}"]`,
+        );
+        if (!header) return;
+        const scroller = getScrollParent(header);
+        if (!scroller) return;
+
+        const scrollerRect = scroller.getBoundingClientRect();
+        const headerRect = header.getBoundingClientRect();
+        // Roughly "last 3 rows" from the bottom — same idea as RN endIndex-2.
+        const nearBottomPx = LEAGUE_HEADER_HEIGHT * 2.5;
+        if (headerRect.bottom < scrollerRect.bottom - nearBottomPx) return;
+
+        const delta =
+          LEAGUE_HEADER_HEIGHT / 2 +
+          MATCH_ROW_HEIGHT * Math.min(Math.max(matchCount, 1), 2);
+        scroller.scrollBy({ top: delta, behavior: 'smooth' });
+      }, 40);
+    },
+    [],
+  );
+
+  const handleLeaguePress = useCallback(
+    (meta: LeagueMeta) => {
+      const wasExpanded = expandedLeagues.has(meta.league.id);
+      onToggleLeague(meta.league.id);
+      if (wasExpanded) return;
+      scrollAfterExpandNearBottom(meta.league.id, meta.matchCount);
+    },
+    [expandedLeagues, onToggleLeague, scrollAfterExpandNearBottom],
+  );
+
+  const renderSectionBar = (title: string, groupType: string) => (
+    <div className={`${styles.group} ${groupClassName[groupType] ?? ''}`}>
+      {title.toUpperCase()}
+    </div>
+  );
+
+  const renderLeagueHeader = (meta: LeagueMeta) => (
+    <div data-league-header={meta.league.id}>
+      <LeagueHeader
+        league={meta.league}
+        isStarred={meta.isTop}
+        isTopLeague={meta.isTop}
+        isExpanded={meta.isExpanded}
+        showLiveOnly={showLiveOnly}
+        matchCount={meta.matchCount}
+        liveCount={meta.liveCount}
+        sticky={false}
+        onToggleLeagueToTop={() => void toggleLeagueToTop(meta.league.id)}
+        onPress={() => handleLeaguePress(meta)}
+      />
+    </div>
+  );
 
   return (
-    <div className={styles.scroll} ref={scrollRef}>
-      {listData.map(item => {
-        if (item.type === 'group_header') {
-          return (
-            <div
-              key={`group_${item.groupType}`}
-              className={`${styles.group} ${
-                groupClassName[item.groupType] ?? ''
-              } ${!isAllExpanded ? styles.groupSticky : ''}`}
-            >
-              {item.title.toUpperCase()}
-            </div>
-          );
-        }
+    <div className={styles.scroll}>
+      <GroupedVirtuoso
+        key={scrollResetKey}
+        className={styles.virtuoso}
+        groupCounts={groupCounts}
+        increaseViewportBy={240}
+        groupContent={index => {
+          const group = groups[index];
+          if (!group) return null;
+          if (group.kind === 'section' && group.section) {
+            return (
+              <div className={styles.stickySlot}>
+                {renderSectionBar(group.section.title, group.section.groupType)}
+              </div>
+            );
+          }
+          if (group.kind === 'league' && group.league) {
+            return (
+              <div className={styles.stickySlot}>
+                {group.section &&
+                  renderSectionBar(group.section.title, group.section.groupType)}
+                {renderLeagueHeader(group.league)}
+              </div>
+            );
+          }
+          return null;
+        }}
+        itemContent={index => {
+          const item = flatItems[index];
+          if (!item) return null;
 
-        const leagueKey = `league_${item.league.id}_${item.league.country}`;
-        const mounted = mountedLeagues.has(item.league.id);
-        const animate = animatingLeagueId === item.league.id;
-
-        return (
-          <div key={leagueKey}>
-            <LeagueHeader
-              league={item.league}
-              isStarred={item.isTop}
-              isTopLeague={item.isTop}
-              isExpanded={item.isExpanded}
-              showLiveOnly={showLiveOnly}
-              matchCount={item.matchCount}
-              liveCount={item.liveCount}
-              sticky={isAllExpanded}
-              onToggleLeagueToTop={() => void toggleLeagueToTop(item.league.id)}
-              onPress={() => onToggleLeague(item.league.id)}
-            />
-            {mounted && (
-              <LeagueMatches
-                isExpanded={item.isExpanded}
-                animate={animate}
+          if (item.type === 'league') {
+            return renderLeagueHeader(item.meta);
+          }
+          if (item.type === 'matches') {
+            return (
+              <MatchesPanel
+                open={item.open}
+                animate={item.animate}
                 matches={item.matches}
                 renderMatchRow={renderMatchRow}
+                onClosed={() => {
+                  setClosingLeagueId(null);
+                  setAnimatingLeagueId(null);
+                }}
               />
-            )}
-          </div>
-        );
-      })}
+            );
+          }
+          return null;
+        }}
+        computeItemKey={index => {
+          const item = flatItems[index];
+          if (!item) return index;
+          if (item.type === 'league') {
+            return `league_row_${item.meta.league.id}_${item.meta.league.country}`;
+          }
+          if (item.type === 'matches') return `matches_${item.leagueId}`;
+          return `row_${index}`;
+        }}
+      />
     </div>
   );
 };

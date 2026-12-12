@@ -1,37 +1,41 @@
 .scroll {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.virtuoso {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+/* Virtuoso's scroll root: rubber-band inside, no chaining to parents. */
+.virtuoso > div:first-child {
+  overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 }
 
+.stickySlot {
+  background: var(--bg);
+}
+
 .panel {
-  display: grid;
-  grid-template-rows: 0fr;
+  overflow: hidden;
 }
 
-.panelOpen {
-  grid-template-rows: 1fr;
-}
-
-/* Expand/collapse all — no transition. */
 .panelInstant {
   transition: none;
 }
 
-/* Single league — slow reveal. */
 .panelSlow {
-  transition: grid-template-rows 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.panel[hidden] {
-  display: none;
+  transition: height 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .panelInner {
   overflow: hidden;
-  min-height: 0;
 }
 
 .group {
@@ -40,12 +44,6 @@
   font-weight: 700;
   color: var(--c-gray-100);
   border-left: 4px solid transparent;
-}
-
-.groupSticky {
-  position: sticky;
-  top: 0;
-  z-index: 3;
 }
 
 .groupMy {
