@@ -369,17 +369,23 @@ const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) =
             <span className={styles.tableAction}>{showStats ? 'collapse' : 'expand'}</span>
           </button>
 
-          {showStats && (
-            <CombinedStatsTable
-              type={data.type}
-              stats5={data.stats5}
-              stats10={data.stats10}
-              homeTeamName={homeName}
-              awayTeamName={awayName}
-              prediction={prediction}
-              actualMatchCount={data.statsCount}
-            />
-          )}
+          <div
+            className={`${styles.panel} ${showStats ? styles.panelOpen : ''}`}
+            aria-hidden={!showStats}
+            inert={!showStats ? true : undefined}
+          >
+            <div className={styles.panelInner}>
+              <CombinedStatsTable
+                type={data.type}
+                stats5={data.stats5}
+                stats10={data.stats10}
+                homeTeamName={homeName}
+                awayTeamName={awayName}
+                prediction={prediction}
+                actualMatchCount={data.statsCount}
+              />
+            </div>
+          </div>
 
           <div className={styles.history} ref={listRef}>
             {data.matches.map(m => (

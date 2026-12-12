@@ -201,6 +201,37 @@
   color: var(--text-dim);
 }
 
+.panel {
+  flex: none;
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s ease;
+}
+
+.panelOpen {
+  grid-template-rows: 1fr;
+}
+
+.panelInner {
+  overflow: hidden;
+  min-height: 0;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.28s ease;
+  pointer-events: none;
+}
+
+.panelOpen .panelInner {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  transition:
+    opacity 0.22s ease 0.04s,
+    transform 0.28s ease;
+}
+
 .history {
   flex: 1;
   min-height: 0;

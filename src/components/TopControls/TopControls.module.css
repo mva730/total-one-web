@@ -32,9 +32,9 @@
 .label {
   flex: none;
   padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--chip-active-bg);
-  color: var(--chip-active-text);
+  border-radius: 2px;
+  background: var(--c-red);
+  color: var(--c-white);
   font-size: 10px;
   font-weight: 700;
   white-space: nowrap;
@@ -108,17 +108,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
-  background: var(--chip-bg);
-  color: var(--text-muted);
+  border-radius: 6px;
+  background: var(--filter-cell-bg);
+  color: var(--filter-cell-text);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
 
 .cellActive {
-  background: var(--chip-active-bg);
-  color: var(--chip-active-text);
+  background: var(--c-red-light);
+  color: var(--c-white);
 }
 
 .cellEmpty {
@@ -127,14 +127,30 @@
 
 .reset {
   height: 28px;
-  border-radius: 4px;
-  background: var(--c-danger);
+  border-radius: 6px;
+  background: var(--filter-reset-bg);
   color: var(--c-white);
   font-size: 12px;
   font-weight: 700;
 }
 
 .reset:disabled {
-  background: var(--chip-bg);
-  color: var(--text-dim);
+  background: var(--filter-reset-disabled-bg);
+  color: var(--filter-reset-disabled-text);
+}
+
+:global(.theme-dark) .container {
+  --filter-cell-bg: var(--c-gray-500);
+  --filter-cell-text: var(--c-gray-900);
+  --filter-reset-bg: var(--c-green);
+  --filter-reset-disabled-bg: var(--c-gray-800);
+  --filter-reset-disabled-text: var(--c-gray-700);
+}
+
+:global(.theme-light) .container {
+  --filter-cell-bg: var(--c-gray-400);
+  --filter-cell-text: var(--c-gray-700);
+  --filter-reset-bg: var(--c-success);
+  --filter-reset-disabled-bg: var(--c-gray-300);
+  --filter-reset-disabled-text: var(--c-gray-500);
 }

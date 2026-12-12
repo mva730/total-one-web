@@ -9,12 +9,6 @@
   border-left: 4px solid transparent;
   cursor: pointer;
   user-select: none;
-  transition: background 0.12s;
-}
-
-.row:hover,
-.row:active {
-  background: var(--bg-hover);
 }
 
 .star {

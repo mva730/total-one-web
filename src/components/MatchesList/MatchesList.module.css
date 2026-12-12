@@ -6,6 +6,34 @@
   -webkit-overflow-scrolling: touch;
 }
 
+.panel {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+
+.panelOpen {
+  grid-template-rows: 1fr;
+}
+
+/* Expand/collapse all — no transition. */
+.panelInstant {
+  transition: none;
+}
+
+/* Single league — slow reveal. */
+.panelSlow {
+  transition: grid-template-rows 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.panelInner {
+  overflow: hidden;
+  min-height: 0;
+}
+
 .group {
   padding: 2px 16px;
   font-size: 11px;

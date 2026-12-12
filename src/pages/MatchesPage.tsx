@@ -437,6 +437,14 @@ export const MatchesPage = () => {
     predictionFilter?.totalType,
   ].join('|');
 
+  const bottomViewKey = filters.showLiveOnly
+    ? 'live'
+    : filters.showFavourites
+      ? 'favourites'
+      : filters.showAccuracy
+        ? 'accuracy'
+        : 'schedule';
+
   return (
     <div className={styles.page}>
       <AppHeader
@@ -452,87 +460,89 @@ export const MatchesPage = () => {
         </div>
       )}
 
-      {isInitialLoadComplete && (filters.showSchedule || filters.showAccuracy) && (
-        <DateSelector
-          currentMode={currentMode}
-          today={today}
-          availableDates={availableDates}
-          selectedDate={selectedDate}
-          onSelectDate={date => void handleDateChange(date)}
-        />
-      )}
-
-      {showAccuracyReport && (
-        <AccuracyReport
-          matches={matchesToDisplay}
-          selectedDate={selectedDate}
-          onFilterByPrediction={handlePredictionFilter}
-          predictionFilter={predictionFilter}
-          sl={sl}
-        />
-      )}
-
-      {isInitialLoadComplete &&
-        !filters.showAccuracy &&
-        !filters.showFavourites && (
-          <TopControls
-            sortType={filters.sortType}
-            timeSortOrder={filters.timeSortOrder}
-            prob1hSortOrder={filters.prob1hSortOrder}
-            probFtSortOrder={filters.probFtSortOrder}
-            probTotal3SortOrder={filters.probTotal3SortOrder}
-            firstHalfTotal1Threshold={filters.firstHalfTotal1Threshold}
-            fullTimeTotal2Threshold={filters.fullTimeTotal2Threshold}
-            fullTimeTotal3Threshold={filters.fullTimeTotal3Threshold}
-            showLiveOnly={filters.showLiveOnly}
-            showZeroZeroOnly={filters.showZeroZeroOnly}
-            showFirstHalfInProgress={filters.showFirstHalfInProgress}
-            showSecondHalfInProgress={filters.showSecondHalfInProgress}
-            hideFinishedMatches={filters.hideFinishedMatches}
-            onToggleFirstHalfFilter={toggleFirstHalfFilter}
-            onToggleProbabilityFilter={toggleProbabilityFilter}
-            onToggleTotal3Filter={toggleTotal3Filter}
-            onToggleScoreFilter={toggleScoreFilter}
-            onToggleFirstHalfInProgressFilter={toggleFirstHalfInProgressFilter}
-            onToggleSecondHalfInProgressFilter={toggleSecondHalfInProgressFilter}
-            onToggleHideFinishedMatches={toggleHideFinishedMatches}
-            onSetSortWithOrder={setSortWithOrder}
-            onResetFilters={resetFilters}
-            loading={loading}
+      <div key={bottomViewKey} className={styles.stage}>
+        {isInitialLoadComplete && (filters.showSchedule || filters.showAccuracy) && (
+          <DateSelector
+            currentMode={currentMode}
+            today={today}
+            availableDates={availableDates}
+            selectedDate={selectedDate}
+            onSelectDate={date => void handleDateChange(date)}
           />
         )}
 
-      {isWaiting && <EmptyState message="Waiting for internet connection..." />}
+        {showAccuracyReport && (
+          <AccuracyReport
+            matches={matchesToDisplay}
+            selectedDate={selectedDate}
+            onFilterByPrediction={handlePredictionFilter}
+            predictionFilter={predictionFilter}
+            sl={sl}
+          />
+        )}
 
-      {bootFailed && (
-        <EmptyState
-          message={error?.message || 'Cannot load data'}
-          buttonText="Try again"
-          onAction={() => void reloadMatchesOnAppStart()}
-        />
-      )}
+        {isInitialLoadComplete &&
+          !filters.showAccuracy &&
+          !filters.showFavourites && (
+            <TopControls
+              sortType={filters.sortType}
+              timeSortOrder={filters.timeSortOrder}
+              prob1hSortOrder={filters.prob1hSortOrder}
+              probFtSortOrder={filters.probFtSortOrder}
+              probTotal3SortOrder={filters.probTotal3SortOrder}
+              firstHalfTotal1Threshold={filters.firstHalfTotal1Threshold}
+              fullTimeTotal2Threshold={filters.fullTimeTotal2Threshold}
+              fullTimeTotal3Threshold={filters.fullTimeTotal3Threshold}
+              showLiveOnly={filters.showLiveOnly}
+              showZeroZeroOnly={filters.showZeroZeroOnly}
+              showFirstHalfInProgress={filters.showFirstHalfInProgress}
+              showSecondHalfInProgress={filters.showSecondHalfInProgress}
+              hideFinishedMatches={filters.hideFinishedMatches}
+              onToggleFirstHalfFilter={toggleFirstHalfFilter}
+              onToggleProbabilityFilter={toggleProbabilityFilter}
+              onToggleTotal3Filter={toggleTotal3Filter}
+              onToggleScoreFilter={toggleScoreFilter}
+              onToggleFirstHalfInProgressFilter={toggleFirstHalfInProgressFilter}
+              onToggleSecondHalfInProgressFilter={toggleSecondHalfInProgressFilter}
+              onToggleHideFinishedMatches={toggleHideFinishedMatches}
+              onSetSortWithOrder={setSortWithOrder}
+              onResetFilters={resetFilters}
+              loading={loading}
+            />
+          )}
 
-      {!isWaiting && !bootFailed && isInitialLoadComplete && emptyState && (
-        <EmptyState
-          message={emptyState.message}
-          buttonText={emptyState.buttonText}
-          onAction={emptyState.onAction}
-        />
-      )}
+        {isWaiting && <EmptyState message="Waiting for internet connection..." />}
 
-      {!isWaiting && !bootFailed && !emptyState && isInitialLoadComplete && (
-        <MatchesList
-          matches={filteredMatches}
-          sortType={filters.sortType}
-          sortOrder={sortOrder}
-          renderMatchRow={renderMatchRow}
-          showLiveOnly={filters.showLiveOnly}
-          isAllExpanded={isAllExpanded}
-          expandedLeagues={expandedLeagues}
-          onToggleLeague={handleToggleLeague}
-          scrollResetKey={scrollResetKey}
-        />
-      )}
+        {bootFailed && (
+          <EmptyState
+            message={error?.message || 'Cannot load data'}
+            buttonText="Try again"
+            onAction={() => void reloadMatchesOnAppStart()}
+          />
+        )}
+
+        {!isWaiting && !bootFailed && isInitialLoadComplete && emptyState && (
+          <EmptyState
+            message={emptyState.message}
+            buttonText={emptyState.buttonText}
+            onAction={emptyState.onAction}
+          />
+        )}
+
+        {!isWaiting && !bootFailed && !emptyState && isInitialLoadComplete && (
+          <MatchesList
+            matches={filteredMatches}
+            sortType={filters.sortType}
+            sortOrder={sortOrder}
+            renderMatchRow={renderMatchRow}
+            showLiveOnly={filters.showLiveOnly}
+            isAllExpanded={isAllExpanded}
+            expandedLeagues={expandedLeagues}
+            onToggleLeague={handleToggleLeague}
+            scrollResetKey={scrollResetKey}
+          />
+        )}
+      </div>
 
       {/* Keeps the bottom bar pinned when a spacer is needed (loading, empty). */}
       {isInitialLoadComplete && (

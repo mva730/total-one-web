@@ -11,10 +11,6 @@
   user-select: none;
 }
 
-.header:hover {
-  filter: brightness(1.08);
-}
-
 .sticky {
   position: sticky;
   top: 0;
