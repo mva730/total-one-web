@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { AccuracyReport } from '../components/AccuracyReport/AccuracyReport';
 import { AppHeader } from '../components/AppHeader/AppHeader';
 import { BottomControls } from '../components/BottomControls/BottomControls';
@@ -208,8 +215,10 @@ export const MatchesPage = () => {
 
   const handleToggleAllExpanded = useCallback(() => {
     const next = !isAllExpanded;
-    setIsAllExpanded(next);
-    setExpandedLeagues(next ? leagueIdsOf(filteredMatches) : new Set());
+    startTransition(() => {
+      setIsAllExpanded(next);
+      setExpandedLeagues(next ? leagueIdsOf(filteredMatches) : new Set());
+    });
   }, [isAllExpanded, filteredMatches]);
 
   const handleToggleLeague = useCallback((leagueId: number) => {

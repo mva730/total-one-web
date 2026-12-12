@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { ReactElement } from 'react';
 import { useTopLeaguesContext } from '../../contexts/TopLeaguesContext';
 import { useMatchesList } from '../../hooks/useMatchesList';
@@ -54,6 +61,62 @@ const getScrollParent = (el: HTMLElement | null): HTMLElement | null => {
     node = node.parentElement;
   }
   return null;
+};
+
+/**
+ * Mount match rows only when near the viewport.
+ * Expand-all stays cheap: off-screen leagues are height placeholders.
+ */
+const LazyLeagueMatches = ({
+  matches,
+  renderMatchRow,
+}: {
+  matches: IFixtureData[];
+  renderMatchRow: (match: IFixtureData) => ReactElement;
+}) => {
+  const slotRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = slotRef.current;
+    if (!el || ready) return;
+
+    const scroller = getScrollParent(el);
+    const rootBox = (
+      scroller ?? document.documentElement
+    ).getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    const margin = 320;
+    if (box.top < rootBox.bottom + margin && box.bottom > rootBox.top - margin) {
+      setReady(true);
+      return;
+    }
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        setReady(true);
+        io.disconnect();
+      },
+      { root: scroller, rootMargin: `${margin}px 0px` },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ready]);
+
+  return (
+    <div
+      ref={slotRef}
+      className={styles.matchesSlot}
+      style={
+        ready
+          ? undefined
+          : { height: Math.max(matches.length, 1) * MATCH_ROW_HEIGHT }
+      }
+    >
+      {ready ? matches.map(match => renderMatchRow(match)) : null}
+    </div>
+  );
 };
 
 export const MatchesList = ({
@@ -187,8 +250,12 @@ export const MatchesList = ({
                 )
               }
             />
-            {item.isExpanded &&
-              item.matches.map(match => renderMatchRow(match))}
+            {item.isExpanded && item.matches.length > 0 && (
+              <LazyLeagueMatches
+                matches={item.matches}
+                renderMatchRow={renderMatchRow}
+              />
+            )}
           </div>
         );
       })}
