@@ -447,7 +447,7 @@ export const MatchDetailsPage = () => {
 
   if (!match) {
     return (
-      <>
+      <div className={styles.page}>
         <AppHeader title="Match" onBack={handleBack} />
         {isInitialLoadComplete ? (
           <EmptyState
@@ -458,7 +458,7 @@ export const MatchDetailsPage = () => {
         ) : (
           <LoadingState />
         )}
-      </>
+      </div>
     );
   }
 
@@ -471,7 +471,7 @@ export const MatchDetailsPage = () => {
   });
 
   return (
-    <>
+    <div className={styles.page}>
       <AppHeader
         title={match.league.name}
         subtitle={`${match.league.country} - ${kickoff}`}
@@ -479,6 +479,6 @@ export const MatchDetailsPage = () => {
         hideThemeToggle
       />
       <MatchDetailsView key={detailsKey} match={match} sl={showLogos} />
-    </>
+    </div>
   );
 };

@@ -211,108 +211,114 @@ const TopControlsComponent = ({
         <span className={styles.arrow}>{isExpanded ? 'collapse' : 'expand'}</span>
       </button>
 
-      {isExpanded && (
-        <div className={styles.table}>
-          <ProbColumn
-            title={'Over 0.5\n(1st Half)'}
-            threshold={firstHalfTotal1Threshold}
-            onThreshold={onToggleFirstHalfFilter}
-            sortType="1h_total_1"
-            activeSortType={sortType}
-            sortOrder={prob1hSortOrder}
-            onSort={handleSort}
-          />
-          <ProbColumn
-            title={'Over 1.5\n(Full Time)'}
-            threshold={fullTimeTotal2Threshold}
-            onThreshold={onToggleProbabilityFilter}
-            sortType="ft_total_2"
-            activeSortType={sortType}
-            sortOrder={probFtSortOrder}
-            onSort={handleSort}
-          />
-          {isPremium && (
+      <div
+        className={`${styles.panel} ${isExpanded ? styles.panelOpen : ''}`}
+        aria-hidden={!isExpanded}
+        inert={!isExpanded ? true : undefined}
+      >
+        <div className={styles.panelInner}>
+          <div className={styles.table}>
             <ProbColumn
-              title={'Over 2.5\n(Full Time)'}
-              threshold={fullTimeTotal3Threshold}
-              onThreshold={onToggleTotal3Filter}
-              sortType="ft_total_3"
+              title={'Over 0.5\n(1st Half)'}
+              threshold={firstHalfTotal1Threshold}
+              onThreshold={onToggleFirstHalfFilter}
+              sortType="1h_total_1"
               activeSortType={sortType}
-              sortOrder={probTotal3SortOrder}
+              sortOrder={prob1hSortOrder}
               onSort={handleSort}
             />
-          )}
-
-          <div className={styles.column}>
-            <div className={styles.columnTitle}>{'Sort by\nStart Time'}</div>
-            <Cell />
-            <Cell />
-            <Cell />
-            <Cell
-              active={sortType === 'time' && timeSortOrder === 'asc'}
-              onClick={() => handleSort('time', 'asc')}
-            >
-              ASC
-            </Cell>
-            <Cell
-              active={sortType === 'time' && timeSortOrder === 'desc'}
-              onClick={() => handleSort('time', 'desc')}
-            >
-              DESC
-            </Cell>
-          </div>
-
-          <div className={styles.column}>
-            <div className={styles.columnTitle}>
-              {showLiveOnly ? 'Live\nFilters' : 'Finished\nMatches'}
-            </div>
-            {showLiveOnly ? (
-              <>
-                <Cell active={showZeroZeroOnly} onClick={onToggleScoreFilter}>
-                  0:0
-                </Cell>
-                <Cell
-                  active={showFirstHalfInProgress}
-                  onClick={onToggleFirstHalfInProgressFilter}
-                >
-                  1H only
-                </Cell>
-                <Cell
-                  active={showSecondHalfInProgress}
-                  onClick={onToggleSecondHalfInProgressFilter}
-                >
-                  2H only
-                </Cell>
-              </>
-            ) : (
-              <>
-                <Cell
-                  active={!hideFinishedMatches}
-                  onClick={() => onToggleHideFinishedMatches(false)}
-                >
-                  Show
-                </Cell>
-                <Cell
-                  active={hideFinishedMatches}
-                  onClick={() => onToggleHideFinishedMatches(true)}
-                >
-                  Hide
-                </Cell>
-                <Cell />
-              </>
+            <ProbColumn
+              title={'Over 1.5\n(Full Time)'}
+              threshold={fullTimeTotal2Threshold}
+              onThreshold={onToggleProbabilityFilter}
+              sortType="ft_total_2"
+              activeSortType={sortType}
+              sortOrder={probFtSortOrder}
+              onSort={handleSort}
+            />
+            {isPremium && (
+              <ProbColumn
+                title={'Over 2.5\n(Full Time)'}
+                threshold={fullTimeTotal3Threshold}
+                onThreshold={onToggleTotal3Filter}
+                sortType="ft_total_3"
+                activeSortType={sortType}
+                sortOrder={probTotal3SortOrder}
+                onSort={handleSort}
+              />
             )}
-            <Cell />
-            <button
-              type="button"
-              className={styles.reset}
-              disabled={!hasActiveFilters}
-              onClick={onResetFilters}
-            >
-              Reset
-            </button>
+
+            <div className={styles.column}>
+              <div className={styles.columnTitle}>{'Sort by\nStart Time'}</div>
+              <Cell />
+              <Cell />
+              <Cell />
+              <Cell
+                active={sortType === 'time' && timeSortOrder === 'asc'}
+                onClick={() => handleSort('time', 'asc')}
+              >
+                ASC
+              </Cell>
+              <Cell
+                active={sortType === 'time' && timeSortOrder === 'desc'}
+                onClick={() => handleSort('time', 'desc')}
+              >
+                DESC
+              </Cell>
+            </div>
+
+            <div className={styles.column}>
+              <div className={styles.columnTitle}>
+                {showLiveOnly ? 'Live\nFilters' : 'Finished\nMatches'}
+              </div>
+              {showLiveOnly ? (
+                <>
+                  <Cell active={showZeroZeroOnly} onClick={onToggleScoreFilter}>
+                    0:0
+                  </Cell>
+                  <Cell
+                    active={showFirstHalfInProgress}
+                    onClick={onToggleFirstHalfInProgressFilter}
+                  >
+                    1H only
+                  </Cell>
+                  <Cell
+                    active={showSecondHalfInProgress}
+                    onClick={onToggleSecondHalfInProgressFilter}
+                  >
+                    2H only
+                  </Cell>
+                </>
+              ) : (
+                <>
+                  <Cell
+                    active={!hideFinishedMatches}
+                    onClick={() => onToggleHideFinishedMatches(false)}
+                  >
+                    Show
+                  </Cell>
+                  <Cell
+                    active={hideFinishedMatches}
+                    onClick={() => onToggleHideFinishedMatches(true)}
+                  >
+                    Hide
+                  </Cell>
+                  <Cell />
+                </>
+              )}
+              <Cell />
+              <button
+                type="button"
+                className={styles.reset}
+                disabled={!hasActiveFilters}
+                onClick={onResetFilters}
+              >
+                Reset
+              </button>
+            </div>
           </div>
         </div>
-      )}
+      </div>
     </section>
   );
 };

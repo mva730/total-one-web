@@ -1,7 +1,7 @@
 /*
  * Global styles for TotalOne.
- * Variables mirror src/styles/tokens.ts (Colors). Dark theme is the default;
- * the light theme is enabled by the `theme-light` class on <html>/<body>.
+ * Variables mirror src/styles/tokens.ts (Colors).
+ * Theme is set via `theme-light` / `theme-dark` on <html>/<body>.
  */
 
 :root {
@@ -72,8 +72,9 @@
 }
 
 :root.theme-light {
-  --bg: var(--c-gray-100);
-  --bg-row: var(--c-white);
+  /* Panels + league headers share gray-200 (same as RN light). */
+  --bg: var(--c-gray-200);
+  --bg-row: var(--c-gray-100);
   --bg-elevated: var(--c-gray-200);
   --bg-hover: rgba(0, 0, 0, 0.05);
   --bg-page: var(--c-gray-300);
@@ -105,6 +106,8 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 html {
@@ -121,7 +124,6 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  overscroll-behavior: none;
 }
 
 h1,

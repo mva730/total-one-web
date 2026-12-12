@@ -438,7 +438,7 @@ export const MatchesPage = () => {
   ].join('|');
 
   return (
-    <>
+    <div className={styles.page}>
       <AppHeader
         mode={currentMode}
         count={filteredMatches.length}
@@ -555,6 +555,6 @@ export const MatchesPage = () => {
       {!isInitialLoadComplete && !isWaiting && <LoadingState />}
 
       {showDisclaimer && <DisclaimerPopup onClose={handleCloseDisclaimer} />}
-    </>
+    </div>
   );
 };
