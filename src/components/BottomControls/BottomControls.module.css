@@ -37,6 +37,11 @@
   color: var(--text-dim);
 }
 
+/* RN: white in dark, red in light — not yellow (yellow is Accuracy All only). */
 .active .label {
-  color: var(--c-yellow);
+  color: var(--c-white);
+}
+
+:global(.theme-light) .active .label {
+  color: var(--c-red);
 }

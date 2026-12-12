@@ -116,7 +116,9 @@
   color: var(--c-gray-700);
 }
 
-.tabActive {
+/* Need .tab.tabActive so light-theme `.tab` rules don't win on specificity. */
+.tab.tabActive,
+:global(.theme-light) .tab.tabActive {
   background: var(--c-red);
   color: var(--c-white);
 }

@@ -117,7 +117,7 @@
 }
 
 .cellActive {
-  background: var(--c-red-light);
+  background: var(--c-red);
   color: var(--c-white);
 }
 
