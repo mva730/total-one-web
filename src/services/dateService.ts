@@ -7,7 +7,6 @@ class DateService {
 
   constructor() {
     DateService.instanceCount++;
-    console.log(`DateService instance #${DateService.instanceCount}`);
     this.currentDate = new Date().toLocaleDateString('en-CA');
     this.startDateWatcher();
   }
@@ -17,9 +16,6 @@ class DateService {
     setInterval(async () => {
       const newDate = new Date().toLocaleDateString('en-CA');
       if (newDate !== this.currentDate) {
-        console.log(
-          `🔄 Date changed from ${this.currentDate} to ${newDate} , changing DataSelector row...`,
-        );
 
         this.currentDate = newDate;
         this.notifyListeners();

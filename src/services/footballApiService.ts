@@ -16,9 +16,7 @@ export class FootballApiService {
     this.client = axios.create({
       baseURL: API_HOST,
       timeout: 10000,
-      headers: {
-        'Accept-Encoding': 'gzip',
-      },
+      // Do not set Accept-Encoding — browsers forbid it as an unsafe header.
     });
   }
 
@@ -45,7 +43,6 @@ export class FootballApiService {
     const existingController = this.abortControllers.get(requestKey);
     if (existingController) {
       existingController.abort();
-      console.log(`🚫 Cancelled identical request: ${requestKey}`);
     }
   }
 
@@ -294,16 +291,11 @@ export class FootballApiService {
 
         this.abortControllers.delete(requestKey);
         const isAvailable = response.status === 200;
-        console.log(`🔍 Server status: ${isAvailable ? 'online' : 'offline'}`);
 
         return isAvailable;
       } catch (error) {
         this.abortControllers.delete(requestKey);
         // /health is unreliable on this host; do not block boot — real fetches will fail if needed.
-        console.log(
-          '🔍 Server /health unreachable; continuing without health gate',
-          error instanceof Error ? error.message : error,
-        );
         return true;
       }
     });
@@ -338,14 +330,7 @@ export class FootballApiService {
     const fullUrl = this.buildFullUrlWithParams(endpoint, params);
 
     try {
-      console.log(`📤 [REQUEST-${requestId}] ${fullUrl}`);
-
-      const response = await requestFn();
-
-      const duration = Date.now() - startTime;
-      console.log(`📥 [RESPONSE-${requestId}] ${fullUrl} - ${duration}ms`);
-
-      return response;
+      return await requestFn();
     } catch (error) {
       const duration = Date.now() - startTime;
 
@@ -399,12 +384,10 @@ export class FootballApiService {
 
   // ✅ Отменить все запросы (например, при размонтировании компонента)
   cancelAllRequests() {
-    this.abortControllers.forEach((controller, requestKey) => {
+    this.abortControllers.forEach(controller => {
       controller.abort();
-      console.log(`🚫 Cancelled: ${requestKey}`);
     });
 
     this.abortControllers.clear();
-    console.log('✅ All requests cancelled');
   }
 }

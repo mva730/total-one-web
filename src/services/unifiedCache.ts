@@ -78,8 +78,6 @@ class CacheManager<T extends CacheableData> {
     const memoryData = this.get(key);
     if (memoryData) return memoryData;
 
-    console.log('Restoring from disk', key);
-
     await this.restoreFromDisk(key);
     return this.get(key);
   }
@@ -204,7 +202,6 @@ export class UnifiedMatchesCache {
     await this.userSettingsCache.set('disclaimer', {
       hasSeenDisclaimer: hasSeen,
     });
-    console.log(`💾 Saved disclaimer status: ${hasSeen}`);
   }
 
   // ✅ МЕТОДЫ ДЛЯ ИЗБРАННЫХ ID
@@ -215,13 +212,9 @@ export class UnifiedMatchesCache {
       );
 
       if (cached) {
-        console.log(
-          `⭐ Loaded ${cached.matchIds.length} favourite IDs from cache`,
-        );
         return cached.matchIds;
       }
 
-      console.log('📭 No cached favourite IDs found');
       return [];
     } catch (error) {
       console.error('❌ Error getting favourite IDs from cache:', error);
@@ -231,7 +224,6 @@ export class UnifiedMatchesCache {
 
   async setFavouriteMatchIds(matchIds: number[]): Promise<void> {
     await this.favouriteIdsCache.set('favourite_ids_data', { matchIds });
-    console.log(`💾 Saved ${matchIds.length} favourite IDs to cache`);
   }
 
   // ✅ Методы для топ лиг
@@ -242,14 +234,9 @@ export class UnifiedMatchesCache {
       );
 
       if (cached) {
-        console.log(
-          '✅ Loaded top leagues from cache:',
-          cached.topLeagueIds.length,
-        );
         return cached.topLeagueIds;
       }
 
-      console.log('📭 No cached top leagues found');
       return [];
     } catch (error) {
       console.error('❌ Error getting top leagues from cache:', error);

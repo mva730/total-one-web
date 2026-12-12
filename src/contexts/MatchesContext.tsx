@@ -80,9 +80,6 @@ const useFavourites = () => {
   const saveFavouriteIdsToCache = useCallback(async () => {
     try {
       await cache.setFavouriteMatchIds([...favouriteMatchIdsRef.current]);
-      console.log(
-        `⭐ Saved ${favouriteMatchIdsRef.current.size} favourite IDs to cache`,
-      );
     } catch (error) {
       console.error('Failed to save favourites to cache:', error);
     }
@@ -92,7 +89,6 @@ const useFavourites = () => {
     try {
       const favouriteIds = await cache.getFavouriteMatchIds();
       favouriteMatchIdsRef.current = new Set(favouriteIds);
-      console.log(`⭐ Loaded ${favouriteIds.length} favourite IDs from cache`);
     } catch (error) {
       console.error('Failed to load favourites from cache:', error);
     }
@@ -102,10 +98,8 @@ const useFavourites = () => {
     (matchId: number) => {
       if (favouriteMatchIdsRef.current.has(matchId)) {
         favouriteMatchIdsRef.current.delete(matchId);
-        console.log(`➖ Removed ${matchId} from favourites`);
       } else {
         favouriteMatchIdsRef.current.add(matchId);
-        console.log(`➕ Added ${matchId} to favourites`);
       }
       saveFavouriteIdsToCache();
       setFavouritesVersion(prev => prev + 1);
@@ -205,7 +199,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
           localDate: date,
         });
       });
-      console.log(`✅ Updated ${matches.length} matches for date: ${date}`);
     },
     [],
   );
@@ -240,7 +233,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       const dateData = matchesByDateRef.current[d];
       if (dateData?.matches) {
         const matches = Array.from(dateData.matches.values());
-        console.log(`Date ${d}: ${matches.length} matches`);
         return matches;
       }
       return [];
@@ -265,30 +257,22 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       // Если данных нет вообще - дата подходит для загрузки
       if (!dateData) {
 
-        console.log(`📅 Date ${date}: no data - needs loading`);
         return true;
       }
 
       // Если есть данные, но нет matches
       if (!dateData.matches) {
-        console.log(`📅 Date ${date}: has data but no matches - needs loading`);
         return true;
       }
 
       // Проверяем количество матчей
       const hasMatches = dateData.matches.size > 0;
-      console.log(
-        `📅 Date ${date}: has ${dateData.matches.size} matches - ${
-          hasMatches ? 'already loaded' : 'needs loading'
-        }`,
-      );
 
       // Возвращаем true если матчей нет (нужно загрузить)
       return !hasMatches;
     });
 
     if (!availableDates.length) {
-      console.log('All dates are ready for report');
       return { success: true };
     }
 
@@ -397,7 +381,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       setError(null);
       updateMatchesRefWithLiveMatches(result.fixturesByDate);
 
-      console.log(`🔄 Live update: ${yesterday} & ${today}`);
       return true;
     } catch (error) {
       setError({ type: MatchesErrorType.LIVE_UPDATE, message: error instanceof Error ? error.message : String(error) });
@@ -415,18 +398,15 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const restartLiveUpdates = useCallback(() => {
     if (liveUpdateIntervalRef.current) {
-      console.log('Method: restartLiveUpdates. Clearing previous interval');
       clearInterval(liveUpdateIntervalRef.current);
       liveUpdateIntervalRef.current = null;
     }
 
     liveUpdateIntervalRef.current = setInterval(updateLiveData, 20000);
-    console.log('🔄 Live updates interval restarted');
   }, [updateLiveData]);
 
   const refreshDataOnResume = useCallback(async () => {
     try {
-      console.log('🔄 Refreshing data after app resume...');
       await updateLiveData();
       restartLiveUpdates();
     } catch (error) {
@@ -438,10 +418,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     const nextAppState: AppVisibility =
       document.visibilityState === 'hidden' ? 'hidden' : 'visible';
 
-    console.log(
-      `📱 Visibility changed: ${appStateRef.current} -> ${nextAppState}`,
-    );
-
     if (nextAppState === 'hidden') {
       footballApi.cancelAllRequests();
       if (liveUpdateIntervalRef.current) {
@@ -451,10 +427,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       lastInactiveTimeRef.current = Date.now();
       prevStateRef.current = 'hidden';
     } else if (nextAppState === 'visible' && prevStateRef.current === 'hidden') {
-      const timeInInactive = Date.now() - lastInactiveTimeRef.current;
-      console.log(
-        `🔄 Tab became visible after ${timeInInactive}ms. Starting live updates`,
-      );
       refreshDataOnResume();
       prevStateRef.current = 'visible';
     }
@@ -482,7 +454,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
 
       if (!liveUpdateIntervalRef.current) {
         liveUpdateIntervalRef.current = setInterval(updateLiveData, 20000);
-        console.log('🔄 Live updates started');
       }
       setError(null);
     } catch (error) {
@@ -497,14 +468,12 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       const cache = UnifiedMatchesCache.getInstance();
 
       try {
-        console.log(`🔍 Loading enriched data for fixture: ${fixtureId}`);
 
         // 2. Загружаем с API
         const result = await footballApi.getEnrichedFixture(fixtureId, 5000);
 
         // undefined означает отмену запроса
         if (result === undefined) {
-          console.log(`⏸️ Request cancelled for fixture ${fixtureId}`);
           return {
             success: false,
           };
@@ -512,7 +481,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
 
         // null означает отсутствие обогащенных данных
         if (result === null) {
-          console.log(`❌ No enriched data available for fixture ${fixtureId}`);
 
           if (!alertShownRef.current) {
             alertShownRef.current = true;
@@ -527,7 +495,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
         }
 
         // 3. Успешно загружены обогащенные данные
-        console.log(`✅ Loaded enriched data for fixture ${fixtureId}`);
 
         // Сохраняем в кэш
         cache.setMatchDetailsScreenCacheSync(fixtureId, result);
@@ -624,7 +591,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     async (date: string): Promise<{ success: boolean }> => {
       // ✅ Проверяем, загружена ли уже дата
       if (matchesByDateRef.current[date]?.matches.size > 0) {
-        console.log(`📅 Date ${date} already loaded, updating version only`);
         return { success: true };
       }
 

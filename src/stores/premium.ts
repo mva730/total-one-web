@@ -36,12 +36,10 @@ export const usePremium = create<PremiumState>()(
       toggleMockPremium: () => {
         const current = get().isPremium;
         set({ isPremium: !current });
-        console.log(`🎮 Mock: Premium ${!current ? 'включен' : 'выключен'}`);
       },
 
       setMockPremium: (value: boolean) => {
         set({ isPremium: value });
-        console.log(`🎮 Mock: Установлен premium = ${value}`);
       },
 
       // 🔥 РЕАЛЬНАЯ ПРОВЕРКА (закомментировано для релиза)
@@ -66,7 +64,6 @@ export const usePremium = create<PremiumState>()(
        isLoading: false
        });
 
-       console.log(`💰 Real: Premium status = ${hasPremiumPurchase}`);
        return hasPremiumPurchase;
 
        } catch (error: any) {
@@ -95,7 +92,6 @@ export const usePremium = create<PremiumState>()(
       // 🔄 ОБЩИЕ МЕТОДЫ (работают в обоих режимах)
       reset: () => {
         set({ isPremium: false, error: null });
-        console.log('🔄 Premium сброшен');
       },
     }),
     {

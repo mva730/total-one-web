@@ -41,7 +41,6 @@ export const useTopLeagues = () => {
 
   const loadTopLeagues = useCallback(async () => {
     try {
-      console.log('📥 Loading top leagues from storage...');
       let ids = cache.getTopLeaguesSync();
       if (!ids.length) {
         ids = await cache.getTopLeaguesAsync();
@@ -51,10 +50,8 @@ export const useTopLeagues = () => {
         ids.length > 0 &&
         JSON.stringify(ids.sort()) !== JSON.stringify(topLeagueIds.sort())
       ) {
-        console.log('✅ Loaded top leagues from storage:', ids.length);
         setTopLeagueIds(ids);
       } else {
-        console.log('✅ Setting default top leagues');
         setTopLeagueIds(FootballConfig.DEFAULT_TOP_LEAGUES_IDS);
       }
     } catch (error) {
@@ -71,15 +68,12 @@ export const useTopLeagues = () => {
 
   const toggleTopLeague = useCallback(
     async (leagueId: number) => {
-      console.log('⭐ Toggle top league:', leagueId);
 
       try {
         const currentIds = topLeagueIds;
         const newIds = currentIds.includes(leagueId)
           ? currentIds.filter(id => id !== leagueId)
           : [...currentIds, leagueId];
-
-        console.log('🔄 New top leagues:', newIds.length);
 
         // Пишем в кэш
         await cache.setTopLeagues(newIds);
