@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import worldLight from '../assets/icons/world_light.png';
 import { AppHeader } from '../components/AppHeader/AppHeader';
 import { CombinedStatsTable } from '../components/CombinedStatsTable/CombinedStatsTable';
 import { EmptyState, LoadingState } from '../components/States/States';
@@ -483,6 +484,26 @@ export const MatchDetailsPage = () => {
         subtitle={`${match.league.country} - ${kickoff}`}
         onBack={handleBack}
         hideThemeToggle
+        leading={
+          <TeamLogo
+            name={match.league.name}
+            logo={
+              match.league.country === 'World'
+                ? worldLight
+                : match.league.flag || match.league.logo
+            }
+            size={28}
+          />
+        }
+        trailing={
+          showLogos && match.league.logo ? (
+            <TeamLogo
+              name={match.league.name}
+              logo={match.league.logo}
+              size={40}
+            />
+          ) : undefined
+        }
       />
       <MatchDetailsView key={detailsKey} match={match} sl={showLogos} />
     </div>

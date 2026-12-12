@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
+import worldLight from '../../assets/icons/world_light.png';
 import type { League } from '../../types';
 import { getLeagueColor } from '../../utils/common';
 import { TeamLogo } from '../TeamLogo/TeamLogo';
@@ -56,7 +57,7 @@ const LeagueHeaderComponent = ({
     >
       <TeamLogo
         name={league.name}
-        logo={league.country === 'World' ? undefined : league.flag}
+        logo={league.country === 'World' ? worldLight : league.flag}
         size={28}
       />
 

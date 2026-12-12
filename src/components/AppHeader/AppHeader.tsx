@@ -18,6 +18,8 @@ export interface AppHeaderProps {
   onBack?: () => void;
   /** Optional logo shown before the title. */
   leading?: ReactNode;
+  /** Optional content on the right (e.g. league badge). */
+  trailing?: ReactNode;
   hideThemeToggle?: boolean;
 }
 
@@ -72,6 +74,7 @@ export const AppHeader = ({
   selectedDate,
   onBack,
   leading,
+  trailing,
   hideThemeToggle = false,
 }: AppHeaderProps) => {
   const theme = useThemeStore(s => s.theme);
@@ -94,12 +97,13 @@ export const AppHeader = ({
           ‹
         </button>
       )}
-      {leading}
+      {leading && <div className={styles.leading}>{leading}</div>}
       <div className={styles.text}>
         <h1 className={styles.title}>{heading}</h1>
         {sub && <p className={styles.subtitle}>{sub}</p>}
       </div>
       <div className={styles.right}>
+        {trailing && <div className={styles.trailing}>{trailing}</div>}
         {mode === ViewMode.LIVE && <span className={styles.liveBadge}>LIVE</span>}
         {!hideThemeToggle && (
           <button

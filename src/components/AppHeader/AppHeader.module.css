@@ -19,6 +19,21 @@
   color: var(--text);
 }
 
+.leading {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.trailing {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 4px;
+  background: var(--c-gray-200);
+}
+
 .text {
   flex: 1;
   min-width: 0;
