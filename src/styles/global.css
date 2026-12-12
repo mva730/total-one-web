@@ -111,8 +111,18 @@ body,
 }
 
 html {
+  /* Web equivalent of RN NonScaleText (allowFontScaling={false}) — lock OS text zoom. */
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
