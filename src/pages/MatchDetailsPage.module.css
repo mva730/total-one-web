@@ -150,7 +150,7 @@
 }
 
 .tabActive {
-  border-bottom-color: var(--c-yellow);
+  border-bottom-color: var(--c-red);
 }
 
 .tabTitle {
