@@ -4,8 +4,8 @@ import { APP_VERSION } from '../shared/constants';
 import { CompressionUtils } from '../utils/compression-utils';
 import { dateService } from './date-service';
 
-const API_HOST =
-  import.meta.env.VITE_API_HOST?.trim() || 'https://mva730.fvds.ru';
+/** Empty = same origin, so the app works on any port (443, 9443, …). */
+const API_HOST = import.meta.env.VITE_API_HOST?.trim() || '';
 
 export class FootballApiService {
   private static instance: FootballApiService;
