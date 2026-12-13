@@ -9,10 +9,10 @@ The previous client was React Native with the same domain layer (hooks, Zustand,
 ## Scripts
 
 ```sh
-npm install
-npm run dev      # http://localhost:5173
-npm run build    # typecheck + production build + service worker
-npm run preview  # serve dist/
+yarn install
+yarn dev      # http://localhost:5173
+yarn build    # typecheck + production build + service worker
+yarn preview  # serve dist/
 ```
 
 ## Config
@@ -40,8 +40,8 @@ cd ~/Projects/total-one-server && git pull
 
 cd ~/Projects/total-one-web
 git pull
-npm ci
-npm run deploy:local-copy
+yarn install --frozen-lockfile
+yarn deploy:local-copy
 
 cd ~/Projects/total-one-server
 docker compose up -d nginx

@@ -8,7 +8,7 @@ SERVER_WEB="${TOTAL_ONE_SERVER_WEB:-$ROOT/../total-one-server/public/web}"
 cd "$ROOT"
 
 echo "→ Building PWA…"
-npm run build
+yarn build
 
 if [[ ! -f "$ROOT/dist/index.html" ]]; then
   echo "✗ Build failed: dist/index.html missing" >&2
