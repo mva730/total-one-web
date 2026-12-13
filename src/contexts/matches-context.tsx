@@ -209,7 +209,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   // ✅ Храним матчи по дням в ref
   const matchesByDateRef = useRef<MatchesByDate>({});
   const liveUpdateIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const lastLiveUpdateAtRef = useRef(0);
   const lastResumeRefreshAtRef = useRef(0);
   const liveUpdateInFlightRef = useRef(false);
   const liveUpdateStartedAtRef = useRef(0);
@@ -447,7 +446,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
         return false;
       }
 
-      lastLiveUpdateAtRef.current = Date.now();
       setError(null);
       updateMatchesRefWithLiveMatches(result.fixturesByDate);
 
@@ -520,26 +518,11 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     if (!isInitialLoadComplete) return;
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('pageshow', refreshDataOnResume);
-    window.addEventListener('focus', refreshDataOnResume);
-    window.addEventListener('online', refreshDataOnResume);
-
-    // Watchdog: page is visible but polling stopped (missed lifecycle event,
-    // frozen JS, lost resume). Kick it again.
-    const watchdogId = setInterval(() => {
-      if (document.visibilityState !== 'visible') return;
-      if (Date.now() - lastLiveUpdateAtRef.current < 45000) return;
-      refreshDataOnResume();
-    }, 15000);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('pageshow', refreshDataOnResume);
-      window.removeEventListener('focus', refreshDataOnResume);
-      window.removeEventListener('online', refreshDataOnResume);
-      clearInterval(watchdogId);
     };
-  }, [isInitialLoadComplete, handleVisibilityChange, refreshDataOnResume]);
+  }, [isInitialLoadComplete, handleVisibilityChange]);
 
   useEffect(
     () => () => {
@@ -688,8 +671,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
           updateMatchesRefWithMatchesForDate(date, matches);
         });
 
-        lastLiveUpdateAtRef.current = Date.now();
-        setIsInitialLoadComplete(true);
+          setIsInitialLoadComplete(true);
         startLiveUpdates();
         setError(null);
         setVersion(prev => prev + 1);
@@ -795,8 +777,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
           updateMatchesRefWithMatchesForDate(date, matches);
         });
 
-        lastLiveUpdateAtRef.current = Date.now();
-        setIsInitialLoadComplete(true);
+          setIsInitialLoadComplete(true);
         startLiveUpdates();
         setVersion(prev => prev + 1);
       } catch (error) {
