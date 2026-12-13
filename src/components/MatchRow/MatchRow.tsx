@@ -68,7 +68,6 @@ const MatchRowComponent = ({
   isFavourite = false,
   isTopLeague = false,
   sortType = 'time',
-  currentMode,
   sl = true,
 }: MatchRowProps) => {
   const theme = useThemeStore(s => s.theme);
