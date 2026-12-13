@@ -16,8 +16,6 @@ import { hideSplash } from '../common/splash';
 import type { IFixtureData, IInternalEnrichedFixture } from '../types';
 import { TOTAL_ITEMS } from '../shared/constants';
 
-type AppVisibility = 'visible' | 'hidden';
-
 const MatchesErrorType = {
   INTERNET_CONNECTION: 'internet-connection',
   INITIAL_LOAD: 'initial-load',
@@ -211,6 +209,11 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   // ✅ Храним матчи по дням в ref
   const matchesByDateRef = useRef<MatchesByDate>({});
   const liveUpdateIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastLiveUpdateAtRef = useRef(0);
+  const lastResumeRefreshAtRef = useRef(0);
+  const liveUpdateInFlightRef = useRef(false);
+  const liveUpdateStartedAtRef = useRef(0);
+  const liveUpdateTokenRef = useRef<object | null>(null);
 
   const {
     favouritesVersion,
@@ -226,12 +229,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isWaitingForConnection, setWaitingForConnection] = useState(true);
   const [error, setError] = useState<ContextError>(null);
   const alertShownRef = useRef(false);
-
-  const appStateRef = useRef<AppVisibility>(
-    document.visibilityState === 'hidden' ? 'hidden' : 'visible',
-  );
-  const prevStateRef = useRef<AppVisibility>(appStateRef.current);
-  const lastInactiveTimeRef = useRef<number>(0);
 
   const footballApi = FootballApiService.getInstance();
 
@@ -422,6 +419,21 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const updateLiveData = useCallback(async () => {
+    // One poll at a time: overlapping timers/resume events should not pile up.
+    // A request stuck longer than the hard deadline is dropped (its bookkeeping
+    // is cleared) so a fresh attempt can go out instead of hanging forever.
+    const now = Date.now();
+    const stale = now - liveUpdateStartedAtRef.current > 15000;
+    if (liveUpdateInFlightRef.current && !stale) return false;
+    if (liveUpdateInFlightRef.current) {
+      footballApi.cancelAllRequests();
+    }
+
+    const token = {};
+    liveUpdateTokenRef.current = token;
+    liveUpdateInFlightRef.current = true;
+    liveUpdateStartedAtRef.current = now;
+
     try {
       // ✅ Live-обновления только для сегодня и вчера
       const yesterday = dateService.getYesterday();
@@ -435,6 +447,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
         return false;
       }
 
+      lastLiveUpdateAtRef.current = Date.now();
       setError(null);
       updateMatchesRefWithLiveMatches(result.fixturesByDate);
 
@@ -443,6 +456,12 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       if (isRequestCanceled(error)) return false;
       setError(userFacingError(MatchesErrorType.LIVE_UPDATE, ErrorSource.LIVE_UPDATE, error));
       return false;
+    } finally {
+      // A newer attempt may have replaced this one; only the owner clears it.
+      if (liveUpdateTokenRef.current === token) {
+        liveUpdateTokenRef.current = null;
+        liveUpdateInFlightRef.current = false;
+      }
     }
   }, [footballApi, updateMatchesRefWithLiveMatches]);
 
@@ -464,42 +483,73 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [updateLiveData]);
 
   const refreshDataOnResume = useCallback(async () => {
+    if (document.visibilityState === 'hidden') return;
+
+    const now = Date.now();
+    if (now - lastResumeRefreshAtRef.current < 2000) return;
+    lastResumeRefreshAtRef.current = now;
+
+    // Restart polling first: even if the refresh below hangs, the app keeps
+    // polling instead of staying silent forever.
+    restartLiveUpdates();
+
     try {
       await updateLiveData();
-      restartLiveUpdates();
     } catch (error) {
       console.error('Failed to refresh data on resume:', error);
     }
   }, [updateLiveData, restartLiveUpdates]);
 
   const handleVisibilityChange = useCallback(() => {
-    const nextAppState: AppVisibility =
-      document.visibilityState === 'hidden' ? 'hidden' : 'visible';
-
-    if (nextAppState === 'hidden') {
-      footballApi.cancelAllRequests();
+    if (document.visibilityState === 'hidden') {
+      // Do not abort in-flight requests here: iOS can suspend the page before
+      // the abort is delivered, leaving promises pending forever.
       if (liveUpdateIntervalRef.current) {
         clearInterval(liveUpdateIntervalRef.current);
         liveUpdateIntervalRef.current = null;
       }
-      lastInactiveTimeRef.current = Date.now();
-      prevStateRef.current = 'hidden';
-    } else if (nextAppState === 'visible' && prevStateRef.current === 'hidden') {
-      refreshDataOnResume();
-      prevStateRef.current = 'visible';
+      return;
     }
 
-    appStateRef.current = nextAppState;
-  }, [footballApi, refreshDataOnResume]);
+    // Refresh on every visible transition; iOS sometimes skips
+    // visibilitychange when restoring a standalone PWA.
+    refreshDataOnResume();
+  }, [refreshDataOnResume]);
 
   useEffect(() => {
     if (!isInitialLoadComplete) return;
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pageshow', refreshDataOnResume);
+    window.addEventListener('focus', refreshDataOnResume);
+    window.addEventListener('online', refreshDataOnResume);
+
+    // Watchdog: page is visible but polling stopped (missed lifecycle event,
+    // frozen JS, lost resume). Kick it again.
+    const watchdogId = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastLiveUpdateAtRef.current < 45000) return;
+      refreshDataOnResume();
+    }, 15000);
+
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pageshow', refreshDataOnResume);
+      window.removeEventListener('focus', refreshDataOnResume);
+      window.removeEventListener('online', refreshDataOnResume);
+      clearInterval(watchdogId);
     };
-  }, [isInitialLoadComplete, handleVisibilityChange]);
+  }, [isInitialLoadComplete, handleVisibilityChange, refreshDataOnResume]);
+
+  useEffect(
+    () => () => {
+      if (liveUpdateIntervalRef.current) {
+        clearInterval(liveUpdateIntervalRef.current);
+        liveUpdateIntervalRef.current = null;
+      }
+    },
+    [],
+  );
 
   const startLiveUpdates = useCallback(async () => {
     setIsAppLoading(true);
@@ -638,6 +688,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
           updateMatchesRefWithMatchesForDate(date, matches);
         });
 
+        lastLiveUpdateAtRef.current = Date.now();
         setIsInitialLoadComplete(true);
         startLiveUpdates();
         setError(null);
@@ -744,6 +795,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
           updateMatchesRefWithMatchesForDate(date, matches);
         });
 
+        lastLiveUpdateAtRef.current = Date.now();
         setIsInitialLoadComplete(true);
         startLiveUpdates();
         setVersion(prev => prev + 1);

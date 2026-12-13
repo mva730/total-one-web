@@ -13,6 +13,7 @@ export class FootballApiService {
   private abortControllers: Map<string, AbortController> = new Map();
   /** In-flight /health — share, never cancel (boot must wait for a real answer). */
   private healthPromise: Promise<boolean> | null = null;
+  private healthController: AbortController | null = null;
   /** In-flight /fixtures/by-dates — share identical keys (StrictMode double boot). */
   private fixturesByDatesInFlight = new Map<
     string,
@@ -28,6 +29,9 @@ export class FootballApiService {
     this.client = axios.create({
       baseURL: API_HOST,
       timeout: 10000,
+      headers: {
+        'X-TotalOne-Client': `web/${APP_VERSION}`,
+      },
       // Do not set Accept-Encoding — browsers forbid it as an unsafe header.
     });
   }
@@ -58,6 +62,16 @@ export class FootballApiService {
     }
   }
 
+  /**
+   * Remove bookkeeping only if it still belongs to this request.
+   * A cancelled older request must not delete a newer request's controller/promise.
+   */
+  private releaseController(requestKey: string, controller: AbortController) {
+    if (this.abortControllers.get(requestKey) === controller) {
+      this.abortControllers.delete(requestKey);
+    }
+  }
+
   async getFixturesByDates(
     dates: string[],
     timeout?: number,
@@ -81,7 +95,14 @@ export class FootballApiService {
     const controller = new AbortController();
     this.abortControllers.set(requestKey, controller);
 
-    const promise = this.logRequest(URL, params, async () => {
+    let promise!: Promise<{
+      fixturesByDate: { [date: string]: IFixtureData[] };
+      dates: string[];
+      totalFixtures: number;
+      sl: boolean;
+    }>;
+
+    promise = this.logRequest(URL, params, async () => {
       try {
         const response = await this.client.get(URL, {
           params,
@@ -104,8 +125,10 @@ export class FootballApiService {
           sl: response.data.sl,
         };
       } finally {
-        this.abortControllers.delete(requestKey);
-        this.fixturesByDatesInFlight.delete(requestKey);
+        this.releaseController(requestKey, controller);
+        if (this.fixturesByDatesInFlight.get(requestKey) === promise) {
+          this.fixturesByDatesInFlight.delete(requestKey);
+        }
       }
     });
 
@@ -133,7 +156,7 @@ export class FootballApiService {
           signal: controller.signal,
         });
 
-        this.abortControllers.delete(requestKey);
+        this.releaseController(requestKey, controller);
 
         const decompressedData = this.decompressFixturesArray(response.data);
         const processedFixtures = this.processFixtures(
@@ -144,7 +167,7 @@ export class FootballApiService {
           fixtures: processedFixtures,
         };
       } catch (error) {
-        this.abortControllers.delete(requestKey);
+        this.releaseController(requestKey, controller);
         throw error;
       }
     });
@@ -178,7 +201,7 @@ export class FootballApiService {
           return Object.keys(rest).length > 0;
         };
 
-        this.abortControllers.delete(requestKey);
+        this.releaseController(requestKey, controller);
 
         if (!hasEnrichment(enrichedFixture)) {
           return null;
@@ -189,7 +212,7 @@ export class FootballApiService {
 
         return processedFixture;
       } catch (error) {
-        this.abortControllers.delete(requestKey);
+        this.releaseController(requestKey, controller);
         throw error;
       }
     });
@@ -294,19 +317,29 @@ export class FootballApiService {
     if (this.healthPromise) return this.healthPromise;
 
     const URL = '/health';
+    const controller = new AbortController();
+    this.healthController = controller;
+
     // Shared in-flight promise (StrictMode) — never cancel-previous.
     // axios timeout aborts the XHR (Chrome shows canceled) but UI fails immediately.
     this.healthPromise = this.logRequest(URL, {}, async () => {
       try {
         const response = await axios.get(`${API_HOST}${URL}`, {
           timeout: 5000,
+          signal: controller.signal,
+          headers: {
+            'X-TotalOne-Client': `web/${APP_VERSION}`,
+          },
         });
         if (response.status !== 200) {
           throw new Error(`Health status ${response.status}`);
         }
         return true;
       } finally {
-        this.healthPromise = null;
+        if (this.healthController === controller) {
+          this.healthController = null;
+          this.healthPromise = null;
+        }
       }
     });
 
@@ -406,5 +439,10 @@ export class FootballApiService {
 
     this.abortControllers.clear();
     this.fixturesByDatesInFlight.clear();
+
+    // Health is shared separately; drop it too so the next boot can retry.
+    this.healthController?.abort();
+    this.healthController = null;
+    this.healthPromise = null;
   }
 }
