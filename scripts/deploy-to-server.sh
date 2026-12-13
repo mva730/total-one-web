@@ -33,5 +33,5 @@ echo "→ Copied files:"
 ls -la "$SERVER_WEB" | head -20
 echo "✓ index.html theme class: $(grep -o 'class=\"theme-[^\"]*\"' "$SERVER_WEB/index.html" | head -1)"
 
-echo "✓ Done. Reload nginx on the VPS:"
-echo "  cd ~/total-one-server && docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload"
+echo "✓ Done. Recreate nginx on the VPS (a plain reload keeps old bind-mount inodes):"
+echo "  cd ~/total-one-server && docker compose exec nginx nginx -t && docker compose up -d --force-recreate nginx"

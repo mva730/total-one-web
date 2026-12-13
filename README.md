@@ -36,18 +36,20 @@ PWA lives at **`/web/`** so the existing iOS client keeps using API on the same 
 On the VPS (repos as siblings: `total-one-web` + `total-one-server`):
 
 ```sh
-cd ~/Projects/total-one-server && git pull
+cd ~/total-one-server && git pull
 
-cd ~/Projects/total-one-web
+cd ~/total-one-web
 git pull
 yarn install --frozen-lockfile
 yarn deploy:local-copy
 
-cd ~/Projects/total-one-server
-docker compose up -d nginx
+cd ~/total-one-server
 docker compose exec nginx nginx -t
-docker compose exec nginx nginx -s reload
+docker compose up -d --force-recreate nginx
 ```
+
+`--force-recreate` is required after pulling nginx config or replacing `public/web`:
+a plain reload keeps the old bind-mount inode if the file/dir was replaced by git/rsync.
 
 App: https://mva730.fvds.ru/web/  
 Local: http://localhost:5173/web/
