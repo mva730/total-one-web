@@ -524,7 +524,7 @@ export const MatchesPage = () => {
 
         {bootFailed && !loading && (
           <EmptyState
-            message={error?.message || 'Check internet connection'}
+            message="Check internet connection"
             reason={error?.reason}
             buttonText="Try again"
             onAction={() => void reloadMatchesOnAppStart()}

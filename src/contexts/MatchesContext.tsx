@@ -29,6 +29,18 @@ const MatchesErrorType = {
 type MatchesErrorType =
   (typeof MatchesErrorType)[keyof typeof MatchesErrorType];
 
+/** Reason-line prefixes — what failed (API / stage). */
+const ErrorSource = {
+  HEALTHCHECK: 'Healthcheck',
+  FIXTURES: 'Fixtures',
+  LIVE_UPDATE: 'Live update',
+  MATCH_DETAILS: 'Match details',
+  WEEKLY_REPORT: 'Weekly report',
+  BOOT: 'Boot',
+} as const;
+
+type ErrorSource = (typeof ErrorSource)[keyof typeof ErrorSource];
+
 export type ContextError = {
   type: MatchesErrorType;
   /** Short user-facing copy (RN-style). */
@@ -39,25 +51,41 @@ export type ContextError = {
 
 const USER_ERROR_MESSAGE = 'Check internet connection';
 
-const isRequestCanceled = (error: unknown): boolean =>
-  (error instanceof Error && error.name === 'AbortError') ||
-  (error as { code?: string })?.code === 'ERR_CANCELED';
+const isTimeoutError = (error: unknown): boolean => {
+  const code = (error as { code?: string })?.code;
+  const msg = error instanceof Error ? error.message : String(error);
+  // Axios may surface timeouts as ECONNABORTED or as ERR_CANCELED + "timeout".
+  return code === 'ECONNABORTED' || /timeout/i.test(msg);
+};
 
-const errorReason = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
+const isRequestCanceled = (error: unknown): boolean => {
+  if (isTimeoutError(error)) return false;
+  return (
+    (error instanceof Error && error.name === 'AbortError') ||
+    (error as { code?: string })?.code === 'ERR_CANCELED'
+  );
+};
+
+/** Bottom line — raw Error.message, prefixed with where it failed. */
+const rawErrorMessage = (error: unknown): string | undefined => {
+  if (error instanceof Error) return error.message;
+  if (error === undefined || error === null) return undefined;
+  return String(error);
+};
 
 const userFacingError = (
   type: MatchesErrorType,
+  source: ErrorSource,
   error?: unknown,
   fallbackReason?: string,
-): NonNullable<ContextError> => ({
-  type,
-  message: USER_ERROR_MESSAGE,
-  reason:
-    (error !== undefined ? errorReason(error) : undefined) ||
-    fallbackReason ||
-    undefined,
-});
+): NonNullable<ContextError> => {
+  const detail = rawErrorMessage(error) ?? fallbackReason ?? 'unknown error';
+  return {
+    type,
+    message: USER_ERROR_MESSAGE,
+    reason: `${source}: ${detail}`,
+  };
+};
 
 interface MatchesContextType {
   isInitialLoadComplete: boolean;
@@ -317,7 +345,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       return { success: true };
     } catch (error) {
       if (isRequestCanceled(error)) return { success: false };
-      setError(userFacingError(MatchesErrorType.WEEKLY_REPORT, error));
+      setError(userFacingError(MatchesErrorType.WEEKLY_REPORT, ErrorSource.WEEKLY_REPORT, error));
       return { success: false };
     } finally {
       setIsAppLoading(false);
@@ -408,7 +436,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       return true;
     } catch (error) {
       if (isRequestCanceled(error)) return false;
-      setError(userFacingError(MatchesErrorType.LIVE_UPDATE, error));
+      setError(userFacingError(MatchesErrorType.LIVE_UPDATE, ErrorSource.LIVE_UPDATE, error));
       return false;
     }
   }, [footballApi, updateMatchesRefWithLiveMatches]);
@@ -482,7 +510,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       setError(null);
     } catch (error) {
-      setError(userFacingError(MatchesErrorType.LIVE_UPDATE, error));
+      setError(userFacingError(MatchesErrorType.LIVE_UPDATE, ErrorSource.LIVE_UPDATE, error));
     } finally {
       setIsAppLoading(false);
     }
@@ -535,7 +563,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
           error,
         );
 
-        setError(userFacingError(MatchesErrorType.MATCH_DETAILS, error));
+        setError(userFacingError(MatchesErrorType.MATCH_DETAILS, ErrorSource.MATCH_DETAILS, error));
 
         return {
           success: false,
@@ -569,41 +597,55 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       await waitForConnection();
       setIsAppLoading(true);
-      const isAvailable = await footballApi.isServerAvailable();
-      if (!isAvailable) {
-        throw new Error('Check internet connection');
-      }
 
-      const dates = getAvailableDates(dateService.getToday(), 1);
-      const result = await footballApi.getFixturesByDates(dates);
-
-      if (!result) {
+      try {
+        await footballApi.isServerAvailable();
+      } catch (error) {
+        if (isRequestCanceled(error)) return;
         setError(
-          userFacingError(
-            MatchesErrorType.INITIAL_LOAD,
-            undefined,
-            'Empty response from loadInitialData',
-          ),
+          userFacingError(MatchesErrorType.INITIAL_LOAD, ErrorSource.HEALTHCHECK, error),
         );
         return;
       }
 
-      slRef.current = result.sl;
+      try {
+        const dates = getAvailableDates(dateService.getToday(), 1);
+        const result = await footballApi.getFixturesByDates(dates);
 
-      await loadFavouriteIdsFromCache();
-      matchesByDateRef.current = {};
+        if (!result) {
+          setError(
+            userFacingError(
+              MatchesErrorType.INITIAL_LOAD,
+              ErrorSource.FIXTURES,
+              undefined,
+              'Empty response from loadInitialData',
+            ),
+          );
+          return;
+        }
 
-      Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
-        updateMatchesRefWithMatchesForDate(date, matches);
-      });
+        slRef.current = result.sl;
 
-      setIsInitialLoadComplete(true);
-      startLiveUpdates();
-      setError(null);
-      setVersion(prev => prev + 1);
+        await loadFavouriteIdsFromCache();
+        matchesByDateRef.current = {};
+
+        Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
+          updateMatchesRefWithMatchesForDate(date, matches);
+        });
+
+        setIsInitialLoadComplete(true);
+        startLiveUpdates();
+        setError(null);
+        setVersion(prev => prev + 1);
+      } catch (error) {
+        if (isRequestCanceled(error)) return;
+        setError(
+          userFacingError(MatchesErrorType.INITIAL_LOAD, ErrorSource.FIXTURES, error),
+        );
+      }
     } catch (error) {
       if (isRequestCanceled(error)) return;
-      setError(userFacingError(MatchesErrorType.INITIAL_LOAD, error));
+      setError(userFacingError(MatchesErrorType.INITIAL_LOAD, ErrorSource.BOOT, error));
     } finally {
       setIsAppLoading(false);
     }
@@ -632,6 +674,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
           setError(
             userFacingError(
               MatchesErrorType.RELOAD_DATE,
+              ErrorSource.FIXTURES,
               undefined,
               'Empty response for date',
             ),
@@ -647,7 +690,9 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
         return { success: true };
       } catch (error) {
         if (isRequestCanceled(error)) return { success: false };
-        setError(userFacingError(MatchesErrorType.RELOAD_DATE, error));
+        setError(
+          userFacingError(MatchesErrorType.RELOAD_DATE, ErrorSource.FIXTURES, error),
+        );
         return { success: false };
       } finally {
         setIsAppLoading(false);
@@ -659,40 +704,50 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   const reloadMatchesOnAppStart = useCallback(async () => {
     setIsAppLoading(true);
     try {
-      const isAvailable = await footballApi.isServerAvailable();
-      if (!isAvailable) {
-        throw new Error('Check internet connection');
-      }
-
-      const dates = getAvailableDates(dateService.getToday(), 1);
-      const result = await footballApi.getFixturesByDates(dates);
-
-      if (!result) {
+      try {
+        await footballApi.isServerAvailable();
+      } catch (error) {
+        if (isRequestCanceled(error)) return;
         setError(
-          userFacingError(
-            MatchesErrorType.RELOAD_ALL,
-            undefined,
-            'Empty response on reload',
-          ),
+          userFacingError(MatchesErrorType.RELOAD_ALL, ErrorSource.HEALTHCHECK, error),
         );
         return;
       }
 
-      slRef.current = result.sl;
-      setError(null);
-      // ✅ Очищаем и загружаем заново
-      matchesByDateRef.current = {};
+      try {
+        const dates = getAvailableDates(dateService.getToday(), 1);
+        const result = await footballApi.getFixturesByDates(dates);
 
-      Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
-        updateMatchesRefWithMatchesForDate(date, matches);
-      });
+        if (!result) {
+          setError(
+            userFacingError(
+              MatchesErrorType.RELOAD_ALL,
+              ErrorSource.FIXTURES,
+              undefined,
+              'Empty response on reload',
+            ),
+          );
+          return;
+        }
 
-      setIsInitialLoadComplete(true);
-      startLiveUpdates();
-      setVersion(prev => prev + 1);
-    } catch (error) {
-      if (isRequestCanceled(error)) return;
-      setError(userFacingError(MatchesErrorType.RELOAD_ALL, error));
+        slRef.current = result.sl;
+        setError(null);
+        // ✅ Очищаем и загружаем заново
+        matchesByDateRef.current = {};
+
+        Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
+          updateMatchesRefWithMatchesForDate(date, matches);
+        });
+
+        setIsInitialLoadComplete(true);
+        startLiveUpdates();
+        setVersion(prev => prev + 1);
+      } catch (error) {
+        if (isRequestCanceled(error)) return;
+        setError(
+          userFacingError(MatchesErrorType.RELOAD_ALL, ErrorSource.FIXTURES, error),
+        );
+      }
     } finally {
       setIsAppLoading(false);
     }

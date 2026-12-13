@@ -11,6 +11,18 @@ export class FootballApiService {
   private static instance: FootballApiService;
   private client;
   private abortControllers: Map<string, AbortController> = new Map();
+  /** In-flight /health — share, never cancel (boot must wait for a real answer). */
+  private healthPromise: Promise<boolean> | null = null;
+  /** In-flight /fixtures/by-dates — share identical keys (StrictMode double boot). */
+  private fixturesByDatesInFlight = new Map<
+    string,
+    Promise<{
+      fixturesByDate: { [date: string]: IFixtureData[] };
+      dates: string[];
+      totalFixtures: number;
+      sl: boolean;
+    }>
+  >();
 
   private constructor() {
     this.client = axios.create({
@@ -63,20 +75,19 @@ export class FootballApiService {
     };
 
     const requestKey = this.generateRequestKey(URL, params);
-    this.cancelPreviousIdenticalRequest(requestKey);
+    const inFlight = this.fixturesByDatesInFlight.get(requestKey);
+    if (inFlight) return inFlight;
 
     const controller = new AbortController();
     this.abortControllers.set(requestKey, controller);
 
-    return this.logRequest(URL, params, async () => {
+    const promise = this.logRequest(URL, params, async () => {
       try {
         const response = await this.client.get(URL, {
           params,
           signal: controller.signal,
           timeout,
         });
-
-        this.abortControllers.delete(requestKey);
 
         const decompressedData = this.decompressFixturesByDates(response.data);
         const processedFixturesByDate: { [date: string]: IFixtureData[] } = {};
@@ -92,11 +103,14 @@ export class FootballApiService {
           totalFixtures: decompressedData.totalFixtures,
           sl: response.data.sl,
         };
-      } catch (error) {
+      } finally {
         this.abortControllers.delete(requestKey);
-        throw error;
+        this.fixturesByDatesInFlight.delete(requestKey);
       }
     });
+
+    this.fixturesByDatesInFlight.set(requestKey, promise);
+    return promise;
   }
 
   async getLightFixtures(date?: string): Promise<{
@@ -272,33 +286,31 @@ export class FootballApiService {
     };
   }
 
+  /**
+   * Resolves true when /health is 200.
+   * Rejects with the original axios/Error (timeout message etc.) — do not swallow.
+   */
   async isServerAvailable(): Promise<boolean> {
+    if (this.healthPromise) return this.healthPromise;
+
     const URL = '/health';
-    const params = {};
-
-    const requestKey = this.generateRequestKey(URL, params);
-    this.cancelPreviousIdenticalRequest(requestKey);
-
-    const controller = new AbortController();
-    this.abortControllers.set(requestKey, controller);
-
-    return this.logRequest(URL, params, async () => {
+    // Shared in-flight promise (StrictMode) — never cancel-previous.
+    // axios timeout aborts the XHR (Chrome shows canceled) but UI fails immediately.
+    this.healthPromise = this.logRequest(URL, {}, async () => {
       try {
         const response = await axios.get(`${API_HOST}${URL}`, {
-          timeout: 3000,
-          signal: controller.signal,
+          timeout: 5000,
         });
-
-        this.abortControllers.delete(requestKey);
-        const isAvailable = response.status === 200;
-
-        return isAvailable;
-      } catch (error) {
-        this.abortControllers.delete(requestKey);
-        // /health is unreliable on this host; do not block boot — real fetches will fail if needed.
+        if (response.status !== 200) {
+          throw new Error(`Health status ${response.status}`);
+        }
         return true;
+      } finally {
+        this.healthPromise = null;
       }
     });
+
+    return this.healthPromise;
   }
 
   /**
@@ -333,18 +345,22 @@ export class FootballApiService {
       return await requestFn();
     } catch (error) {
       const duration = Date.now() - startTime;
+      const code = (error as { code?: string }).code;
+      const message =
+        error instanceof Error ? error.message : String(error);
+      const timedOut = code === 'ECONNABORTED' || /timeout/i.test(message);
+      const canceled =
+        !timedOut &&
+        ((error instanceof Error && error.name === 'AbortError') ||
+          code === 'ERR_CANCELED');
 
-      if (
-        (error instanceof Error && error.name === 'AbortError') ||
-        (error as { code?: string }).code === 'ERR_CANCELED'
-      ) {
+      if (timedOut) {
+        console.error(`⏱️ [TIMEOUT-${requestId}] ${fullUrl} - ${duration}ms`);
+      } else if (canceled) {
         console.error(`🚫 [CANCELLED-${requestId}] ${fullUrl} - ${duration}ms`);
-        throw error;
+      } else {
+        console.error(`❌ [ERROR-${requestId}] ${fullUrl} - ${duration}ms`, message);
       }
-      console.error(
-        `❌ [ERROR-${requestId}] ${fullUrl} - ${duration}ms`,
-        error instanceof Error ? error.message : String(error),
-      );
       throw error;
     }
   }
@@ -389,5 +405,6 @@ export class FootballApiService {
     });
 
     this.abortControllers.clear();
+    this.fixturesByDatesInFlight.clear();
   }
 }
