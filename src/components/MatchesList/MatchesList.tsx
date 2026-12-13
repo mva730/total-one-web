@@ -176,6 +176,16 @@ export const MatchesList = ({
     scrollRef.current?.scrollTo({ top: 0 });
   }, [scrollResetKey]);
 
+  // Collapse-all: jump to top instantly (smooth scroll jerks as rows unmount).
+  const wasAllExpandedRef = useRef(isAllExpanded);
+  useLayoutEffect(() => {
+    if (wasAllExpandedRef.current && !isAllExpanded) {
+      const scroller = scrollRef.current;
+      if (scroller) scroller.scrollTop = 0;
+    }
+    wasAllExpandedRef.current = isAllExpanded;
+  }, [isAllExpanded]);
+
   const scrollAfterExpandNearBottom = useCallback(
     (leagueId: number, matchCount: number) => {
       window.setTimeout(() => {
@@ -210,7 +220,7 @@ export const MatchesList = ({
   );
 
   return (
-    <div className={styles.scroll} ref={scrollRef}>
+    <div className={`${styles.scroll} list-scroll`} ref={scrollRef}>
       {listData.map(item => {
         if (item.type === 'group_header') {
           return (
@@ -240,7 +250,12 @@ export const MatchesList = ({
               sticky={isAllExpanded}
               dataLeagueHeader={item.league.id}
               onToggleLeagueToTop={() =>
-                void toggleLeagueToTop(item.league.id)
+                void toggleLeagueToTop(
+                  item.league.id,
+                  item.league.country
+                    ? `${item.league.name} · ${item.league.country}`
+                    : item.league.name,
+                )
               }
               onPress={() =>
                 handleLeaguePress(

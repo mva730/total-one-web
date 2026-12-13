@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { usePremium } from '../../stores/premium';
 import { useThemeStore } from '../../stores/themeStore';
@@ -73,6 +73,7 @@ const MatchRowComponent = ({
 }: MatchRowProps) => {
   const theme = useThemeStore(s => s.theme);
   const isPremium = usePremium(s => s.isPremium);
+  const [pressed, setPressed] = useState(false);
 
   const {
     isMatchLive,
@@ -109,6 +110,9 @@ const MatchRowComponent = ({
     onToggleFavourite?.(match, isFavourite);
   };
 
+  const pressOn = () => setPressed(true);
+  const pressOff = () => setPressed(false);
+
   const renderTeam = (side: 'home' | 'away') => {
     const team = match.teams[side];
     return (
@@ -127,12 +131,16 @@ const MatchRowComponent = ({
 
   return (
     <div
-      className={styles.row}
+      className={`${styles.row} ${pressed ? styles.rowPressed : ''}`}
       style={{ borderLeftColor: getLeagueColor(match.league.id, isTopLeague) }}
       role="button"
       tabIndex={0}
       onClick={handleSelect}
       onKeyDown={handleKeyDown}
+      onPointerDown={pressOn}
+      onPointerUp={pressOff}
+      onPointerCancel={pressOff}
+      onPointerLeave={pressOff}
     >
       <button
         type="button"
@@ -176,15 +184,13 @@ const MatchRowComponent = ({
         </div>
       )}
 
-      {currentMode !== ViewMode.ACCURACY && (
-        <div className={styles.status}>
-          {statusDisplayText && (
-            <span className={isMatchLive ? styles.live : undefined}>
-              {statusDisplayText}
-            </span>
-          )}
-        </div>
-      )}
+      <div className={styles.status}>
+        {statusDisplayText && (
+          <span className={isMatchLive ? styles.live : undefined}>
+            {statusDisplayText}
+          </span>
+        )}
+      </div>
 
       <div className={styles.probs}>
         {evaluation && (
@@ -247,6 +253,8 @@ export const MatchRow = memo(MatchRowComponent, (prev, next) => {
     prev.isTopLeague === next.isTopLeague &&
     prev.sortType === next.sortType &&
     prev.currentMode === next.currentMode &&
-    prev.sl === next.sl
+    prev.sl === next.sl &&
+    prev.onToggleFavourite === next.onToggleFavourite &&
+    prev.onSelectMatch === next.onSelectMatch
   );
 });

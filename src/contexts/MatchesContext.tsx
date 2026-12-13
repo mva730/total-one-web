@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { toastBus } from '../components/Toast/toastBus';
 import { getAvailableDates } from '../hooks/useDateManagement';
 import { dateService } from '../services/dateService';
 import { FootballApiService } from '../services/footballApiService';
@@ -98,7 +99,8 @@ interface MatchesContextType {
   getFavouriteMatches: () => IFixtureData[];
   getLeagueMatches: (leagueId: number, selectedDate: string) => IFixtureData[];
   getLeagueMatchesLive: (leagueId: number) => IFixtureData[];
-  toggleFavourite: (matchId: number) => void;
+  /** `label` — e.g. "Arsenal – Bournemouth" for the toast title. */
+  toggleFavourite: (matchId: number, label?: string) => void;
   isFavourite: (matchId: number) => boolean;
   loadMatchesForDate: (date: string) => Promise<{ success: boolean }>;
   refreshLiveMatches: () => Promise<void>;
@@ -152,11 +154,14 @@ const useFavourites = () => {
   }, [cache]);
 
   const toggleFavourite = useCallback(
-    (matchId: number) => {
+    (matchId: number, label?: string) => {
+      const title = label?.trim() || `Match #${matchId}`;
       if (favouriteMatchIdsRef.current.has(matchId)) {
         favouriteMatchIdsRef.current.delete(matchId);
+        toastBus.show({ title, detail: 'Removed from favourites' });
       } else {
         favouriteMatchIdsRef.current.add(matchId);
+        toastBus.show({ title, detail: 'Added to favourites' });
       }
       saveFavouriteIdsToCache();
       setFavouritesVersion(prev => prev + 1);

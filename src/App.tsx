@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ToastHost } from './components/Toast/Toast';
 import { MatchesProvider } from './contexts/MatchesContext';
 import { TopLeaguesProvider } from './contexts/TopLeaguesContext';
 import { MatchDetailsPage } from './pages/MatchDetailsPage';
@@ -39,6 +40,7 @@ const App = () => {
               <Route path="/match/:id" element={<MatchDetailsPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            <ToastHost />
           </div>
         </MatchesProvider>
       </TopLeaguesProvider>

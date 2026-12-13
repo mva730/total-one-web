@@ -1,48 +1,105 @@
 .table {
-  padding: 8px;
+  padding: 8px 12px;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
 
-.grid {
-  display: grid;
-  column-gap: 4px;
-  row-gap: 4px;
-  align-items: center;
-  padding: 6px;
-  border-radius: 6px;
-  background: var(--chip-bg);
+:global(.theme-light) .table {
+  background: var(--c-gray-200);
+  border-bottom-color: var(--c-gray-300);
 }
 
-/* Last | FH GF | FH GA | FT GF | FT GA */
-.gridTeam {
-  grid-template-columns: 44px 1fr 1fr 1fr 1fr;
-  grid-template-rows: 16px 14px 26px;
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
 }
 
-.gridTeamWith10 {
-  grid-template-rows: 16px 14px 26px 26px;
+.labels {
+  flex: none;
+  width: 44px;
+  margin-left: 4px;
+  padding-top: 2px;
 }
 
-/* Last | 1H | FT | home xG | away xG */
-.gridH2h {
-  grid-template-columns: 44px 1fr 1fr 1fr 1fr;
-  grid-template-rows: 16px 14px 26px;
-}
-
-.headLast,
-.headSpan2 {
+.labelsHead {
   display: flex;
   align-items: center;
   justify-content: center;
+  height: 16px;
+  margin-bottom: 6px;
   font-size: 11px;
   font-weight: 700;
   color: var(--text);
   line-height: 1;
 }
 
-.headSpan2 {
-  grid-column: span 2;
+.labelsSub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 14px;
+  margin-bottom: 4px;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--text-dim);
+  line-height: 1;
+  visibility: hidden;
+}
+
+.rowLabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  line-height: 1;
+  text-align: center;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+/* RN halfBlock — First Half / Full Time column groups */
+.halfBlock {
+  flex: 1;
+  min-width: 0;
+  margin: 0 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--c-gray-800);
+}
+
+:global(.theme-light) .halfBlock {
+  background: var(--c-gray-300);
+}
+
+.halfTitle {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+:global(.theme-light) .halfTitle {
+  color: var(--c-gray-700);
+}
+
+.halfCols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 4px;
+  row-gap: 4px;
+  align-items: center;
 }
 
 .colHead {
@@ -60,28 +117,30 @@
   white-space: nowrap;
 }
 
-.rowLabel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 26px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-muted);
-  line-height: 1;
+:global(.theme-light) .colHead {
+  color: var(--c-gray-700);
 }
 
+/* RN valueCell default underlay */
 .cell {
   display: flex;
   align-items: center;
   justify-content: center;
   height: 26px;
-  border-radius: 4px;
+  border-radius: 6px;
+  padding: 0 6px;
   font-size: 13px;
   font-weight: 700;
   color: var(--text);
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  background: var(--c-gray-700);
+}
+
+:global(.theme-light) .cell {
+  background: var(--c-gray-300);
+  border: 1px solid var(--c-gray-600);
+  color: var(--c-gray-700);
 }
 
 .cellValue {
@@ -90,9 +149,27 @@
   line-height: 1;
 }
 
-.cellHighlight {
-  background: rgba(39, 193, 74, 0.2);
-  color: var(--c-prob-70);
+/* RN highlightGreen / highlightRed */
+.cellHighlightGreen {
+  background: rgba(76, 175, 80, 0.2);
+  color: #3cd845;
+  border-color: transparent;
+}
+
+.cellHighlightRed {
+  background: rgba(244, 67, 54, 0.2);
+  color: #ff3232;
+  border-color: transparent;
+}
+
+:global(.theme-light) .cellHighlightGreen {
+  background: color-mix(in srgb, var(--c-success) 20%, transparent);
+  color: var(--c-success);
+}
+
+:global(.theme-light) .cellHighlightRed {
+  background: color-mix(in srgb, var(--c-danger) 20%, transparent);
+  color: var(--c-danger);
 }
 
 .arrow {
@@ -105,13 +182,20 @@
   line-height: 1;
 }
 
-/* Same as RN: ↑ always green, ↓ always red (GA flips direction first). */
 .arrowUp {
   color: #3cd845;
 }
 
+:global(.theme-light) .arrowUp {
+  color: var(--c-success);
+}
+
 .arrowDown {
   color: var(--c-red);
+}
+
+:global(.theme-light) .arrowDown {
+  color: var(--c-danger);
 }
 
 .arrowEqual {

@@ -5,6 +5,7 @@ import React, {
   useEffect,
   useState,
 } from 'react';
+import { toastBus } from '../components/Toast/toastBus';
 import { UnifiedMatchesCache } from '../services/unifiedCache';
 import { FootballConfig } from '../shared/footballConfig';
 
@@ -67,19 +68,24 @@ export const useTopLeagues = () => {
   }, [loadTopLeagues, topLeagueIds.length]);
 
   const toggleTopLeague = useCallback(
-    async (leagueId: number) => {
-
+    async (leagueId: number, label?: string) => {
       try {
         const currentIds = topLeagueIds;
-        const newIds = currentIds.includes(leagueId)
+        const removing = currentIds.includes(leagueId);
+        const newIds = removing
           ? currentIds.filter(id => id !== leagueId)
           : [...currentIds, leagueId];
 
-        // Пишем в кэш
         await cache.setTopLeagues(newIds);
-
-        // ✅ Сразу обновляем состояние из кэша (синхронно)
         setTopLeagueIds(newIds);
+
+        const title = label?.trim() || `League #${leagueId}`;
+        toastBus.show({
+          title,
+          detail: removing
+            ? 'Removed from favourite competitions'
+            : 'Added to favourite competitions',
+        });
       } catch (error) {
         console.error('❌ Error toggling top league:', error);
       }

@@ -44,7 +44,6 @@ export const MatchesPage = () => {
   const [expandedLeagues, setExpandedLeagues] = useState<Set<number>>(
     () => new Set(),
   );
-
   const {
     filters,
     currentMode,
@@ -339,7 +338,10 @@ export const MatchesPage = () => {
   );
 
   const handleToggleFavourite = useCallback(
-    (match: IFixtureData) => toggleFavourite(match.fixture.id),
+    (match: IFixtureData) => {
+      const label = `${match.teams.home.name} – ${match.teams.away.name}`;
+      toggleFavourite(match.fixture.id, label);
+    },
     [toggleFavourite],
   );
 

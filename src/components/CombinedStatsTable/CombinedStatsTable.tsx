@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { H2HStats, MatchStats } from '../../utils/MatchStatsCalculator';
 import styles from './CombinedStatsTable.module.css';
 
@@ -51,11 +52,20 @@ const Cell = ({
   arrowCls,
 }: {
   value: number | string;
-  highlight?: boolean;
+  /** RN: GF / totals → green, GA → red. */
+  highlight?: 'green' | 'red';
   arrow?: Arrow;
   arrowCls?: string;
 }) => (
-  <div className={`${styles.cell} ${highlight ? styles.cellHighlight : ''}`}>
+  <div
+    className={`${styles.cell} ${
+      highlight === 'green'
+        ? styles.cellHighlightGreen
+        : highlight === 'red'
+          ? styles.cellHighlightRed
+          : ''
+    }`}
+  >
     <span className={styles.cellValue}>
       {typeof value === 'number' ? fmt(value) : value}
       {arrow && (
@@ -69,6 +79,31 @@ const Cell = ({
 
 const xg = (v?: string) =>
   v ? v.replace('+', 'Over ').replace('-', 'Under ') : 'N/A';
+
+const HalfBlock = ({
+  title,
+  colA,
+  colB,
+  children,
+}: {
+  title: string;
+  colA: string;
+  colB: string;
+  children: ReactNode;
+}) => (
+  <div className={styles.halfBlock}>
+    <div className={styles.halfTitle}>{title}</div>
+    <div className={styles.halfCols}>
+      <div className={styles.colHead} title={colA}>
+        {colA}
+      </div>
+      <div className={styles.colHead} title={colB}>
+        {colB}
+      </div>
+      {children}
+    </div>
+  </div>
+);
 
 export const CombinedStatsTable = ({
   type,
@@ -92,26 +127,40 @@ export const CombinedStatsTable = ({
 
     return (
       <div className={styles.table}>
-        <div className={`${styles.grid} ${styles.gridH2h}`}>
-          <div className={styles.headLast}>Last</div>
-          <div className={styles.headSpan2}>Average H2H total</div>
-          <div className={styles.headSpan2}>Expected Goals</div>
-
-          <div className={styles.colHead}>Matches</div>
-          <div className={styles.colHead}>1st Half</div>
-          <div className={styles.colHead}>Full Time</div>
-          <div className={styles.colHead} title={homeTeamName}>
-            {homeTeamName}
-          </div>
-          <div className={styles.colHead} title={awayTeamName}>
-            {awayTeamName}
+        <div className={styles.row}>
+          <div className={styles.labels}>
+            <div className={styles.labelsHead}>Last</div>
+            <div className={styles.labelsSub}>Matches</div>
+            <div className={styles.rowLabel}>{lastLabel}</div>
           </div>
 
-          <div className={styles.rowLabel}>{lastLabel}</div>
-          <Cell value={h2h.firstHalfTotal} highlight={h2h.firstHalfTotal >= 1} />
-          <Cell value={h2h.fullTimeTotal} highlight={h2h.fullTimeTotal >= 2} />
-          <Cell value={homeXG} highlight={homeValue >= 1} />
-          <Cell value={awayXG} highlight={awayValue >= 1} />
+          <div className={styles.main}>
+            <HalfBlock title="Average H2H total" colA="1st Half" colB="Full Time">
+              <Cell
+                value={h2h.firstHalfTotal}
+                highlight={h2h.firstHalfTotal >= 1 ? 'green' : undefined}
+              />
+              <Cell
+                value={h2h.fullTimeTotal}
+                highlight={h2h.fullTimeTotal >= 2 ? 'green' : undefined}
+              />
+            </HalfBlock>
+
+            <HalfBlock
+              title="Expected Goals"
+              colA={homeTeamName}
+              colB={awayTeamName}
+            >
+              <Cell
+                value={homeXG}
+                highlight={homeValue >= 1 ? 'green' : undefined}
+              />
+              <Cell
+                value={awayXG}
+                highlight={awayValue >= 1 ? 'green' : undefined}
+              />
+            </HalfBlock>
+          </div>
         </div>
       </div>
     );
@@ -122,67 +171,69 @@ export const CombinedStatsTable = ({
   const showLast10 = !!t10 && actualMatchCount >= 10;
   const lastLabel = actualMatchCount < 5 ? `Last ${actualMatchCount}` : '5';
 
-  const arrows = showLast10 && t10
-    ? {
-        fhGf: displayArrow(arrowOf(t5.firstHalfAGF, t10.firstHalfAGF), 'gf'),
-        fhGa: displayArrow(arrowOf(t5.firstHalfAGA, t10.firstHalfAGA), 'ga'),
-        ftGf: displayArrow(arrowOf(t5.fullTimeAGF, t10.fullTimeAGF), 'gf'),
-        ftGa: displayArrow(arrowOf(t5.fullTimeAGA, t10.fullTimeAGA), 'ga'),
-      }
-    : null;
+  const arrows =
+    showLast10 && t10
+      ? {
+          fhGf: displayArrow(arrowOf(t5.firstHalfAGF, t10.firstHalfAGF), 'gf'),
+          fhGa: displayArrow(arrowOf(t5.firstHalfAGA, t10.firstHalfAGA), 'ga'),
+          ftGf: displayArrow(arrowOf(t5.fullTimeAGF, t10.fullTimeAGF), 'gf'),
+          ftGa: displayArrow(arrowOf(t5.fullTimeAGA, t10.fullTimeAGA), 'ga'),
+        }
+      : null;
 
   return (
     <div className={styles.table}>
-      <div
-        className={`${styles.grid} ${styles.gridTeam} ${
-          showLast10 ? styles.gridTeamWith10 : ''
-        }`}
-      >
-        <div className={styles.headLast}>Last</div>
-        <div className={styles.headSpan2}>First Half</div>
-        <div className={styles.headSpan2}>Full Time</div>
+      <div className={styles.row}>
+        <div className={styles.labels}>
+          <div className={styles.labelsHead}>Last</div>
+          <div className={styles.labelsSub}>Matches</div>
+          <div className={styles.rowLabel}>{lastLabel}</div>
+          {showLast10 && <div className={styles.rowLabel}>10</div>}
+        </div>
 
-        <div className={styles.colHead}>Matches</div>
-        <div className={styles.colHead}>GF (for)</div>
-        <div className={styles.colHead}>GA (against)</div>
-        <div className={styles.colHead}>GF (for)</div>
-        <div className={styles.colHead}>GA (against)</div>
+        <div className={styles.main}>
+          <HalfBlock title="First Half" colA="GF (for)" colB="GA (against)">
+            <Cell
+              value={t5.firstHalfAGF}
+              highlight={t5.firstHalfAGF >= 1 ? 'green' : undefined}
+              arrow={arrows?.fhGf}
+              arrowCls={arrows ? arrowClass(arrows.fhGf) : undefined}
+            />
+            <Cell
+              value={t5.firstHalfAGA}
+              highlight={t5.firstHalfAGA >= 1 ? 'red' : undefined}
+              arrow={arrows?.fhGa}
+              arrowCls={arrows ? arrowClass(arrows.fhGa) : undefined}
+            />
+            {showLast10 && t10 && (
+              <>
+                <Cell value={t10.firstHalfAGF} />
+                <Cell value={t10.firstHalfAGA} />
+              </>
+            )}
+          </HalfBlock>
 
-        <div className={styles.rowLabel}>{lastLabel}</div>
-        <Cell
-          value={t5.firstHalfAGF}
-          highlight={t5.firstHalfAGF >= 1}
-          arrow={arrows?.fhGf}
-          arrowCls={arrows ? arrowClass(arrows.fhGf) : undefined}
-        />
-        <Cell
-          value={t5.firstHalfAGA}
-          highlight={t5.firstHalfAGA >= 1}
-          arrow={arrows?.fhGa}
-          arrowCls={arrows ? arrowClass(arrows.fhGa) : undefined}
-        />
-        <Cell
-          value={t5.fullTimeAGF}
-          highlight={t5.fullTimeAGF >= 2}
-          arrow={arrows?.ftGf}
-          arrowCls={arrows ? arrowClass(arrows.ftGf) : undefined}
-        />
-        <Cell
-          value={t5.fullTimeAGA}
-          highlight={t5.fullTimeAGA >= 2}
-          arrow={arrows?.ftGa}
-          arrowCls={arrows ? arrowClass(arrows.ftGa) : undefined}
-        />
-
-        {showLast10 && t10 && (
-          <>
-            <div className={styles.rowLabel}>10</div>
-            <Cell value={t10.firstHalfAGF} />
-            <Cell value={t10.firstHalfAGA} />
-            <Cell value={t10.fullTimeAGF} />
-            <Cell value={t10.fullTimeAGA} />
-          </>
-        )}
+          <HalfBlock title="Full Time" colA="GF (for)" colB="GA (against)">
+            <Cell
+              value={t5.fullTimeAGF}
+              highlight={t5.fullTimeAGF >= 2 ? 'green' : undefined}
+              arrow={arrows?.ftGf}
+              arrowCls={arrows ? arrowClass(arrows.ftGf) : undefined}
+            />
+            <Cell
+              value={t5.fullTimeAGA}
+              highlight={t5.fullTimeAGA >= 2 ? 'red' : undefined}
+              arrow={arrows?.ftGa}
+              arrowCls={arrows ? arrowClass(arrows.ftGa) : undefined}
+            />
+            {showLast10 && t10 && (
+              <>
+                <Cell value={t10.fullTimeAGF} />
+                <Cell value={t10.fullTimeAGA} />
+              </>
+            )}
+          </HalfBlock>
+        </div>
       </div>
     </div>
   );

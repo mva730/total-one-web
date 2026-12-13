@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import worldLight from '../../assets/icons/world_light.png';
 import type { League } from '../../types';
@@ -35,6 +35,8 @@ const LeagueHeaderComponent = ({
   onToggleLeagueToTop,
   onPress,
 }: LeagueHeaderProps) => {
+  const [pressed, setPressed] = useState(false);
+
   const handleStar = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     onToggleLeagueToTop();
@@ -48,9 +50,14 @@ const LeagueHeaderComponent = ({
     }
   };
 
+  const pressOn = () => setPressed(true);
+  const pressOff = () => setPressed(false);
+
   return (
     <div
-      className={`${styles.header} ${sticky ? styles.sticky : ''}`}
+      className={`${styles.header} ${sticky ? styles.sticky : ''} ${
+        pressed ? styles.headerPressed : ''
+      }`}
       style={{ borderLeftColor: getLeagueColor(league.id, isTopLeague) }}
       data-league-header={dataLeagueHeader}
       role="button"
@@ -58,6 +65,10 @@ const LeagueHeaderComponent = ({
       aria-expanded={isExpanded}
       onClick={onPress}
       onKeyDown={handleKeyDown}
+      onPointerDown={pressOn}
+      onPointerUp={pressOff}
+      onPointerCancel={pressOff}
+      onPointerLeave={pressOff}
     >
       <TeamLogo
         name={league.name}

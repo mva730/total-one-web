@@ -388,7 +388,7 @@ const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) =
             </div>
           </div>
 
-          <div className={styles.history} ref={listRef}>
+          <div className={`${styles.history} list-scroll`} ref={listRef}>
             {data.matches.map(m => (
               <HistoryRow
                 key={`${m.fixture.id}-${activeTab}`}

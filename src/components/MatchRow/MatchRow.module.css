@@ -11,6 +11,15 @@
   user-select: none;
 }
 
+/*
+ * RN TouchableHighlight: underlayColor=gray500 + activeOpacity=0.8
+ * over theme row bg (dark: primaryRow, light: gray100).
+ */
+.row:active,
+.rowPressed {
+  background: color-mix(in srgb, var(--bg-row) 80%, var(--c-gray-500) 20%);
+}
+
 .star {
   flex: none;
   width: 36px;
