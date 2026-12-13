@@ -59,6 +59,8 @@
   --dimmed-text: var(--c-gray-700);
   --overlay: rgba(0, 0, 0, 0.7);
   --live: var(--c-red);
+  --scrollbar-thumb: var(--c-gray-400);
+  --scrollbar-track: var(--c-gray-800);
 
   /* ---- layout ---- */
   --app-max-width: 480px;
@@ -88,6 +90,9 @@
   --logo-bg: transparent;
   --dimmed-bg: var(--c-gray-400);
   --dimmed-text: var(--c-gray-500);
+  /* Darker thumb so it stays visible on light rows (iPhone light theme). */
+  --scrollbar-thumb: var(--c-gray-700);
+  --scrollbar-track: var(--c-gray-300);
 
   color-scheme: light;
 }
@@ -204,10 +209,10 @@ a {
   }
 }
 
-/* Native list scrollbar — wide track, solid thumb (no border that shrinks it). */
+/* Native list scrollbar — colors from theme tokens (--scrollbar-*). */
 .list-scroll {
   scrollbar-width: auto;
-  scrollbar-color: var(--c-gray-400) var(--c-gray-800);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 .list-scroll::-webkit-scrollbar {
@@ -215,32 +220,21 @@ a {
 }
 
 .list-scroll::-webkit-scrollbar-track {
-  background: var(--c-gray-800);
+  background: var(--scrollbar-track);
 }
 
 .list-scroll::-webkit-scrollbar-thumb {
-  background: var(--c-gray-400);
+  background: var(--scrollbar-thumb);
   border-radius: 8px;
 }
 
-.list-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--c-gray-300);
+.list-scroll::-webkit-scrollbar-thumb:active {
+  background: var(--c-gray-800);
 }
 
-:root.theme-light .list-scroll {
-  scrollbar-color: var(--c-gray-600) var(--c-gray-300);
-}
-
-:root.theme-light .list-scroll::-webkit-scrollbar-track {
-  background: var(--c-gray-300);
-}
-
-:root.theme-light .list-scroll::-webkit-scrollbar-thumb {
-  background: var(--c-gray-600);
-}
-
-:root.theme-light .list-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--c-gray-700);
+:root.theme-light .list-scroll::-webkit-scrollbar-thumb:active,
+.theme-light .list-scroll::-webkit-scrollbar-thumb:active {
+  background: var(--c-gray-900);
 }
 
 .visually-hidden {
