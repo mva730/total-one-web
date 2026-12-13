@@ -186,4 +186,8 @@ export const enMessages = {
   },
 } as const;
 
-export type Messages = typeof enMessages;
+type DeepString<T> = {
+  readonly [K in keyof T]: T[K] extends string ? string : DeepString<T[K]>;
+};
+
+export type Messages = DeepString<typeof enMessages>;
