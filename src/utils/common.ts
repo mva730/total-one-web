@@ -1,4 +1,4 @@
-import { MAIN_COUNTRIES_LEAGUES, MAIN_WORLD_LEAGUES,  } from '../shared/footballConfig';
+import { MAIN_COUNTRIES_LEAGUES, MAIN_WORLD_LEAGUES,  } from '../shared/football-config';
 import { LeagueBorderColor } from '../styles/tokens';
 import type { IFixtureData, League, SortType } from '../types';
 

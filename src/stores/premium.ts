@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { webStorage } from '../lib/webStorage';
+import { webStorage } from '../lib/web-storage';
 
 // Типы для состояния
 interface PremiumState {
