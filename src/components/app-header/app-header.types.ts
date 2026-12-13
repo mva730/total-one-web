@@ -17,5 +17,5 @@ export interface AppHeaderProps {
   leading?: ReactNode;
   /** Optional content on the right (e.g. league badge). */
   trailing?: ReactNode;
-  hideThemeToggle?: boolean;
+  hideSettings?: boolean;
 }

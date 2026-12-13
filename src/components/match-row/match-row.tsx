@@ -1,12 +1,11 @@
 import { memo, useState } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { usePremium } from '../../stores/premium';
-import { useThemeStore } from '../../stores/theme-store';
+import { useI18n } from '../../i18n';
+import { useSettingsStore } from '../../stores/settings-store';
 import type { IFixtureData } from '../../shared/types';
 import { addOpacityToHex, getLeagueColor } from '../../utils/common';
 import {
-  formatDate,
-  formatTime,
   getMatchStatusInfo,
   getProbabilityColor,
   getProbabilityColorLight,
@@ -60,7 +59,8 @@ const MatchRowComponent = ({
   sortType = 'time',
   sl = true,
 }: MatchRowProps) => {
-  const theme = useThemeStore(s => s.theme);
+  const { t, matchStatus, formatMatchTime, formatMatchDayMonth } = useI18n();
+  const theme = useSettingsStore(s => s.theme);
   const isPremium = usePremium(s => s.isPremium);
   const [pressed, setPressed] = useState(false);
 
@@ -135,15 +135,21 @@ const MatchRowComponent = ({
         type="button"
         className={`${styles.star} ${isFavourite ? styles.starActive : ''}`}
         onClick={handleStar}
-        aria-label={isFavourite ? 'Remove from favourites' : 'Add to favourites'}
+        aria-label={
+          isFavourite ? t('matchRow.removeFav') : t('matchRow.addFav')
+        }
         aria-pressed={isFavourite}
       >
         {isFavourite ? '★' : '☆'}
       </button>
 
       <div className={styles.time}>
-        <span className={styles.timeMain}>{formatTime(match.fixture.date)}</span>
-        <span className={styles.timeDate}>{formatDate(match.fixture.date)}</span>
+        <span className={styles.timeMain}>
+          {formatMatchTime(match.fixture.date)}
+        </span>
+        <span className={styles.timeDate}>
+          {formatMatchDayMonth(match.fixture.date)}
+        </span>
       </div>
 
       <div className={styles.teams}>
@@ -176,7 +182,7 @@ const MatchRowComponent = ({
       <div className={styles.status}>
         {statusDisplayText && (
           <span className={isMatchLive ? styles.live : undefined}>
-            {statusDisplayText}
+            {matchStatus(statusDisplayText)}
           </span>
         )}
       </div>

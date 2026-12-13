@@ -15,7 +15,8 @@ import expandLight from '../../assets/icons/inactive-light/expand.png';
 import favouritesLight from '../../assets/icons/inactive-light/favourites.png';
 import liveLight from '../../assets/icons/inactive-light/live.png';
 import scheduleLight from '../../assets/icons/inactive-light/schedule.png';
-import { useThemeStore } from '../../stores/theme-store';
+import { useI18n } from '../../i18n';
+import { useSettingsStore } from '../../stores/settings-store';
 import styles from './bottom-controls.module.css';
 import type {
   BottomButtonConfig as ButtonConfig,
@@ -38,28 +39,29 @@ export const BottomControls = ({
   error = false,
   loading = false,
 }: BottomControlsProps) => {
-  const theme = useThemeStore(s => s.theme);
+  const { t } = useI18n();
+  const theme = useSettingsStore(s => s.theme);
   const dark = theme === 'dark';
 
   const buttons = useMemo((): ButtonConfig[] => {
     const list: ButtonConfig[] = [
       {
         type: 'accuracy',
-        label: 'Accuracy',
+        label: t('bottomNav.accuracy'),
         icon: showAccuracy ? accuracyActive : dark ? accuracyDark : accuracyLight,
         active: showAccuracy,
         onClick: onShowAccuracy,
       },
       {
         type: 'live',
-        label: 'LIVE',
+        label: t('bottomNav.live'),
         icon: showLiveOnly ? liveActive : dark ? liveDark : liveLight,
         active: showLiveOnly,
         onClick: onShowLive,
       },
       {
         type: 'schedule',
-        label: 'Schedule',
+        label: t('bottomNav.schedule'),
         icon: showSchedule
           ? scheduleActive
           : dark
@@ -70,7 +72,7 @@ export const BottomControls = ({
       },
       {
         type: 'favourites',
-        label: 'My games',
+        label: t('bottomNav.myGames'),
         icon: showFavourites
           ? favouritesActive
           : dark
@@ -81,7 +83,7 @@ export const BottomControls = ({
       },
       {
         type: 'expand',
-        label: isAllExpanded ? 'Collapse' : 'Expand',
+        label: isAllExpanded ? t('bottomNav.collapse') : t('bottomNav.expand'),
         icon: isAllExpanded
           ? dark
             ? collapseDark
@@ -106,10 +108,11 @@ export const BottomControls = ({
     onShowAllMatches,
     onShowFavourites,
     onToggleAllExpanded,
+    t,
   ]);
 
   return (
-    <nav className={styles.bar} aria-label="Views">
+    <nav className={styles.bar} aria-label={t('bottomNav.aria')}>
       {buttons.map(({ type, label, icon, active, onClick }) => (
         <button
           key={type}

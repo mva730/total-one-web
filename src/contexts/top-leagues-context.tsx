@@ -6,6 +6,7 @@ import React, {
   useState,
 } from 'react';
 import { toastBus } from '../components/toast/toast-bus';
+import { getTranslator } from '../i18n';
 import { UnifiedMatchesCache } from '../services/unified-cache';
 import { FootballConfig } from '../shared/football-config';
 
@@ -79,12 +80,14 @@ export const useTopLeagues = () => {
         await cache.setTopLeagues(newIds);
         setTopLeagueIds(newIds);
 
-        const title = label?.trim() || `League #${leagueId}`;
+        const { t } = getTranslator();
+        const title =
+          label?.trim() || t('toast.leagueFallback', { id: leagueId });
         toastBus.show({
           title,
           detail: removing
-            ? 'Removed from favourite competitions'
-            : 'Added to favourite competitions',
+            ? t('toast.removedFavComp')
+            : t('toast.addedFavComp'),
         });
       } catch (error) {
         console.error('❌ Error toggling top league:', error);

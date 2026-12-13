@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useI18n } from '../../i18n';
 import type { H2HStats, MatchStats } from '../../utils/match-stats-calculator';
 import styles from './combined-stats-table.module.css';
 import type {
@@ -67,9 +68,6 @@ const Cell = ({
   </div>
 );
 
-const xg = (v?: string) =>
-  v ? v.replace('+', 'Over ').replace('-', 'Under ') : 'N/A';
-
 const HalfBlock = ({
   title,
   colA,
@@ -104,28 +102,43 @@ export const CombinedStatsTable = ({
   prediction,
   actualMatchCount,
 }: CombinedStatsTableProps) => {
+  const { t } = useI18n();
+
+  const formatXg = (v?: string) =>
+    v
+      ? v
+          .replace('+', `${t('common.over')} `)
+          .replace('-', `${t('common.under')} `)
+      : t('common.na');
+
   if (type === 'h2h') {
     const h2h = stats5 as H2HStats;
     const homeRaw = prediction?.predictions?.goals?.home;
     const awayRaw = prediction?.predictions?.goals?.away;
-    const homeXG = xg(homeRaw);
-    const awayXG = xg(awayRaw);
+    const homeXG = formatXg(homeRaw);
+    const awayXG = formatXg(awayRaw);
     const homeValue = parseFloat(homeRaw || '') || 0;
     const awayValue = parseFloat(awayRaw || '') || 0;
     const lastLabel =
-      actualMatchCount < 5 ? `Last ${actualMatchCount}` : '5';
+      actualMatchCount < 5
+        ? t('stats.lastN', { n: actualMatchCount })
+        : '5';
 
     return (
       <div className={styles.table}>
         <div className={styles.row}>
           <div className={styles.labels}>
-            <div className={styles.labelsHead}>Last</div>
-            <div className={styles.labelsSub}>Matches</div>
+            <div className={styles.labelsHead}>{t('stats.last')}</div>
+            <div className={styles.labelsSub}>{t('stats.matches')}</div>
             <div className={styles.rowLabel}>{lastLabel}</div>
           </div>
 
           <div className={styles.main}>
-            <HalfBlock title="Average H2H total" colA="1st Half" colB="Full Time">
+            <HalfBlock
+              title={t('stats.avgH2hTotal')}
+              colA={t('stats.firstHalf')}
+              colB={t('stats.fullTime')}
+            >
               <Cell
                 value={h2h.firstHalfTotal}
                 highlight={h2h.firstHalfTotal >= 1 ? 'green' : undefined}
@@ -137,7 +150,7 @@ export const CombinedStatsTable = ({
             </HalfBlock>
 
             <HalfBlock
-              title="Expected Goals"
+              title={t('stats.expectedGoals')}
               colA={homeTeamName}
               colB={awayTeamName}
             >
@@ -159,7 +172,8 @@ export const CombinedStatsTable = ({
   const t5 = stats5 as MatchStats;
   const t10 = stats10 as MatchStats | undefined;
   const showLast10 = !!t10 && actualMatchCount >= 10;
-  const lastLabel = actualMatchCount < 5 ? `Last ${actualMatchCount}` : '5';
+  const lastLabel =
+    actualMatchCount < 5 ? t('stats.lastN', { n: actualMatchCount }) : '5';
 
   const arrows =
     showLast10 && t10
@@ -175,14 +189,18 @@ export const CombinedStatsTable = ({
     <div className={styles.table}>
       <div className={styles.row}>
         <div className={styles.labels}>
-          <div className={styles.labelsHead}>Last</div>
-          <div className={styles.labelsSub}>Matches</div>
+          <div className={styles.labelsHead}>{t('stats.last')}</div>
+          <div className={styles.labelsSub}>{t('stats.matches')}</div>
           <div className={styles.rowLabel}>{lastLabel}</div>
           {showLast10 && <div className={styles.rowLabel}>10</div>}
         </div>
 
         <div className={styles.main}>
-          <HalfBlock title="First Half" colA="GF (for)" colB="GA (against)">
+          <HalfBlock
+            title={t('stats.firstHalfBlock')}
+            colA={t('stats.gfFor')}
+            colB={t('stats.gaAgainst')}
+          >
             <Cell
               value={t5.firstHalfAGF}
               highlight={t5.firstHalfAGF >= 1 ? 'green' : undefined}
@@ -203,7 +221,11 @@ export const CombinedStatsTable = ({
             )}
           </HalfBlock>
 
-          <HalfBlock title="Full Time" colA="GF (for)" colB="GA (against)">
+          <HalfBlock
+            title={t('stats.fullTimeBlock')}
+            colA={t('stats.gfFor')}
+            colB={t('stats.gaAgainst')}
+          >
             <Cell
               value={t5.fullTimeAGF}
               highlight={t5.fullTimeAGF >= 2 ? 'green' : undefined}

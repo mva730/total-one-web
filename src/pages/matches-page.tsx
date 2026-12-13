@@ -15,12 +15,12 @@ import { MatchesList } from '../components/matches-list/matches-list';
 import { MatchRow } from '../components/match-row/match-row';
 import { EmptyState, LoadingState } from '../components/states/states';
 import { TopControls } from '../components/top-controls/top-controls';
+import { useI18n } from '../i18n';
 import { useMatchesContext } from '../contexts/matches-context';
 import { useTopLeaguesContext } from '../contexts/top-leagues-context';
 import { useDateManagement } from '../hooks/use-date-management';
 import { useFilters } from '../hooks/use-filters';
 import { useMatchSelection } from '../hooks/use-match-selection';
-import { dateService } from '../services/date-service';
 import { UnifiedMatchesCache } from '../services/unified-cache';
 import {
   FINISHED_STATUSES,
@@ -38,6 +38,7 @@ const leagueIdsOf = (matches: IFixtureData[]) =>
   new Set(matches.map(m => m.league.id));
 
 export const MatchesPage = () => {
+  const { t, formatDisplayDate } = useI18n();
   const { topLeagueIds } = useTopLeaguesContext();
   const [predictionFilter, setPredictionFilter] =
     useState<PredictionFilter | null>(null);
@@ -382,11 +383,11 @@ export const MatchesPage = () => {
     if (hasBefore && !hasAfter && (hasActiveFilters || predictionFilter)) {
       return {
         message: filters.showFavourites
-          ? 'All favourite matches filtered out'
+          ? t('matches.allFavFiltered')
           : filters.showLiveOnly
-            ? 'All live matches filtered out'
-            : 'All matches filtered out',
-        buttonText: 'Reset filters',
+            ? t('matches.allLiveFiltered')
+            : t('matches.allFiltered'),
+        buttonText: t('matches.resetFilters'),
         onAction: () => {
           setPredictionFilter(null);
           resetFilters();
@@ -397,28 +398,27 @@ export const MatchesPage = () => {
     if (!hasBefore) {
       if (filters.showFavourites) {
         return {
-          message: 'No favourite matches',
-          buttonText: 'Get the first one from all',
+          message: t('matches.noFavourites'),
+          buttonText: t('matches.getFirstFromAll'),
           onAction: handleShowSchedule,
         };
       }
       if (filters.showLiveOnly) {
         return {
-          message: 'No live matches',
-          buttonText: 'Go to all matches',
+          message: t('matches.noLive'),
+          buttonText: t('matches.goToAll'),
           onAction: handleShowSchedule,
         };
       }
       if (filters.showAccuracy) {
         return {
-          message:
-            'No finished matches for accuracy report, check previous dates',
+          message: t('matches.noFinishedAccuracy'),
         };
       }
       return {
-        message: `No matches scheduled on ${dateService.getTodayFormatted(
-          selectedDate,
-        )}`,
+        message: t('matches.noScheduled', {
+          date: formatDisplayDate(selectedDate),
+        }),
       };
     }
 
@@ -432,6 +432,8 @@ export const MatchesPage = () => {
     resetFilters,
     handleShowSchedule,
     selectedDate,
+    t,
+    formatDisplayDate,
   ]);
 
   const isWaiting = isWaitingForConnection;
@@ -470,7 +472,7 @@ export const MatchesPage = () => {
       {isInitialLoadComplete && error && (
         <div className={styles.errorBanner} role="status">
           <span className={styles.errorDot} aria-hidden="true" />
-          Restoring connection…
+          {t('matches.restoringConnection')}
         </div>
       )}
 
@@ -525,13 +527,15 @@ export const MatchesPage = () => {
             />
           )}
 
-        {isWaiting && <EmptyState message="Waiting for internet connection..." />}
+        {isWaiting && (
+          <EmptyState message={t('matches.waitingInternet')} />
+        )}
 
         {bootFailed && !loading && (
           <EmptyState
-            message="Check internet connection"
+            message={t('matches.checkInternet')}
             reason={error?.reason}
-            buttonText="Try again"
+            buttonText={t('common.tryAgain')}
             onAction={() => void reloadMatchesOnAppStart()}
           />
         )}
@@ -577,8 +581,10 @@ export const MatchesPage = () => {
       )}
 
       {/* Never cover the boot error + Try again with the spinner. */}
-      {loading && <LoadingState />}
-      {!isInitialLoadComplete && !isWaiting && !bootFailed && <LoadingState />}
+      {loading && <LoadingState label={t('common.loading')} />}
+      {!isInitialLoadComplete && !isWaiting && !bootFailed && (
+        <LoadingState label={t('common.loading')} />
+      )}
 
       {showDisclaimer && <DisclaimerPopup onClose={handleCloseDisclaimer} />}
     </div>

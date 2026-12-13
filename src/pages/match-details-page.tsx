@@ -11,7 +11,8 @@ import { UnifiedMatchesCache } from '../services/unified-cache';
 import type { IFixtureData } from '../shared/types';
 import { SPECIAL_STATUSES } from '../shared/constants';
 import { getTeamForm } from '../utils/match-form-utils';
-import { formatDate, getMatchStatusInfo } from '../utils/match-row-utils';
+import { useI18n } from '../i18n';
+import { getMatchStatusInfo } from '../utils/match-row-utils';
 import {
   calculateH2HStats,
   calculateTeamStats,
@@ -59,6 +60,7 @@ const PredictionRow = ({
   awayLast5: IFixtureData[];
   sl: boolean;
 }) => {
+  const { matchStatus } = useI18n();
   const {
     isMatchLive,
     isMatchNotStarted,
@@ -111,7 +113,7 @@ const PredictionRow = ({
       )}
 
       <div className={`${styles.statusCol} ${isMatchLive ? styles.live : ''}`}>
-        {statusDisplayText}
+        {matchStatus(statusDisplayText)}
       </div>
 
       <div className={styles.formCol}>
@@ -129,6 +131,7 @@ interface HistoryRowProps {
 }
 
 const HistoryRow = memo(({ match, focusTeamName, sl }: HistoryRowProps) => {
+  const { formatMatchDayMonth, matchStatus } = useI18n();
   const {
     shouldShow1HScore,
     statusDisplayText,
@@ -155,7 +158,7 @@ const HistoryRow = memo(({ match, focusTeamName, sl }: HistoryRowProps) => {
   return (
     <div className={styles.historyRow}>
       <div className={styles.historyDate}>
-        <span>{formatDate(match.fixture.date)}</span>
+        <span>{formatMatchDayMonth(match.fixture.date)}</span>
         <small>{new Date(match.fixture.date).getFullYear()}</small>
       </div>
 
@@ -173,7 +176,9 @@ const HistoryRow = memo(({ match, focusTeamName, sl }: HistoryRowProps) => {
         })}
       </div>
 
-      <div className={styles.historyStatus}>{showStatus ? statusDisplayText : ''}</div>
+      <div className={styles.historyStatus}>
+        {showStatus ? matchStatus(statusDisplayText) : ''}
+      </div>
 
       {shouldShow1HScore && (
         <div className={styles.scoreCol}>
@@ -208,6 +213,7 @@ const HistoryRow = memo(({ match, focusTeamName, sl }: HistoryRowProps) => {
 // ---------- main view (match is known) ----------
 
 const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) => {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabType>('home');
   const [showStats, setShowStats] = useState(true);
   const listRef = useRef<HTMLDivElement>(null);
@@ -226,11 +232,11 @@ const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) =
   const awayName = match.teams.away.name;
 
   const tabs: { id: TabType; title: string; label: string }[] = [
-    { id: 'home', title: 'HOME', label: homeName },
-    { id: 'away', title: 'AWAY', label: awayName },
-    { id: 'h2h', title: 'H2H', label: 'Matches' },
-    { id: 'homeLast5', title: 'LAST', label: homeName },
-    { id: 'awayLast5', title: 'LAST', label: awayName },
+    { id: 'home', title: t('matchDetails.tabHome'), label: homeName },
+    { id: 'away', title: t('matchDetails.tabAway'), label: awayName },
+    { id: 'h2h', title: t('matchDetails.tabH2h'), label: t('matchDetails.tabMatches') },
+    { id: 'homeLast5', title: t('matchDetails.tabLast'), label: homeName },
+    { id: 'awayLast5', title: t('matchDetails.tabLast'), label: awayName },
   ];
 
   const data = useMemo(() => {
@@ -244,7 +250,7 @@ const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) =
           stats10: undefined,
           statsCount: forStats.length,
           focusTeam: undefined,
-          empty: 'No H2H matches found',
+          empty: t('matchDetails.emptyH2h'),
         };
       }
       case 'home': {
@@ -256,7 +262,7 @@ const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) =
           stats10: calculateTeamStats(list.slice(0, 10), homeName),
           statsCount: list.length,
           focusTeam: homeName,
-          empty: 'No Home matches found',
+          empty: t('matchDetails.emptyHome'),
         };
       }
       case 'away': {
@@ -268,7 +274,7 @@ const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) =
           stats10: calculateTeamStats(list.slice(0, 10), awayName),
           statsCount: list.length,
           focusTeam: awayName,
-          empty: 'No Away matches found',
+          empty: t('matchDetails.emptyAway'),
         };
       }
       case 'homeLast5':
@@ -279,7 +285,7 @@ const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) =
           stats10: calculateTeamStats(homeMatchesLast5.slice(0, 10), homeName),
           statsCount: homeMatchesLast5.length,
           focusTeam: homeName,
-          empty: 'No matches found',
+          empty: t('matchDetails.emptyMatches'),
         };
       default:
         return {
@@ -289,11 +295,12 @@ const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) =
           stats10: calculateTeamStats(awayMatchesLast5.slice(0, 10), awayName),
           statsCount: awayMatchesLast5.length,
           focusTeam: awayName,
-          empty: 'No matches found',
+          empty: t('matchDetails.emptyMatches'),
         };
     }
   }, [
     activeTab,
+    t,
     h2hMatches,
     homeMatches,
     awayMatches,
@@ -309,12 +316,14 @@ const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) =
 
   const tableTitle =
     activeTab === 'h2h'
-      ? 'H2H Matches'
+      ? t('matchDetails.tableH2h')
       : activeTab === 'home'
-        ? `Home Matches - ${homeName}`
+        ? t('matchDetails.tableHome', { team: homeName })
         : activeTab === 'away'
-          ? `Away Matches - ${awayName}`
-          : `Last Matches - ${activeTab === 'homeLast5' ? homeName : awayName}`;
+          ? t('matchDetails.tableAway', { team: awayName })
+          : t('matchDetails.tableLast', {
+              team: activeTab === 'homeLast5' ? homeName : awayName,
+            });
 
   return (
     <>
@@ -327,7 +336,7 @@ const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) =
 
       {error && (
         <div className={styles.notice} role="status">
-          Limited data available: {error}
+          {t('matchDetails.limitedData', { error })}
         </div>
       )}
 
@@ -356,7 +365,9 @@ const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) =
             onClick={() => setShowStats(v => !v)}
           >
             <span className={styles.tableTitle}>{tableTitle}</span>
-            <span className={styles.tableAction}>{showStats ? 'collapse' : 'expand'}</span>
+            <span className={styles.tableAction}>
+              {showStats ? t('common.collapse') : t('common.expand')}
+            </span>
           </button>
 
           <div
@@ -398,6 +409,7 @@ const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) =
 // ---------- route component ----------
 
 export const MatchDetailsPage = () => {
+  const { t, country, league: leagueName, formatKickoff } = useI18n();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -444,35 +456,29 @@ export const MatchDetailsPage = () => {
   if (!match) {
     return (
       <div className={styles.page}>
-        <AppHeader title="Match" onBack={handleBack} />
+        <AppHeader title={t('matchDetails.match')} onBack={handleBack} />
         {isInitialLoadComplete ? (
           <EmptyState
-            message="Match not found"
-            buttonText="Back to matches"
+            message={t('matchDetails.notFound')}
+            buttonText={t('matchDetails.backToMatches')}
             onAction={() => navigate('/', { replace: true })}
           />
         ) : (
-          <LoadingState />
+          <LoadingState label={t('common.loading')} />
         )}
       </div>
     );
   }
 
-  const kickoff = new Date(match.fixture.date).toLocaleString('en-GB', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const kickoff = formatKickoff(match.fixture.date);
 
   return (
     <div className={styles.page}>
       <AppHeader
-        title={match.league.name}
-        subtitle={`${match.league.country} - ${kickoff}`}
+        title={leagueName(match.league.name)}
+        subtitle={`${country(match.league.country)} — ${kickoff}`}
         onBack={handleBack}
-        hideThemeToggle
+        hideSettings
         leading={
           <TeamLogo
             name={match.league.name}

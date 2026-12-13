@@ -1,6 +1,7 @@
 import { memo, useState } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import worldLight from '../../assets/icons/world-light.png';
+import { useI18n } from '../../i18n';
 import { getLeagueColor } from '../../utils/common';
 import { TeamLogo } from '../team-logo/team-logo';
 import styles from './league-header.module.css';
@@ -21,6 +22,7 @@ const LeagueHeaderComponent = ({
   onToggleLeagueToTop,
   onPress,
 }: LeagueHeaderProps) => {
+  const { t, country, league: leagueName } = useI18n();
   const [pressed, setPressed] = useState(false);
 
   const handleStar = (e: MouseEvent<HTMLButtonElement>) => {
@@ -38,6 +40,8 @@ const LeagueHeaderComponent = ({
 
   const pressOn = () => setPressed(true);
   const pressOff = () => setPressed(false);
+  const countryLabel = country(league.country);
+  const title = leagueName(league.name);
 
   return (
     <div
@@ -63,8 +67,8 @@ const LeagueHeaderComponent = ({
       />
 
       <div className={styles.info}>
-        <span className={styles.name}>{league.name}</span>
-        <span className={styles.country}>{league.country.toUpperCase()}</span>
+        <span className={styles.name}>{title}</span>
+        <span className={styles.country}>{countryLabel.toUpperCase()}</span>
       </div>
 
       {matchCount !== undefined && (
@@ -81,7 +85,7 @@ const LeagueHeaderComponent = ({
         className={`${styles.star} ${isStarred ? styles.starActive : ''}`}
         onClick={handleStar}
         aria-label={
-          isStarred ? 'Remove from favourite competitions' : 'Add to favourite competitions'
+          isStarred ? t('leagueHeader.removeFavComp') : t('leagueHeader.addFavComp')
         }
         aria-pressed={isStarred}
       >

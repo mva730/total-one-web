@@ -8,6 +8,7 @@ import {
 } from 'react';
 import type { ReactElement } from 'react';
 import { useTopLeaguesContext } from '../../contexts/top-leagues-context';
+import { useI18n } from '../../i18n';
 import { useMatchesList } from '../../hooks/use-matches-list';
 import {
   LEAGUE_HEADER_HEIGHT,
@@ -109,6 +110,7 @@ export const MatchesList = ({
   onToggleLeague,
   scrollResetKey,
 }: MatchesListProps) => {
+  const { country, league: leagueName } = useI18n();
   const { topLeagueIds, toggleLeagueToTop } = useTopLeaguesContext();
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -232,8 +234,8 @@ export const MatchesList = ({
                 void toggleLeagueToTop(
                   item.league.id,
                   item.league.country
-                    ? `${item.league.name} · ${item.league.country}`
-                    : item.league.name,
+                    ? `${leagueName(item.league.name)} · ${country(item.league.country)}`
+                    : leagueName(item.league.name),
                 )
               }
               onPress={() =>

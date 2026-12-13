@@ -7,6 +7,7 @@ import React, {
   useState,
 } from 'react';
 import { toastBus } from '../components/toast/toast-bus';
+import { getTranslator } from '../i18n';
 import { getAvailableDates } from '../hooks/use-date-management';
 import { dateService } from '../services/date-service';
 import { FootballApiService } from '../services/football-api-service';
@@ -50,8 +51,6 @@ export type ContextError = {
   reason?: string;
 } | null;
 
-const USER_ERROR_MESSAGE = 'Check internet connection';
-
 const isTimeoutError = (error: unknown): boolean => {
   const code = (error as { code?: string })?.code;
   const msg = error instanceof Error ? error.message : String(error);
@@ -83,7 +82,7 @@ const userFacingError = (
   const detail = rawErrorMessage(error) ?? fallbackReason ?? 'unknown error';
   return {
     type,
-    message: USER_ERROR_MESSAGE,
+    message: getTranslator().t('matches.checkInternet'),
     reason: `${source}: ${detail}`,
   };
 };
@@ -155,13 +154,14 @@ const useFavourites = () => {
 
   const toggleFavourite = useCallback(
     (matchId: number, label?: string) => {
+      const { t } = getTranslator();
       const title = label?.trim() || `Match #${matchId}`;
       if (favouriteMatchIdsRef.current.has(matchId)) {
         favouriteMatchIdsRef.current.delete(matchId);
-        toastBus.show({ title, detail: 'Removed from favourites' });
+        toastBus.show({ title, detail: t('toast.removedFav') });
       } else {
         favouriteMatchIdsRef.current.add(matchId);
-        toastBus.show({ title, detail: 'Added to favourites' });
+        toastBus.show({ title, detail: t('toast.addedFav') });
       }
       saveFavouriteIdsToCache();
       setFavouritesVersion(prev => prev + 1);
@@ -543,7 +543,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
           if (!alertShownRef.current) {
             alertShownRef.current = true;
 
-            window.alert('Match details are not available yet');
+            window.alert(getTranslator().t('matchDetails.detailsUnavailable'));
             alertShownRef.current = false;
           }
 

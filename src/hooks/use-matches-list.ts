@@ -1,5 +1,7 @@
 // MatchesList/MatchesList.hooks.ts
 import { useMemo } from 'react';
+import { getTranslator } from '../i18n';
+import { useSettingsStore } from '../stores/settings-store';
 import { MAIN_COUNTRIES_LEAGUES, MAIN_WORLD_LEAGUES,  } from '../shared/football-config';
 import type { IFixtureData, League, SortType } from '../types';
 import { groupMatchesByLeague, sortMatches } from '../utils/common';
@@ -62,6 +64,9 @@ const useLeagueGrouping = (
   prob1hSortOrder?: 'asc' | 'desc',
   probFtSortOrder?: 'asc' | 'desc',
 ) => {
+  const locale = useSettingsStore(s => s.locale);
+  const { t } = useMemo(() => getTranslator(locale), [locale]);
+
   // ✅ ФИКС: ПРАВИЛЬНО ОПРЕДЕЛЯЕМ SORT ORDER
   const sortOrder = useMemo(() => {
     return sortType === 'time'
@@ -90,7 +95,7 @@ const useLeagueGrouping = (
     // ✅ СОЗДАЕМ ГРУППУ MY LEAGUES (бывшие top leagues)
     const myLeagues: LeagueGroup = {
       type: 'my_leagues',
-      title: 'Favourite Competitions',
+      title: t('leagueGroups.myLeagues'),
       leaguesWithMatches: allLeagueGroups
         .filter(leagueGroup => topLeagueIds.includes(leagueGroup.league.id))
         .sort((a, b) => {
@@ -108,7 +113,7 @@ const useLeagueGrouping = (
     // ✅ Создаем остальные группы лиг
     const mainWorldLeagues: LeagueGroup = {
       type: 'main_world',
-      title: 'World competitions and top leagues',
+      title: t('leagueGroups.mainWorld'),
       leaguesWithMatches: allLeagueGroups
         .filter(
           leagueGroup =>
@@ -124,7 +129,7 @@ const useLeagueGrouping = (
 
     const mainCountriesLeagues: LeagueGroup = {
       type: 'main_countries',
-      title: 'Countries major leagues and cups',
+      title: t('leagueGroups.mainCountries'),
       leaguesWithMatches: allLeagueGroups
         .filter(
           leagueGroup =>
@@ -148,7 +153,7 @@ const useLeagueGrouping = (
 
     const otherLeagues: LeagueGroup = {
       type: 'other',
-      title: 'Other competitions and leagues',
+      title: t('leagueGroups.other'),
       leaguesWithMatches: allLeagueGroups
         .filter(
           leagueGroup =>
@@ -189,7 +194,7 @@ const useLeagueGrouping = (
       topLeagues: top,
       regularLeagues: regular,
     };
-  }, [matches, sortType, sortOrder, showLiveOnly, topLeagueIds]);
+  }, [matches, sortType, sortOrder, showLiveOnly, topLeagueIds, t]);
 
   return {
     leagueGroups,

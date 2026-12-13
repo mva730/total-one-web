@@ -1,7 +1,8 @@
 import { memo, useMemo, useState } from 'react';
 import { useDayPredictionStats } from '../../hooks/use-day-prediction-stats';
 import { usePremium } from '../../stores/premium';
-import { useThemeStore } from '../../stores/theme-store';
+import { useI18n } from '../../i18n';
+import { useSettingsStore } from '../../stores/settings-store';
 import { WEEKLY_REPORT_DAY } from '../../shared/constants';
 import type { PredictionFilter } from '../../shared/types';
 import { addOpacityToHex } from '../../utils/common';
@@ -19,18 +20,6 @@ import type {
 
 export type { AccuracyReportProps } from './accuracy-report.types';
 
-const TABS: { type: TotalType; title: string; premium?: boolean }[] = [
-  { type: 'total1', title: 'Over 0.5 (1st Half)' },
-  { type: 'total2', title: 'Over 1.5 (Full Time)' },
-  { type: 'total3', title: 'Over 2.5 (Full Time)', premium: true },
-];
-
-const TOTAL_LABEL: Record<TotalType, string> = {
-  total1: 'Over 0.5',
-  total2: 'Over 1.5',
-  total3: 'Over 2.5',
-};
-
 const minOdd = (hit: number, miss: number): string => {
   const total = hit + miss;
   if (total === 0 || hit === 0) return '—';
@@ -45,10 +34,27 @@ export const AccuracyReport = memo(
     predictionFilter,
     sl = false,
   }: AccuracyReportProps) => {
-    const theme = useThemeStore(s => s.theme);
+    const { t } = useI18n();
+    const theme = useSettingsStore(s => s.theme);
     const isPremium = usePremium(s => s.isPremium);
     const [isExpanded, setIsExpanded] = useState(true);
     const [activeTab, setActiveTab] = useState<TotalType>('total1');
+
+    const tabs: { type: TotalType; title: string; premium?: boolean }[] = [
+      { type: 'total1', title: t('accuracy.tabOver05FirstHalf') },
+      { type: 'total2', title: t('accuracy.tabOver15FullTime') },
+      {
+        type: 'total3',
+        title: t('accuracy.tabOver25FullTime'),
+        premium: true,
+      },
+    ];
+
+    const totalLabel: Record<TotalType, string> = {
+      total1: t('accuracy.totalOver05'),
+      total2: t('accuracy.totalOver15'),
+      total3: t('accuracy.totalOver25'),
+    };
 
     const { stats, error } = useDayPredictionStats(matches);
     const colorFn =
@@ -97,13 +103,15 @@ export const AccuracyReport = memo(
     const filterLabel = predictionFilter
       ? `${
           predictionFilter.type === 'hit'
-            ? 'Hit'
+            ? t('accuracy.filterHit')
             : predictionFilter.type === 'miss'
-              ? 'Miss'
-              : 'All'
+              ? t('accuracy.filterMiss')
+              : t('accuracy.filterAll')
         }, ${predictionFilter.threshold}%, ${
-          predictionFilter.time === '1H' ? 'First Half' : 'Full Time'
-        } ${TOTAL_LABEL[predictionFilter.totalType]}`
+          predictionFilter.time === '1H'
+            ? t('accuracy.firstHalf')
+            : t('accuracy.fullTime')
+        } ${totalLabel[predictionFilter.totalType]}`
       : null;
 
     const renderCount = (
@@ -137,9 +145,9 @@ export const AccuracyReport = memo(
           aria-expanded={isExpanded}
         >
           <span className={styles.title}>
-            Accuracy
+            {t('accuracy.title')}
             <small className={styles.period}>
-              {selectedDate === WEEKLY_REPORT_DAY ? ' · 7 days' : ''}
+              {selectedDate === WEEKLY_REPORT_DAY ? t('accuracy.period7Days') : ''}
             </small>
           </span>
           {filterLabel && (
@@ -155,7 +163,9 @@ export const AccuracyReport = memo(
               {filterLabel}
             </span>
           )}
-          <span className={styles.arrow}>{isExpanded ? 'collapse' : 'expand'}</span>
+          <span className={styles.arrow}>
+            {isExpanded ? t('common.collapse') : t('common.expand')}
+          </span>
         </button>
 
         <div
@@ -166,18 +176,18 @@ export const AccuracyReport = memo(
           <div className={styles.panelInner}>
             <div className={styles.body}>
               <div className={styles.tabs} role="tablist">
-                {TABS.filter(t => !t.premium || isPremium).map(t => (
+                {tabs.filter(tab => !tab.premium || isPremium).map(tab => (
                   <button
-                    key={t.type}
+                    key={tab.type}
                     type="button"
                     role="tab"
-                    aria-selected={activeTab === t.type}
+                    aria-selected={activeTab === tab.type}
                     className={`${styles.tab} ${
-                      activeTab === t.type ? styles.tabActive : ''
+                      activeTab === tab.type ? styles.tabActive : ''
                     }`}
-                    onClick={() => handleTab(t.type)}
+                    onClick={() => handleTab(tab.type)}
                   >
-                    {t.title}
+                    {tab.title}
                   </button>
                 ))}
               </div>
@@ -185,12 +195,12 @@ export const AccuracyReport = memo(
               <table className={styles.table}>
                 <thead>
                   <tr>
-                    <th>Threshold</th>
-                    <th>Hit</th>
-                    <th>Miss</th>
-                    <th>Overall</th>
-                    <th>Accuracy</th>
-                    {sl && <th>Min Odd</th>}
+                    <th>{t('accuracy.colThreshold')}</th>
+                    <th>{t('accuracy.colHit')}</th>
+                    <th>{t('accuracy.colMiss')}</th>
+                    <th>{t('accuracy.colOverall')}</th>
+                    <th>{t('accuracy.colAccuracy')}</th>
+                    {sl && <th>{t('accuracy.colMinOdd')}</th>}
                   </tr>
                 </thead>
                 <tbody>

@@ -1,19 +1,12 @@
 import { format, parseISO } from 'date-fns';
 import { useEffect, useMemo, useRef } from 'react';
+import { formatWeekdayShortUpper, useI18n } from '../../i18n';
 import { TOTAL_ITEMS, WEEKLY_REPORT_DAY } from '../../shared/constants';
 import { ViewMode } from '../../shared/types';
 import styles from './date-selector.module.css';
 import type { DateSelectorProps } from './date-selector.types';
 
 export type { DateSelectorProps } from './date-selector.types';
-
-const formatLabel = (date: string, today: string): [string, string] => {
-  if (date === WEEKLY_REPORT_DAY) return ['LAST', '7 DAYS'];
-  const d = parseISO(date);
-  const dayMonth = format(d, 'dd.MM').toUpperCase();
-  if (date === today) return ['TODAY', dayMonth];
-  return [format(d, 'EE').toUpperCase(), dayMonth];
-};
 
 export const DateSelector = ({
   availableDates,
@@ -22,8 +15,19 @@ export const DateSelector = ({
   today,
   currentMode,
 }: DateSelectorProps) => {
+  const { t, locale } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef(new Map<string, HTMLButtonElement>());
+
+  const formatLabel = (date: string): [string, string] => {
+    if (date === WEEKLY_REPORT_DAY) {
+      return [t('dateSelector.report7'), t('dateSelector.report7Days')];
+    }
+    const d = parseISO(date);
+    const dayMonth = format(d, 'dd.MM').toUpperCase();
+    if (date === today) return [t('dateSelector.today'), dayMonth];
+    return [formatWeekdayShortUpper(d, locale), dayMonth];
+  };
 
   const dates = useMemo(() => {
     if (currentMode === ViewMode.ACCURACY) {
@@ -59,7 +63,7 @@ export const DateSelector = ({
   return (
     <div className={styles.container} ref={containerRef} role="tablist">
       {dates.map(date => {
-        const [top, bottom] = formatLabel(date, today);
+        const [top, bottom] = formatLabel(date);
         const isSelected = date === selectedDate;
         return (
           <div key={date} className={styles.slot}>

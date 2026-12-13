@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useApplyLocale } from './common/apply-locale';
 import { useApplyTheme } from './common/apply-theme';
 import { ToastHost } from './components/toast/toast';
 import { MatchesProvider } from './contexts/matches-context';
@@ -8,6 +9,7 @@ import { MatchesPage } from './pages/matches-page';
 
 const App = () => {
   useApplyTheme();
+  useApplyLocale();
 
   return (
     <BrowserRouter basename="/web">

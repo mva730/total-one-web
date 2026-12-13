@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
-import { useThemeStore } from '../stores/theme-store';
+import { useSettingsStore } from '../stores/settings-store';
 import { Colors } from '../styles/tokens';
 
 const THEME_COLOR = { dark: Colors.primary, light: Colors.gray200 } as const;
 
 /** Mirrors the store theme onto <html>/<body> classes and the browser theme-color. */
 export const useApplyTheme = () => {
-  const theme = useThemeStore(s => s.theme);
+  const theme = useSettingsStore(s => s.theme);
 
   useEffect(() => {
     const other = theme === 'dark' ? 'theme-light' : 'theme-dark';
