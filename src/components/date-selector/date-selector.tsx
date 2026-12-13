@@ -1,16 +1,11 @@
 import { format, parseISO } from 'date-fns';
 import { useEffect, useMemo, useRef } from 'react';
-import { ViewMode } from '../../types';
-import { TOTAL_ITEMS, WEEKLY_REPORT_DAY } from '../../types/constants';
+import { TOTAL_ITEMS, WEEKLY_REPORT_DAY } from '../../shared/constants';
+import { ViewMode } from '../../shared/types';
 import styles from './date-selector.module.css';
+import type { DateSelectorProps } from './date-selector.types';
 
-export interface DateSelectorProps {
-  availableDates: string[];
-  selectedDate: string;
-  onSelectDate: (date: string) => void;
-  today: string;
-  currentMode?: ViewMode;
-}
+export type { DateSelectorProps } from './date-selector.types';
 
 const formatLabel = (date: string, today: string): [string, string] => {
   if (date === WEEKLY_REPORT_DAY) return ['LAST', '7 DAYS'];

@@ -2,8 +2,7 @@ import { memo, useState } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { usePremium } from '../../stores/premium';
 import { useThemeStore } from '../../stores/theme-store';
-import type { IFixtureData, SortType } from '../../types';
-import { ViewMode } from '../../types';
+import type { IFixtureData } from '../../shared/types';
 import { addOpacityToHex, getLeagueColor } from '../../utils/common';
 import {
   formatDate,
@@ -14,18 +13,9 @@ import {
 } from '../../utils/match-row-utils';
 import { TeamLogo } from '../team-logo/team-logo';
 import styles from './match-row.module.css';
+import type { MatchRowProps } from './match-row.types';
 
-export interface MatchRowProps {
-  match: IFixtureData;
-  onSelectMatch: (match: IFixtureData) => void;
-  onToggleFavourite?: (match: IFixtureData, isFavourite: boolean) => void;
-  isFavourite?: boolean;
-  isTopLeague?: boolean;
-  sortType?: SortType;
-  currentMode?: ViewMode;
-  /** Server flag: when true team logos are displayed. */
-  sl?: boolean;
-}
+export type { MatchRowProps } from './match-row.types';
 
 interface ProbCellProps {
   label: string;

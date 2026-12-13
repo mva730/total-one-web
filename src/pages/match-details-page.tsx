@@ -8,7 +8,8 @@ import { TeamLogo } from '../components/team-logo/team-logo';
 import { useMatchesContext } from '../contexts/matches-context';
 import { useMatchDetails } from '../hooks/use-match-details';
 import { UnifiedMatchesCache } from '../services/unified-cache';
-import type { IFixtureData } from '../types';
+import type { IFixtureData } from '../shared/types';
+import { SPECIAL_STATUSES } from '../shared/constants';
 import { getTeamForm } from '../utils/match-form-utils';
 import { formatDate, getMatchStatusInfo } from '../utils/match-row-utils';
 import {
@@ -23,18 +24,6 @@ interface LocationState {
   match?: IFixtureData;
   sl?: boolean;
 }
-
-const SPECIAL_STATUSES = [
-  'AET',
-  'PEN',
-  'INT',
-  'PST',
-  'CANC',
-  'ABD',
-  'AWD',
-  'WO',
-  'FT',
-];
 
 // ---------- small presentational pieces ----------
 

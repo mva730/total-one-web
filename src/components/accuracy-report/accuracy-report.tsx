@@ -2,8 +2,8 @@ import { memo, useMemo, useState } from 'react';
 import { useDayPredictionStats } from '../../hooks/use-day-prediction-stats';
 import { usePremium } from '../../stores/premium';
 import { useThemeStore } from '../../stores/theme-store';
-import type { IFixtureData, PredictionFilter } from '../../types';
-import { WEEKLY_REPORT_DAY } from '../../types/constants';
+import { WEEKLY_REPORT_DAY } from '../../shared/constants';
+import type { PredictionFilter } from '../../shared/types';
 import { addOpacityToHex } from '../../utils/common';
 import {
   getProbabilityColor,
@@ -11,19 +11,13 @@ import {
 } from '../../utils/match-row-utils';
 import styles from './accuracy-report.module.css';
 
-type TotalType = PredictionFilter['totalType'];
-type FilterType = PredictionFilter['type'];
+import type {
+  AccuracyFilterType as FilterType,
+  AccuracyReportProps,
+  AccuracyTotalType as TotalType,
+} from './accuracy-report.types';
 
-export interface AccuracyReportProps {
-  matches: IFixtureData[];
-  selectedDate: string;
-  /** Called with a filter when a hit/miss/overall cell is clicked, null to clear. */
-  onFilterByPrediction?: (filter: PredictionFilter | null) => void;
-  /** Currently applied filter (controlled by the parent). */
-  predictionFilter: PredictionFilter | null;
-  /** Server flag: shows the "Min Odd" column. */
-  sl?: boolean;
-}
+export type { AccuracyReportProps } from './accuracy-report.types';
 
 const TABS: { type: TotalType; title: string; premium?: boolean }[] = [
   { type: 'total1', title: 'Over 0.5 (1st Half)' },

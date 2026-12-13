@@ -17,34 +17,12 @@ import liveLight from '../../assets/icons/inactive-light/live.png';
 import scheduleLight from '../../assets/icons/inactive-light/schedule.png';
 import { useThemeStore } from '../../stores/theme-store';
 import styles from './bottom-controls.module.css';
+import type {
+  BottomButtonConfig as ButtonConfig,
+  BottomControlsProps,
+} from './bottom-controls.types';
 
-export interface BottomControlsProps {
-  showLiveOnly?: boolean;
-  showFavourites?: boolean;
-  showAccuracy?: boolean;
-  showSchedule?: boolean;
-
-  isAllExpanded: boolean;
-  onToggleAllExpanded: () => void;
-
-  onShowLive?: () => void;
-  onShowFavourites?: () => void;
-  onShowAllMatches?: () => void;
-  onShowAccuracy?: () => void;
-
-  error?: boolean;
-  loading?: boolean;
-}
-
-type ButtonType = 'accuracy' | 'live' | 'schedule' | 'favourites' | 'expand';
-
-interface ButtonConfig {
-  type: ButtonType;
-  label: string;
-  icon: string;
-  active: boolean;
-  onClick?: () => void;
-}
+export type { BottomControlsProps } from './bottom-controls.types';
 
 export const BottomControls = ({
   showLiveOnly = false,

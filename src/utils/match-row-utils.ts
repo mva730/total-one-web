@@ -1,19 +1,10 @@
 import { Colors } from '../styles/tokens';
-import type { IFixtureData } from '../types';
-
-const LIVE_STATUSES = ['1H', '2H', 'HT', 'ET', 'BT', 'LIVE'];
-const INTERRUPTION_STATUSES = [
-  'FT',
-  'AET',
-  'PEN',
-  'INT',
-  'PST',
-  'CANC',
-  'ABD',
-  'AWD',
-  'WO',
-];
-const NOT_STARTED_STATUSES = ['NS', 'TBD', 'SUSP', 'PST', 'CANC'];
+import {
+  INTERRUPTION_STATUSES,
+  LIVE_STATUSES,
+  NOT_STARTED_STATUSES,
+} from '../shared/constants';
+import type { IFixtureData } from '../shared/types';
 
 export interface MatchStatusInfo {
   // Статус матча
@@ -71,8 +62,8 @@ export const getMatchStatusInfo = (match: IFixtureData): MatchStatusInfo => {
   })();
 
   // Счет первого тайма
-  const home1HScore = match.score?.halftime?.home ?? '-';
-  const away1HScore = match.score?.halftime?.away ?? '-';
+  const home1HScore = match.score?.halftime?.home ?? null;
+  const away1HScore = match.score?.halftime?.away ?? null;
 
   // Финальный счет с учетом пенальти
   const { homeFTScore, awayFTScore, isPenaltyWin, winner } = (() => {

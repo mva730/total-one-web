@@ -9,38 +9,17 @@ import {
 import type { ReactElement } from 'react';
 import { useTopLeaguesContext } from '../../contexts/top-leagues-context';
 import { useMatchesList } from '../../hooks/use-matches-list';
-import type { IFixtureData, League, SortOrder, SortType } from '../../types';
+import {
+  LEAGUE_HEADER_HEIGHT,
+  LIVE_STATUSES,
+  MATCH_ROW_HEIGHT,
+} from '../../shared/constants';
+import type { IFixtureData } from '../../shared/types';
 import { LeagueHeader } from '../league-header/league-header';
 import styles from './matches-list.module.css';
+import type { MatchesListItem, MatchesListProps } from './matches-list.types';
 
-export interface MatchesListProps {
-  matches: IFixtureData[];
-  sortType: SortType;
-  sortOrder: SortOrder;
-  renderMatchRow: (match: IFixtureData) => ReactElement;
-  showLiveOnly?: boolean;
-  isAllExpanded: boolean;
-  expandedLeagues: Set<number>;
-  onToggleLeague: (leagueId: number) => void;
-  /** Whenever this value changes the list is scrolled back to the top. */
-  scrollResetKey?: string;
-}
-
-type ListItem =
-  | {
-      type: 'header';
-      league: League;
-      isTop: boolean;
-      isExpanded: boolean;
-      matchCount: number;
-      liveCount: number;
-      matches: IFixtureData[];
-    }
-  | { type: 'group_header'; title: string; groupType: string };
-
-const LIVE_STATUSES = ['1H', '2H', 'HT', 'ET', 'BT', 'LIVE'];
-const MATCH_ROW_HEIGHT = 70;
-const LEAGUE_HEADER_HEIGHT = 54;
+export type { MatchesListProps } from './matches-list.types';
 
 const countLive = (matches: IFixtureData[]) =>
   matches.filter(m => LIVE_STATUSES.includes(m.fixture.status?.short || ''))
@@ -144,7 +123,7 @@ export const MatchesList = ({
   });
 
   const listData = useMemo(() => {
-    const data: ListItem[] = [];
+    const data: MatchesListItem[] = [];
 
     leagueGroups.forEach(group => {
       const nonEmpty = group.leaguesWithMatches.filter(l => l.matches.length);

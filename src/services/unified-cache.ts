@@ -1,4 +1,4 @@
-import { webStorage } from '../lib/web-storage';
+import { webStorage } from '../common/web-storage';
 import type { IFixtureData, IInternalEnrichedFixture } from '../types';
 
 // ✅ Интерфейс для легковесных данных

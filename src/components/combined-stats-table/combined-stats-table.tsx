@@ -1,22 +1,12 @@
 import type { ReactNode } from 'react';
 import type { H2HStats, MatchStats } from '../../utils/match-stats-calculator';
 import styles from './combined-stats-table.module.css';
+import type {
+  CombinedStatsTableProps,
+  StatsArrow as Arrow,
+} from './combined-stats-table.types';
 
-type Arrow = 'up' | 'down' | 'equal';
-
-interface PredictionLike {
-  predictions?: { goals?: { home?: string; away?: string } };
-}
-
-export interface CombinedStatsTableProps {
-  type: 'team' | 'h2h';
-  stats5: MatchStats | H2HStats;
-  stats10?: MatchStats | H2HStats;
-  homeTeamName: string;
-  awayTeamName: string;
-  prediction?: PredictionLike | null;
-  actualMatchCount: number;
-}
+export type { CombinedStatsTableProps } from './combined-stats-table.types';
 
 const fmt = (n: number) => n.toFixed(1);
 

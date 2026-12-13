@@ -1,26 +1,12 @@
 import { memo, useState } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import worldLight from '../../assets/icons/world-light.png';
-import type { League } from '../../types';
 import { getLeagueColor } from '../../utils/common';
 import { TeamLogo } from '../team-logo/team-logo';
 import styles from './league-header.module.css';
+import type { LeagueHeaderProps } from './league-header.types';
 
-export interface LeagueHeaderProps {
-  league: League;
-  isStarred: boolean;
-  isExpanded?: boolean;
-  isTopLeague?: boolean;
-  showLiveOnly?: boolean;
-  matchCount?: number;
-  liveCount?: number;
-  /** Sticky header (used when everything is expanded). */
-  sticky?: boolean;
-  /** Marks this header for bottom-edge expand scroll (must be on the header only). */
-  dataLeagueHeader?: number;
-  onToggleLeagueToTop: () => void;
-  onPress?: () => void;
-}
+export type { LeagueHeaderProps } from './league-header.types';
 
 const LeagueHeaderComponent = ({
   league,

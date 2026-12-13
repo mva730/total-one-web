@@ -1,6 +1,6 @@
 import axios from 'axios';
 import type { IFixtureData, IInternalEnrichedFixture } from '../types';
-import { APP_VERSION } from '../types/constants';
+import { APP_VERSION } from '../shared/constants';
 import { CompressionUtils } from '../utils/compression-utils';
 import { dateService } from './date-service';
 

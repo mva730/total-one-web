@@ -1,27 +1,10 @@
-import type { ReactNode } from 'react';
+import { TOTAL_ITEMS, WEEKLY_REPORT_DAY } from '../../shared/constants';
+import { ViewMode } from '../../shared/types';
 import { useThemeStore } from '../../stores/theme-store';
-import { ViewMode } from '../../types';
-import { TOTAL_ITEMS, WEEKLY_REPORT_DAY } from '../../types/constants';
 import styles from './app-header.module.css';
+import type { AppHeaderProps } from './app-header.types';
 
-export interface AppHeaderProps {
-  /** Explicit title (match details / league). Overrides the mode-based title. */
-  title?: string;
-  /** Explicit subtitle. Overrides the count text. */
-  subtitle?: string;
-  /** Current view mode (matches screen). */
-  mode?: ViewMode;
-  /** Number of matches shown (matches screen). */
-  count?: number;
-  /** Selected date (YYYY-MM-DD or WEEKLY_REPORT_DAY). */
-  selectedDate?: string;
-  onBack?: () => void;
-  /** Optional logo shown before the title. */
-  leading?: ReactNode;
-  /** Optional content on the right (e.g. league badge). */
-  trailing?: ReactNode;
-  hideThemeToggle?: boolean;
-}
+export type { AppHeaderProps } from './app-header.types';
 
 const formatDisplayDate = (date: string) => {
   try {

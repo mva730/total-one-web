@@ -8,13 +8,9 @@ export const LoadingState = ({ label = 'Loading…' }: { label?: string }) => (
   </div>
 );
 
-export interface EmptyStateProps {
-  message: string;
-  /** Technical detail shown under the friendly message. */
-  reason?: string;
-  buttonText?: string;
-  onAction?: () => void;
-}
+import type { EmptyStateProps } from './states.types';
+
+export type { EmptyStateProps } from './states.types';
 
 export const EmptyState = ({
   message,

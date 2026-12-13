@@ -22,12 +22,15 @@ import { useFilters } from '../hooks/use-filters';
 import { useMatchSelection } from '../hooks/use-match-selection';
 import { dateService } from '../services/date-service';
 import { UnifiedMatchesCache } from '../services/unified-cache';
-import type { IFixtureData, PredictionFilter, SortOrder } from '../types';
-import { NO_DAY, WEEKLY_REPORT_DAY } from '../types/constants';
+import {
+  FINISHED_STATUSES,
+  NO_DAY,
+  WEEKLY_REPORT_DAY,
+} from '../shared/constants';
+import type { IFixtureData, PredictionFilter, SortOrder } from '../shared/types';
 import { filterMatchesByPrediction } from '../utils/prediction-filter-utils';
 import styles from './matches-page.module.css';
 
-const FINISHED_STATUSES = ['FT', 'AET', 'PEN'];
 const isFinished = (m: IFixtureData) =>
   FINISHED_STATUSES.includes(m.fixture.status?.short || '');
 

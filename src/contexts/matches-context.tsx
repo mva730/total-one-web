@@ -11,9 +11,9 @@ import { getAvailableDates } from '../hooks/use-date-management';
 import { dateService } from '../services/date-service';
 import { FootballApiService } from '../services/football-api-service';
 import { UnifiedMatchesCache } from '../services/unified-cache';
-import { hideSplash } from '../splash';
+import { hideSplash } from '../common/splash';
 import type { IFixtureData, IInternalEnrichedFixture } from '../types';
-import { TOTAL_ITEMS } from '../types/constants';
+import { TOTAL_ITEMS } from '../shared/constants';
 
 type AppVisibility = 'visible' | 'hidden';
 
