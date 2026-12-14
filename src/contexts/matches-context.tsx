@@ -584,6 +584,26 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     [],
   );
 
+  // iOS can freeze the page in the middle of a request when the app is swiped
+  // away. The request then stays pending inside the shared network process and
+  // keeps its connection-pool slot busy, which is what makes later launches run
+  // into a dead pool. Cancel everything on pagehide (the only event iOS reliably
+  // delivers on close) so the streams are released instead of left hanging.
+  useEffect(() => {
+    const dropAllRequests = () => {
+      if (liveUpdateIntervalRef.current) {
+        clearInterval(liveUpdateIntervalRef.current);
+        liveUpdateIntervalRef.current = null;
+      }
+
+      footballApi.cancelAllRequests();
+    };
+
+    window.addEventListener('pagehide', dropAllRequests);
+
+    return () => window.removeEventListener('pagehide', dropAllRequests);
+  }, [footballApi]);
+
   const startLiveUpdates = useCallback(async () => {
     setIsAppLoading(true);
     try {
