@@ -104,11 +104,13 @@ export const CombinedStatsTable = ({
 }: CombinedStatsTableProps) => {
   const { t } = useI18n();
 
+  /** "+2.5" -> ">2,5" (ru) / ">2.5" (en), "-1.5" -> "<1,5" */
   const formatXg = (v?: string) =>
     v
       ? v
-          .replace('+', `${t('common.over')} `)
-          .replace('-', `${t('common.under')} `)
+          .replace('+', t('common.over'))
+          .replace('-', t('common.under'))
+          .replace('.', t('common.decimalSeparator'))
       : t('common.na');
 
   if (type === 'h2h') {

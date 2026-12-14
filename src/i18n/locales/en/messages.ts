@@ -11,8 +11,9 @@ export const enMessages = {
     na: 'N/A',
     asc: 'ASC',
     desc: 'DESC',
-    over: 'Over',
-    under: 'Under',
+    over: '>',
+    under: '<',
+    decimalSeparator: '.',
   },
   settings: {
     title: 'Settings',
