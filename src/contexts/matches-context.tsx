@@ -35,10 +35,8 @@ const LIVE_UPDATE_INTERVAL_MS = 20000;
 const WATCHDOG_INTERVAL_MS = 10000;
 /** Visible but no poll for this long means polling is stuck — kick it. */
 const WATCHDOG_STALE_MS = 45000;
-/** Boot retry cadence after a failed start (no network at launch, …). */
-const BOOT_RETRY_MS = 15000;
 /** /health attempts during boot before showing the error screen. */
-const BOOT_HEALTH_ATTEMPTS = 4;
+const BOOT_HEALTH_ATTEMPTS = 2;
 
 /** Reason-line prefixes — what failed (API / stage). */
 const ErrorSource = {
@@ -537,10 +535,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     if (!isInitialLoadComplete) return;
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    // Free extra wake-ups: a restored PWA may deliver only some of these.
-    window.addEventListener('pageshow', refreshDataOnResume);
-    window.addEventListener('focus', refreshDataOnResume);
-    window.addEventListener('online', refreshDataOnResume);
 
     // Watchdog: the page is visible, so polling must be running. Restores a lost
     // timer and kicks a refresh when the last poll is too old (frozen JS, missed
@@ -561,9 +555,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('pageshow', refreshDataOnResume);
-      window.removeEventListener('focus', refreshDataOnResume);
-      window.removeEventListener('online', refreshDataOnResume);
       clearInterval(watchdogId);
     };
   }, [
@@ -873,19 +864,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [loadInitialData]);
 
   // Self-healing boot: a failed start (no radio at launch, resume before Wi-Fi
-  // came up) used to leave the app with no polling at all until a manual
-  // "Try again". Keep retrying on its own; the error object changes per failure,
-  // so each attempt schedules the next one.
-  useEffect(() => {
-    if (isInitialLoadComplete || !error) return;
-
-    const retryId = setTimeout(() => {
-      void reloadMatchesOnAppStart();
-    }, BOOT_RETRY_MS);
-
-    return () => clearTimeout(retryId);
-  }, [isInitialLoadComplete, error, reloadMatchesOnAppStart]);
-
   // Boot / load errors are shown inline (EmptyState + Try again) — no window.confirm/alert.
 
   useEffect(() => {
