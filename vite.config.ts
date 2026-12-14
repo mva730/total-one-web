@@ -14,13 +14,13 @@ export default defineConfig({
       filename: 'sw.ts',
       registerType: 'autoUpdate',
       injectRegister: 'auto',
-      minify: false,
+      minify: true,
       includeAssets: [
         'favicon-32.png',
         'favicon-192.png',
         'apple-touch-icon.png',
         'pwa-512.png',
-        'splash.png',
+        'splash.jpg',
       ],
       manifest: {
         name: 'TotalOne',
@@ -47,7 +47,7 @@ export default defineConfig({
         ],
       },
       injectManifest: {
-        minify: false,
+        minify: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
       },
       devOptions: {
