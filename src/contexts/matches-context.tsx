@@ -29,6 +29,8 @@ const MatchesErrorType = {
 type MatchesErrorType =
   (typeof MatchesErrorType)[keyof typeof MatchesErrorType];
 
+/** Автоповтор неудачной загрузки: раз в 30 с, пока показан экран ошибки. */
+const BOOT_RETRY_MS = 30000;
 /** Live poll cadence for today/yesterday fixtures. */
 const LIVE_UPDATE_INTERVAL_MS = 20000;
 /** Watchdog cadence: how often a visible page checks that polling is alive. */
@@ -781,9 +783,10 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     [footballApi, updateMatchesRefWithMatchesForDate],
   );
 
-  const reloadMatchesOnAppStart = useCallback(async () => {
-    setIsAppLoading(true);
-    try {
+  const reloadMatchesOnAppStart = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!options?.silent) setIsAppLoading(true);
+      try {
 
       try {
         const dates = getAvailableDates(dateService.getToday(), 1);
@@ -819,14 +822,29 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
           userFacingError(MatchesErrorType.RELOAD_ALL, ErrorSource.FIXTURES, error),
         );
       }
-    } finally {
-      setIsAppLoading(false);
-    }
-  }, [footballApi, updateMatchesRefWithMatchesForDate, startLiveUpdates]);
+      } finally {
+        if (!options?.silent) setIsAppLoading(false);
+      }
+    },
+    [footballApi, updateMatchesRefWithMatchesForDate, startLiveUpdates],
+  );
 
   useEffect(() => {
     loadInitialData();
   }, [loadInitialData]);
+
+  // Автоповтор: пользователю не нужно жать «Повторить». Пока показан экран
+  // ошибки, раз в 30 секунд пробуем загрузиться снова — тихо, без спиннера.
+  // Каждая неудача даёт новый объект error, поэтому таймер ставится заново.
+  useEffect(() => {
+    if (isInitialLoadComplete || !error) return;
+
+    const retryId = setTimeout(() => {
+      void reloadMatchesOnAppStart({ silent: true });
+    }, BOOT_RETRY_MS);
+
+    return () => clearTimeout(retryId);
+  }, [isInitialLoadComplete, error, reloadMatchesOnAppStart]);
 
   // Self-healing boot: a failed start (no radio at launch, resume before Wi-Fi
   // Boot / load errors are shown inline (EmptyState + Try again) — no window.confirm/alert.
