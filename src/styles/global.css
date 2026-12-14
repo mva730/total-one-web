@@ -116,9 +116,12 @@ body,
 }
 
 html {
-  /* Web equivalent of RN NonScaleText (allowFontScaling={false}) — lock OS text zoom. */
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
+  /* Web equivalent of RN NonScaleText (allowFontScaling={false}).
+     `none` (not 100%) — на старых Android Chrome только оно полностью
+     отключает системный масштаб шрифта и font boosting. */
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  font-size: 14px;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -126,8 +129,9 @@ button,
 input,
 select,
 textarea {
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  font-size: inherit;
 }
 
 body {
