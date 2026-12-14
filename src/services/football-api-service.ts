@@ -4,7 +4,7 @@ import { APP_VERSION } from '../shared/constants';
 import { CompressionUtils } from '../utils/compression-utils';
 import { dateService } from './date-service';
 
-/** Empty = same origin, so the app works on any port (443, 9443, …). */
+/** Empty = same origin, so the API follows whatever origin serves the PWA. */
 const API_HOST = import.meta.env.VITE_API_HOST?.trim() || '';
 
 export class FootballApiService {
@@ -429,6 +429,21 @@ export class FootballApiService {
 
   private getCurrentTimezone(): string {
     return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  }
+
+  /**
+   * Abort in-flight by-dates calls only.
+   * Live polling must not cancel match details or date loads the user waits for.
+   */
+  cancelFixturesByDates() {
+    this.abortControllers.forEach((controller, requestKey) => {
+      if (requestKey.startsWith('/fixtures/by-dates:')) {
+        controller.abort();
+        this.abortControllers.delete(requestKey);
+      }
+    });
+
+    this.fixturesByDatesInFlight.clear();
   }
 
   // ✅ Отменить все запросы (например, при размонтировании компонента)

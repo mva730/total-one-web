@@ -29,6 +29,17 @@ const MatchesErrorType = {
 type MatchesErrorType =
   (typeof MatchesErrorType)[keyof typeof MatchesErrorType];
 
+/** Live poll cadence for today/yesterday fixtures. */
+const LIVE_UPDATE_INTERVAL_MS = 20000;
+/** Watchdog cadence: how often a visible page checks that polling is alive. */
+const WATCHDOG_INTERVAL_MS = 10000;
+/** Visible but no poll for this long means polling is stuck — kick it. */
+const WATCHDOG_STALE_MS = 45000;
+/** Boot retry cadence after a failed start (no network at launch, …). */
+const BOOT_RETRY_MS = 15000;
+/** /health attempts during boot before showing the error screen. */
+const BOOT_HEALTH_ATTEMPTS = 4;
+
 /** Reason-line prefixes — what failed (API / stage). */
 const ErrorSource = {
   HEALTHCHECK: 'Healthcheck',
@@ -209,6 +220,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   // ✅ Храним матчи по дням в ref
   const matchesByDateRef = useRef<MatchesByDate>({});
   const liveUpdateIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastLiveUpdateAtRef = useRef(0);
   const lastResumeRefreshAtRef = useRef(0);
   const liveUpdateInFlightRef = useRef(false);
   const liveUpdateStartedAtRef = useRef(0);
@@ -418,6 +430,12 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const updateLiveData = useCallback(async () => {
+    // Hidden page sends nothing. The timer itself stays alive (ensureLiveUpdates)
+    // and only skips ticks here: tearing it down relied on a "visible" event that
+    // iOS often never delivers when restoring a standalone PWA, and the app then
+    // stayed silent forever.
+    if (document.visibilityState === 'hidden') return false;
+
     // One poll at a time: overlapping timers/resume events should not pile up.
     // A request stuck longer than the hard deadline is dropped (its bookkeeping
     // is cleared) so a fresh attempt can go out instead of hanging forever.
@@ -425,9 +443,12 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     const stale = now - liveUpdateStartedAtRef.current > 15000;
     if (liveUpdateInFlightRef.current && !stale) return false;
     if (liveUpdateInFlightRef.current) {
-      footballApi.cancelAllRequests();
+      // Drop only the stuck live poll: cancelAllRequests() would also abort
+      // match details / date loads the user is waiting for.
+      footballApi.cancelFixturesByDates();
     }
 
+    lastLiveUpdateAtRef.current = now;
     const token = {};
     liveUpdateTokenRef.current = token;
     liveUpdateInFlightRef.current = true;
@@ -471,13 +492,14 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [updateLiveData]);
 
-  const restartLiveUpdates = useCallback(() => {
-    if (liveUpdateIntervalRef.current) {
-      clearInterval(liveUpdateIntervalRef.current);
-      liveUpdateIntervalRef.current = null;
-    }
+  // Idempotent: exactly one live-update timer per mounted provider. It is never
+  // torn down on hide — a lost timer used to mean a permanently silent app.
+  const ensureLiveUpdates = useCallback(() => {
+    if (liveUpdateIntervalRef.current) return;
 
-    liveUpdateIntervalRef.current = setInterval(updateLiveData, 20000);
+    liveUpdateIntervalRef.current = setInterval(() => {
+      void updateLiveData();
+    }, LIVE_UPDATE_INTERVAL_MS);
   }, [updateLiveData]);
 
   const refreshDataOnResume = useCallback(async () => {
@@ -487,30 +509,27 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     if (now - lastResumeRefreshAtRef.current < 2000) return;
     lastResumeRefreshAtRef.current = now;
 
-    // Restart polling first: even if the refresh below hangs, the app keeps
+    // Restore the timer first: even if the refresh below hangs, the app keeps
     // polling instead of staying silent forever.
-    restartLiveUpdates();
+    ensureLiveUpdates();
 
     try {
       await updateLiveData();
     } catch (error) {
       console.error('Failed to refresh data on resume:', error);
     }
-  }, [updateLiveData, restartLiveUpdates]);
+  }, [ensureLiveUpdates, updateLiveData]);
 
   const handleVisibilityChange = useCallback(() => {
-    if (document.visibilityState === 'hidden') {
-      // Do not abort in-flight requests here: iOS can suspend the page before
-      // the abort is delivered, leaving promises pending forever.
-      if (liveUpdateIntervalRef.current) {
-        clearInterval(liveUpdateIntervalRef.current);
-        liveUpdateIntervalRef.current = null;
-      }
-      return;
-    }
+    // Hiding the page needs no action: ticks are skipped in updateLiveData while
+    // it is hidden and the timer survives the background. Do not abort in-flight
+    // requests here — iOS can suspend the page before the abort is delivered,
+    // leaving promises pending forever.
+    if (document.visibilityState === 'hidden') return;
 
     // Refresh on every visible transition; iOS sometimes skips
-    // visibilitychange when restoring a standalone PWA.
+    // visibilitychange when restoring a standalone PWA, so a watchdog below
+    // covers that case too.
     refreshDataOnResume();
   }, [refreshDataOnResume]);
 
@@ -518,11 +537,42 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     if (!isInitialLoadComplete) return;
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    // Free extra wake-ups: a restored PWA may deliver only some of these.
+    window.addEventListener('pageshow', refreshDataOnResume);
+    window.addEventListener('focus', refreshDataOnResume);
+    window.addEventListener('online', refreshDataOnResume);
+
+    // Watchdog: the page is visible, so polling must be running. Restores a lost
+    // timer and kicks a refresh when the last poll is too old (frozen JS, missed
+    // lifecycle event, dead radio). Sends nothing while polling is healthy.
+    const watchdogId = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+
+      if (!liveUpdateIntervalRef.current) {
+        ensureLiveUpdates();
+        void updateLiveData();
+        return;
+      }
+
+      if (Date.now() - lastLiveUpdateAtRef.current > WATCHDOG_STALE_MS) {
+        refreshDataOnResume();
+      }
+    }, WATCHDOG_INTERVAL_MS);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pageshow', refreshDataOnResume);
+      window.removeEventListener('focus', refreshDataOnResume);
+      window.removeEventListener('online', refreshDataOnResume);
+      clearInterval(watchdogId);
     };
-  }, [isInitialLoadComplete, handleVisibilityChange]);
+  }, [
+    isInitialLoadComplete,
+    handleVisibilityChange,
+    refreshDataOnResume,
+    ensureLiveUpdates,
+    updateLiveData,
+  ]);
 
   useEffect(
     () => () => {
@@ -537,22 +587,14 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   const startLiveUpdates = useCallback(async () => {
     setIsAppLoading(true);
     try {
-      // const success = await updateLiveData();
-      //
-      // if (!success) {
-      //   throw new Error('Failed to start live updates');
-      // }
-
-      if (!liveUpdateIntervalRef.current) {
-        liveUpdateIntervalRef.current = setInterval(updateLiveData, 20000);
-      }
+      ensureLiveUpdates();
       setError(null);
     } catch (error) {
       setError(userFacingError(MatchesErrorType.LIVE_UPDATE, ErrorSource.LIVE_UPDATE, error));
     } finally {
       setIsAppLoading(false);
     }
-  }, [updateLiveData]);
+  }, [ensureLiveUpdates]);
 
   const loadMatchDetails = useCallback(
     async (fixtureId: number): Promise<LoadMatchDetailsResult> => {
@@ -627,6 +669,20 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, []);
 
+  // /health with short retries: a single blip at launch (iOS resumed the PWA
+  // before the radio was ready) must not leave the app without polling.
+  const waitForServer = useCallback(async () => {
+    for (let attempt = 1; attempt <= BOOT_HEALTH_ATTEMPTS; attempt++) {
+      try {
+        await footballApi.isServerAvailable();
+        return;
+      } catch (error) {
+        if (attempt === BOOT_HEALTH_ATTEMPTS) throw error;
+        await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+      }
+    }
+  }, [footballApi]);
+
   const loadInitialData = useCallback(async () => {
     // Same moment as RN SplashScreen.hide() — after a short beat, before data fetch.
     await new Promise(resolve => setTimeout(resolve, 500));
@@ -637,7 +693,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       setIsAppLoading(true);
 
       try {
-        await footballApi.isServerAvailable();
+        await waitForServer();
       } catch (error) {
         if (isRequestCanceled(error)) return;
         setError(
@@ -693,6 +749,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     startLiveUpdates,
     updateMatchesRefWithMatchesForDate,
     waitForConnection,
+    waitForServer,
   ]);
 
   const loadMatchesForDate = useCallback(
@@ -743,7 +800,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     setIsAppLoading(true);
     try {
       try {
-        await footballApi.isServerAvailable();
+        await waitForServer();
       } catch (error) {
         if (isRequestCanceled(error)) return;
         setError(
@@ -789,11 +846,25 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     } finally {
       setIsAppLoading(false);
     }
-  }, [footballApi, updateMatchesRefWithMatchesForDate, startLiveUpdates]);
+  }, [footballApi, updateMatchesRefWithMatchesForDate, startLiveUpdates, waitForServer]);
 
   useEffect(() => {
     loadInitialData();
   }, [loadInitialData]);
+
+  // Self-healing boot: a failed start (no radio at launch, resume before Wi-Fi
+  // came up) used to leave the app with no polling at all until a manual
+  // "Try again". Keep retrying on its own; the error object changes per failure,
+  // so each attempt schedules the next one.
+  useEffect(() => {
+    if (isInitialLoadComplete || !error) return;
+
+    const retryId = setTimeout(() => {
+      void reloadMatchesOnAppStart();
+    }, BOOT_RETRY_MS);
+
+    return () => clearTimeout(retryId);
+  }, [isInitialLoadComplete, error, reloadMatchesOnAppStart]);
 
   // Boot / load errors are shown inline (EmptyState + Try again) — no window.confirm/alert.
 
