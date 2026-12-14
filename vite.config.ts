@@ -58,5 +58,13 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    // В проде /health, /fixtures, /logos и /flags проксирует nginx на API.
+    // Здесь то же самое, чтобы дев-режим был same-origin и без CORS.
+    proxy: {
+      '/health': 'https://mva730.fvds.ru',
+      '/fixtures': 'https://mva730.fvds.ru',
+      '/logos': 'https://mva730.fvds.ru',
+      '/flags': 'https://mva730.fvds.ru',
+    },
   },
 });
