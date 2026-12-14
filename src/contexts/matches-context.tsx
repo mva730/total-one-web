@@ -35,8 +35,6 @@ const LIVE_UPDATE_INTERVAL_MS = 20000;
 const WATCHDOG_INTERVAL_MS = 10000;
 /** Visible but no poll for this long means polling is stuck — kick it. */
 const WATCHDOG_STALE_MS = 45000;
-/** /health attempts during boot before showing the error screen. */
-const BOOT_HEALTH_ATTEMPTS = 2;
 
 /** Reason-line prefixes — what failed (API / stage). */
 const ErrorSource = {
@@ -680,20 +678,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, []);
 
-  // /health with short retries: a single blip at launch (iOS resumed the PWA
-  // before the radio was ready) must not leave the app without polling.
-  const waitForServer = useCallback(async () => {
-    for (let attempt = 1; attempt <= BOOT_HEALTH_ATTEMPTS; attempt++) {
-      try {
-        await footballApi.isServerAvailable();
-        return;
-      } catch (error) {
-        if (attempt === BOOT_HEALTH_ATTEMPTS) throw error;
-        await new Promise(resolve => setTimeout(resolve, attempt * 1000));
-      }
-    }
-  }, [footballApi]);
-
   const loadInitialData = useCallback(async () => {
     // Same moment as RN SplashScreen.hide() — after a short beat, before data fetch.
     await new Promise(resolve => setTimeout(resolve, 500));
@@ -703,16 +687,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       await waitForConnection();
       setIsAppLoading(true);
 
-      try {
-        await waitForServer();
-      } catch (error) {
-        if (isRequestCanceled(error)) return;
-        setError(
-          userFacingError(MatchesErrorType.INITIAL_LOAD, ErrorSource.HEALTHCHECK, error),
-        );
-        return;
-      }
-
+      // Отдельный /health не нужен: если by-dates ответил — сервер жив.
       try {
         const dates = getAvailableDates(dateService.getToday(), 1);
         const result = await footballApi.getFixturesByDates(dates);
@@ -760,7 +735,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     startLiveUpdates,
     updateMatchesRefWithMatchesForDate,
     waitForConnection,
-    waitForServer,
   ]);
 
   const loadMatchesForDate = useCallback(
@@ -810,15 +784,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   const reloadMatchesOnAppStart = useCallback(async () => {
     setIsAppLoading(true);
     try {
-      try {
-        await waitForServer();
-      } catch (error) {
-        if (isRequestCanceled(error)) return;
-        setError(
-          userFacingError(MatchesErrorType.RELOAD_ALL, ErrorSource.HEALTHCHECK, error),
-        );
-        return;
-      }
 
       try {
         const dates = getAvailableDates(dateService.getToday(), 1);
@@ -857,7 +822,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     } finally {
       setIsAppLoading(false);
     }
-  }, [footballApi, updateMatchesRefWithMatchesForDate, startLiveUpdates, waitForServer]);
+  }, [footballApi, updateMatchesRefWithMatchesForDate, startLiveUpdates]);
 
   useEffect(() => {
     loadInitialData();
