@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { usePremium } from '../../stores/premium';
 import { useI18n } from '../../i18n';
@@ -84,7 +84,27 @@ const MatchRowComponent = ({
   const isFTDimmed = sortType === '1h_total_1' || sortType === 'ft_total_3';
   const isFT3Dimmed = sortType === 'ft_total_2' || sortType === '1h_total_1';
 
-  const handleSelect = () => onSelectMatch(match);
+  const pressOn = () => setPressed(true);
+  const pressOff = () => setPressed(false);
+
+  // Отпускание пальца/мыши вне строки (жест «назад», отмена тача) не должно
+  // оставлять строку подсвеченной.
+  useEffect(() => {
+    if (!pressed) return;
+    const release = () => setPressed(false);
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    return () => {
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+    };
+  }, [pressed]);
+
+  const handleSelect = () => {
+    // Навигация не должна оставлять строку в «нажатом» виде.
+    pressOff();
+    onSelectMatch(match);
+  };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget) return;
@@ -98,9 +118,6 @@ const MatchRowComponent = ({
     e.stopPropagation();
     onToggleFavourite?.(match, isFavourite);
   };
-
-  const pressOn = () => setPressed(true);
-  const pressOff = () => setPressed(false);
 
   const renderTeam = (side: 'home' | 'away') => {
     const team = match.teams[side];

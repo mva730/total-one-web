@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import worldLight from '../../assets/icons/world-light.png';
 import { useI18n } from '../../i18n';
@@ -40,6 +40,19 @@ const LeagueHeaderComponent = ({
 
   const pressOn = () => setPressed(true);
   const pressOff = () => setPressed(false);
+
+  // См. match-row: отпускание вне элемента не оставляет подсветку.
+  useEffect(() => {
+    if (!pressed) return;
+    const release = () => setPressed(false);
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    return () => {
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+    };
+  }, [pressed]);
+
   const countryLabel = country(league.country);
   const title = leagueName(league.name);
 

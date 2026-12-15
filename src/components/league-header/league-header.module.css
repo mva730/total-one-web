@@ -14,10 +14,16 @@
 /*
  * RN TouchableHighlight: underlayColor=gray500 + activeOpacity=0.8
  * over theme header bg (dark: primary, light: gray200).
+ * На тач-экранах нажатие рисует только .headerPressed (см. match-row).
  */
-.header:active,
 .headerPressed {
   background: color-mix(in srgb, var(--bg-elevated) 80%, var(--c-gray-500) 20%);
+}
+
+@media (hover: hover) {
+  .header:active {
+    background: color-mix(in srgb, var(--bg-elevated) 80%, var(--c-gray-500) 20%);
+  }
 }
 
 .sticky {

@@ -14,10 +14,18 @@
 /*
  * RN TouchableHighlight: underlayColor=gray500 + activeOpacity=0.8
  * over theme row bg (dark: primaryRow, light: gray100).
+ *
+ * На тач-экранах нажатие рисует только .rowPressed: :active там залипает и
+ * после возврата с экрана матча подсвечивает строку, в которую заходили.
  */
-.row:active,
 .rowPressed {
   background: color-mix(in srgb, var(--bg-row) 80%, var(--c-gray-500) 20%);
+}
+
+@media (hover: hover) {
+  .row:active {
+    background: color-mix(in srgb, var(--bg-row) 80%, var(--c-gray-500) 20%);
+  }
 }
 
 .star {
