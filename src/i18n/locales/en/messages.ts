@@ -5,6 +5,7 @@ export const enMessages = {
     collapse: 'collapse',
     back: 'Back',
     tryAgain: 'Try again',
+    ok: 'OK',
     reset: 'Reset',
     show: 'Show',
     hide: 'Hide',
@@ -145,6 +146,7 @@ export const enMessages = {
     tableLast: 'Last Matches — {{team}}',
     limitedData: 'Limited data available: {{error}}',
     detailsUnavailable: 'Match details are not available yet',
+    requestFailed: 'Please repeat the request later',
   },
   stats: {
     last: 'Last',

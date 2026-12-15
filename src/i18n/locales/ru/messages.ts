@@ -7,6 +7,7 @@ export const ruMessages: Messages = {
     collapse: 'свернуть',
     back: 'Назад',
     tryAgain: 'Повторить',
+    ok: 'ОК',
     reset: 'Сброс',
     show: 'Показать',
     hide: 'Скрыть',
@@ -147,6 +148,7 @@ export const ruMessages: Messages = {
     tableLast: 'Последние — {{team}}',
     limitedData: 'Доступны ограниченные данные: {{error}}',
     detailsUnavailable: 'Подробности матча пока недоступны',
+    requestFailed: 'Повторите запрос позже',
   },
   stats: {
     last: 'Посл.',

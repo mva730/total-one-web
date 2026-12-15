@@ -1,5 +1,8 @@
 import emptyGoals from '../../assets/icons/active/empty.png';
 import styles from './states.module.css';
+import type { EmptyStateProps } from './states.types';
+
+export type { EmptyStateProps } from './states.types';
 
 export const LoadingState = ({ label = 'Loading…' }: { label?: string }) => (
   <div className={styles.overlay} role="status" aria-live="polite">
@@ -7,10 +10,6 @@ export const LoadingState = ({ label = 'Loading…' }: { label?: string }) => (
     <span className={styles.visuallyHidden}>{label}</span>
   </div>
 );
-
-import type { EmptyStateProps } from './states.types';
-
-export type { EmptyStateProps } from './states.types';
 
 export const EmptyState = ({
   message,

@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import worldLight from '../assets/icons/world-light.png';
 import { AppHeader } from '../components/app-header/app-header';
 import { CombinedStatsTable } from '../components/combined-stats-table/combined-stats-table';
+import { NoticePopup } from '../components/notice-popup/notice-popup';
 import { EmptyState, LoadingState } from '../components/states/states';
 import { TeamLogo } from '../components/team-logo/team-logo';
 import { useMatchesContext } from '../contexts/matches-context';
@@ -54,13 +55,17 @@ const PredictionRow = ({
   homeLast5,
   awayLast5,
   sl,
+  isFavourite,
+  onToggleFavourite,
 }: {
   match: IFixtureData;
   homeLast5: IFixtureData[];
   awayLast5: IFixtureData[];
   sl: boolean;
+  isFavourite: boolean;
+  onToggleFavourite: () => void;
 }) => {
-  const { matchStatus } = useI18n();
+  const { t, matchStatus } = useI18n();
   const {
     isMatchLive,
     isMatchNotStarted,
@@ -77,6 +82,18 @@ const PredictionRow = ({
 
   return (
     <div className={styles.prediction}>
+      <button
+        type="button"
+        className={`${styles.star} ${isFavourite ? styles.starActive : ''}`}
+        onClick={onToggleFavourite}
+        aria-label={
+          isFavourite ? t('matchRow.removeFav') : t('matchRow.addFav')
+        }
+        aria-pressed={isFavourite}
+      >
+        {isFavourite ? '★' : '☆'}
+      </button>
+
       <div className={styles.predTeams}>
         {[
           { team: home, side: 'home' as const },
@@ -212,7 +229,23 @@ const HistoryRow = memo(({ match, focusTeamName, sl }: HistoryRowProps) => {
 
 // ---------- main view (match is known) ----------
 
-const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) => {
+const MatchDetailsView = ({
+  match,
+  sl,
+  isFavourite,
+  onToggleFavourite,
+  detailsLoading,
+  detailsFailed,
+  onRetry,
+}: {
+  match: IFixtureData;
+  sl: boolean;
+  isFavourite: boolean;
+  onToggleFavourite: () => void;
+  detailsLoading: boolean;
+  detailsFailed: boolean;
+  onRetry: () => void;
+}) => {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabType>('home');
   const [showStats, setShowStats] = useState(true);
@@ -332,9 +365,11 @@ const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) =
         homeLast5={homeMatchesLast5}
         awayLast5={awayMatchesLast5}
         sl={sl}
+        isFavourite={isFavourite}
+        onToggleFavourite={onToggleFavourite}
       />
 
-      {error && (
+      {error && !detailsLoading && (
         <div className={styles.notice} role="status">
           {t('matchDetails.limitedData', { error })}
         </div>
@@ -356,7 +391,17 @@ const MatchDetailsView = ({ match, sl }: { match: IFixtureData; sl: boolean }) =
         ))}
       </div>
 
-      {data.matches.length > 0 ? (
+      {detailsLoading && data.matches.length === 0 ? (
+        <div className={styles.contentLoading}>
+          <LoadingState label={t('common.loading')} />
+        </div>
+      ) : detailsFailed && data.matches.length === 0 ? (
+        <EmptyState
+          message={t('matchDetails.requestFailed')}
+          buttonText={t('common.tryAgain')}
+          onAction={onRetry}
+        />
+      ) : data.matches.length > 0 ? (
         <>
           <button
             type="button"
@@ -413,8 +458,15 @@ export const MatchDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
-  const { getSingleMatch, loadMatchDetails, isInitialLoadComplete, sl, version } =
-    useMatchesContext();
+  const {
+    getSingleMatch,
+    loadMatchDetails,
+    isInitialLoadComplete,
+    isFavourite,
+    toggleFavourite,
+    sl,
+    version,
+  } = useMatchesContext();
 
   const fixtureId = Number(id);
   const state = location.state as LocationState | null;
@@ -430,6 +482,15 @@ export const MatchDetailsPage = () => {
 
   // Direct link / reload: details are not cached yet -> fetch them once.
   const [detailsKey, setDetailsKey] = useState(0);
+  const [detailsLoading, setDetailsLoading] = useState(
+    () =>
+      !UnifiedMatchesCache.getInstance().getMatchDetailsCacheByMatchIdSync(
+        fixtureId,
+      ),
+  );
+  const [requestFailed, setRequestFailed] = useState(false);
+  const [detailsFailed, setDetailsFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const loadRef = useRef(loadMatchDetails);
   loadRef.current = loadMatchDetails;
   const hasMatch = !!match;
@@ -437,16 +498,43 @@ export const MatchDetailsPage = () => {
   useEffect(() => {
     if (!hasMatch || !Number.isFinite(fixtureId)) return;
     const cache = UnifiedMatchesCache.getInstance();
-    if (cache.getMatchDetailsCacheByMatchIdSync(fixtureId)) return;
+    if (cache.getMatchDetailsCacheByMatchIdSync(fixtureId)) {
+      setDetailsLoading(false);
+      setDetailsFailed(false);
+      return;
+    }
 
     let cancelled = false;
+    setDetailsLoading(true);
     void loadRef.current(fixtureId).then(result => {
-      if (!cancelled && result.success) setDetailsKey(k => k + 1);
+      if (cancelled) return;
+      setDetailsLoading(false);
+      if (result.success) {
+        setDetailsFailed(false);
+        setDetailsKey(k => k + 1);
+      } else {
+        setDetailsFailed(true);
+        setRequestFailed(true);
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [hasMatch, fixtureId]);
+  }, [hasMatch, fixtureId, loadAttempt]);
+
+  const favourite = isFavourite(fixtureId);
+  const handleToggleFavourite = () => {
+    const label = match
+      ? `${match.teams.home.name} – ${match.teams.away.name}`
+      : undefined;
+    toggleFavourite(fixtureId, label);
+  };
+
+  const handleRetry = () => {
+    setRequestFailed(false);
+    setDetailsFailed(false);
+    setLoadAttempt(attempt => attempt + 1);
+  };
 
   const handleBack = () => {
     if (location.key !== 'default') navigate(-1);
@@ -500,7 +588,23 @@ export const MatchDetailsPage = () => {
           ) : undefined
         }
       />
-      <MatchDetailsView key={detailsKey} match={match} sl={showLogos} />
+      <MatchDetailsView
+        key={detailsKey}
+        match={match}
+        sl={showLogos}
+        isFavourite={favourite}
+        onToggleFavourite={handleToggleFavourite}
+        detailsLoading={detailsLoading}
+        detailsFailed={detailsFailed}
+        onRetry={handleRetry}
+      />
+
+      {requestFailed && (
+        <NoticePopup
+          message={t('matchDetails.requestFailed')}
+          onClose={() => setRequestFailed(false)}
+        />
+      )}
     </div>
   );
 };

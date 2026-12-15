@@ -21,13 +21,11 @@ export const useMatchDetails = (match: IFixtureData) => {
       const result = cache.getMatchDetailsCacheByMatchIdSync(match.fixture.id);
       if (result) {
         return { details: result, error: null };
-      } else {
-        return {
-          details: createEmptyDetails(match),
-          error: 'No cached data available',
-        };
       }
-    } catch (err) {
+      // Данных ещё нет — экран сам покажет спиннер/попап об ошибке загрузки,
+      // поэтому техническую ошибку кэша в интерфейс не выводим.
+      return { details: createEmptyDetails(match), error: null };
+    } catch {
       return {
         details: createEmptyDetails(match),
         error: 'Failed to load match details',
