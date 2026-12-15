@@ -1,4 +1,27 @@
-/** English API country names → display (identity; extend when English labels differ). */
+/** English API country names → display (mostly identity; hyphenated names get spaces). */
 export const enCountries: Record<string, string> = {
   World: 'World',
+  'Antigua-And-Barbuda': 'Antigua and Barbuda',
+  'Bosnia-and-Herzegovina': 'Bosnia and Herzegovina',
+  'Burkina-Faso': 'Burkina Faso',
+  'Chinese-Taipei': 'Chinese Taipei',
+  'Congo-DR': 'DR Congo',
+  'Costa-Rica': 'Costa Rica',
+  'Czech-Republic': 'Czech Republic',
+  'Dominican-Republic': 'Dominican Republic',
+  'El-Salvador': 'El Salvador',
+  'Faroe-Islands': 'Faroe Islands',
+  'Hong-Kong': 'Hong Kong',
+  'Ivory-Coast': 'Ivory Coast',
+  'New-Zealand': 'New Zealand',
+  'North-Macedonia': 'North Macedonia',
+  'Northern-Ireland': 'Northern Ireland',
+  'San-Marino': 'San Marino',
+  'Saudi-Arabia': 'Saudi Arabia',
+  'South-Africa': 'South Africa',
+  'South-Korea': 'South Korea',
+  'Trinidad-And-Tobago': 'Trinidad and Tobago',
+  UAE: 'UAE',
+  'United-Arab-Emirates': 'UAE',
+  USA: 'USA',
 };
