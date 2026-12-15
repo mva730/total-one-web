@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v1.0.0-build18';
+export const APP_VERSION = 'v1.0.0-build17';
 
 export const WEEKLY_REPORT_DAY = 'LAST\n7 DAYS';
 export const NO_DAY = 'None';
