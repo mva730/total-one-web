@@ -13,6 +13,7 @@ import { DateSelector } from '../components/date-selector/date-selector';
 import { DisclaimerPopup } from '../components/disclaimer-popup/disclaimer-popup';
 import { MatchesList } from '../components/matches-list/matches-list';
 import { MatchRow } from '../components/match-row/match-row';
+import { NoticePopup } from '../components/notice-popup/notice-popup';
 import { EmptyState, LoadingState } from '../components/states/states';
 import { TopControls } from '../components/top-controls/top-controls';
 import { useI18n } from '../i18n';
@@ -97,7 +98,8 @@ export const MatchesPage = () => {
     sl,
   } = useMatchesContext();
 
-  const { handleSelectMatch } = useMatchSelection();
+  const { handleSelectMatch, offlineNotice, dismissOfflineNotice } =
+    useMatchSelection();
   const { today, selectedDate, availableDates, setSelectedDate } =
     useDateManagement();
 
@@ -510,6 +512,19 @@ export const MatchesPage = () => {
         ? 'accuracy'
         : 'schedule';
 
+  // Анимация появления — только при реальной смене вида. Возврат с экрана
+  // матча монтирует страницу заново, и анимация читалась как «моргание».
+  // Ключ читаем через ref: класс не должен меняться на следующем рендере,
+  // иначе CSS-анимация обрывается сразу после старта.
+  const lastStageKeyRef = useRef(useMatchesViewStore.getState().stageKey);
+  const setStageKey = useMatchesViewStore(s => s.setStageKey);
+  const animateStage = lastStageKeyRef.current !== bottomViewKey;
+
+  useEffect(() => {
+    lastStageKeyRef.current = bottomViewKey;
+    setStageKey(bottomViewKey);
+  }, [bottomViewKey, setStageKey]);
+
   return (
     <div className={styles.page}>
       <AppHeader
@@ -525,7 +540,10 @@ export const MatchesPage = () => {
         </div>
       )}
 
-      <div key={bottomViewKey} className={styles.stage}>
+      <div
+        key={bottomViewKey}
+        className={`${styles.stage} ${animateStage ? '' : styles.stageStatic}`}
+      >
         {isInitialLoadComplete && (filters.showSchedule || filters.showAccuracy) && (
           <DateSelector
             currentMode={currentMode}
@@ -633,6 +651,13 @@ export const MatchesPage = () => {
       {loading && <LoadingState label={t('common.loading')} />}
       {!isInitialLoadComplete && !isWaiting && !bootFailed && (
         <LoadingState label={t('common.loading')} />
+      )}
+
+      {offlineNotice && (
+        <NoticePopup
+          message={t('matchDetails.requestFailed')}
+          onClose={dismissOfflineNotice}
+        />
       )}
 
       {showDisclaimer && <DisclaimerPopup onClose={handleCloseDisclaimer} />}

@@ -236,7 +236,6 @@ const MatchDetailsView = ({
   onToggleFavourite,
   detailsLoading,
   detailsFailed,
-  onRetry,
 }: {
   match: IFixtureData;
   sl: boolean;
@@ -244,7 +243,6 @@ const MatchDetailsView = ({
   onToggleFavourite: () => void;
   detailsLoading: boolean;
   detailsFailed: boolean;
-  onRetry: () => void;
 }) => {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabType>('home');
@@ -396,11 +394,7 @@ const MatchDetailsView = ({
           <LoadingState label={t('common.loading')} />
         </div>
       ) : detailsFailed && data.matches.length === 0 ? (
-        <EmptyState
-          message={t('matchDetails.requestFailed')}
-          buttonText={t('common.tryAgain')}
-          onAction={onRetry}
-        />
+        <EmptyState message={t('matchDetails.requestFailed')} />
       ) : data.matches.length > 0 ? (
         <>
           <button
@@ -506,6 +500,7 @@ export const MatchDetailsPage = () => {
 
     let cancelled = false;
     setDetailsLoading(true);
+    setRequestFailed(false);
     void loadRef.current(fixtureId).then(result => {
       if (cancelled) return;
       setDetailsLoading(false);
@@ -530,11 +525,13 @@ export const MatchDetailsPage = () => {
     toggleFavourite(fixtureId, label);
   };
 
-  const handleRetry = () => {
-    setRequestFailed(false);
-    setDetailsFailed(false);
-    setLoadAttempt(attempt => attempt + 1);
-  };
+  // Соединение вернулось — догружаем данные сами, без кнопки «Повторить».
+  useEffect(() => {
+    if (!detailsFailed) return;
+    const retry = () => setLoadAttempt(attempt => attempt + 1);
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [detailsFailed]);
 
   const handleBack = () => {
     if (location.key !== 'default') navigate(-1);
@@ -596,7 +593,6 @@ export const MatchDetailsPage = () => {
         onToggleFavourite={handleToggleFavourite}
         detailsLoading={detailsLoading}
         detailsFailed={detailsFailed}
-        onRetry={handleRetry}
       />
 
       {requestFailed && (

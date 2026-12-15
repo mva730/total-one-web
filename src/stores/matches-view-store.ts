@@ -71,6 +71,8 @@ interface MatchesViewStore {
   predictionFilter: PredictionFilter | null;
   /** Последняя прокрутка списка: чтобы вернуться туда же с экрана матча. */
   listScroll: { key: string; top: number } | null;
+  /** Ключ последнего показанного вида: анимация нужна только при смене вида. */
+  stageKey: string | null;
 
   setMode: (mode: ViewMode) => void;
   updateFilter: <K extends keyof FilterState>(
@@ -88,6 +90,7 @@ interface MatchesViewStore {
   setAllExpanded: (expanded: boolean) => void;
   setPredictionFilter: (filter: PredictionFilter | null) => void;
   saveListScroll: (key: string, top: number) => void;
+  setStageKey: (key: string) => void;
 }
 
 const sortOrderKey = (type: SortType): keyof FilterState =>
@@ -107,6 +110,7 @@ export const useMatchesViewStore = create<MatchesViewStore>((set, get) => ({
   isAllExpanded: false,
   predictionFilter: null,
   listScroll: null,
+  stageKey: null,
 
   setMode: mode => set({ mode }),
 
@@ -174,4 +178,6 @@ export const useMatchesViewStore = create<MatchesViewStore>((set, get) => ({
   setPredictionFilter: predictionFilter => set({ predictionFilter }),
 
   saveListScroll: (key, top) => set({ listScroll: { key, top } }),
+
+  setStageKey: stageKey => set({ stageKey }),
 }));

@@ -16,6 +16,11 @@
   animation: stageIn 0.34s ease;
 }
 
+/* Возврат с экрана матча: страница монтируется заново, но вид тот же. */
+.stageStatic {
+  animation: none;
+}
+
 /* Opacity only — transform on .stage breaks position:sticky in the list. */
 @keyframes stageIn {
   from {
