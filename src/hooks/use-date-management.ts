@@ -1,20 +1,24 @@
 // hooks/useDateManagement.ts
 import { useEffect, useState } from 'react';
 import { dateService } from '../services/date-service';
+import { useMatchesViewStore } from '../stores/matches-view-store';
 
 export const useDateManagement = (initialDate?: string) => {
   const { today } = useAppDate();
-  const [selectedDate, setSelectedDate] = useState<string>(
-    initialDate || today,
-  );
+  const storedDate = useMatchesViewStore(s => s.selectedDate);
+  const setStoredDate = useMatchesViewStore(s => s.setSelectedDate);
   const [availableDates, setAvailableDates] = useState<string[]>([]);
+
+  // Дата тоже живёт в сторе: возврат с экрана матча не должен сбрасывать её на «сегодня».
+  const selectedDate = storedDate ?? initialDate ?? today;
+
+  const setSelectedDate = (date: string) => setStoredDate(date);
 
   useEffect(() => {
     const dates = getAvailableDates(today);
     setAvailableDates(dates);
   }, [today]);
 
-  // Добавляем isToday для совместимости с MatchesScreen
   const isToday = selectedDate === today;
 
   return {

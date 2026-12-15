@@ -9,6 +9,7 @@ import {
 import type { ReactElement } from 'react';
 import { useTopLeaguesContext } from '../../contexts/top-leagues-context';
 import { useI18n } from '../../i18n';
+import { useMatchesViewStore } from '../../stores/matches-view-store';
 import { useMatchesList } from '../../hooks/use-matches-list';
 import {
   LEAGUE_HEADER_HEIGHT,
@@ -153,9 +154,39 @@ export const MatchesList = ({
     return data;
   }, [leagueGroups, topLeagueIds, expandedLeagues]);
 
+  // Возврат с экрана матча: список монтируется заново, поэтому позицию
+  // прокрутки восстанавливаем из стора (и не сбрасываем её на монтировании).
+  const savedScrollRef = useRef(useMatchesViewStore.getState().listScroll);
+  const saveListScroll = useMatchesViewStore(s => s.saveListScroll);
+  const rafRef = useRef(0);
+
+  useLayoutEffect(() => {
+    const saved = savedScrollRef.current;
+    savedScrollRef.current = null;
+    const scroller = scrollRef.current;
+    if (!scroller || !saved || saved.key !== (scrollResetKey ?? '')) return;
+    scroller.scrollTop = saved.top;
+    // Только на монтировании: ключ режима/даты проверяется внутри.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const prevResetKeyRef = useRef(scrollResetKey);
   useEffect(() => {
+    if (prevResetKeyRef.current === scrollResetKey) return;
+    prevResetKeyRef.current = scrollResetKey;
     scrollRef.current?.scrollTo({ top: 0 });
   }, [scrollResetKey]);
+
+  const handleScroll = useCallback(() => {
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
+      const scroller = scrollRef.current;
+      if (scroller) saveListScroll(scrollResetKey ?? '', scroller.scrollTop);
+    });
+  }, [scrollResetKey, saveListScroll]);
+
+  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
 
   // Collapse-all: jump to top instantly (smooth scroll jerks as rows unmount).
   const wasAllExpandedRef = useRef(isAllExpanded);
@@ -201,7 +232,11 @@ export const MatchesList = ({
   );
 
   return (
-    <div className={`${styles.scroll} list-scroll`} ref={scrollRef}>
+    <div
+      className={`${styles.scroll} list-scroll`}
+      ref={scrollRef}
+      onScroll={handleScroll}
+    >
       {listData.map(item => {
         if (item.type === 'group_header') {
           return (
