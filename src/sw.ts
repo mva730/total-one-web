@@ -15,7 +15,10 @@ registerRoute(
   new NavigationRoute(
     new NetworkFirst({
       cacheName: 'pages',
-      networkTimeoutSeconds: 5,
+      // 2 с, а не 5: каждый запуск начинается с перезагрузки документа, и при
+      // мёртвом соединении ожидание сети — это пустой экран до отдачи оболочки
+      // из кэша.
+      networkTimeoutSeconds: 2,
     }),
     {
       // SPA на всём origin домена PWA; API и картинки идут отдельными локациями
