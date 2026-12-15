@@ -73,6 +73,8 @@ interface MatchesViewStore {
   listScroll: { key: string; top: number } | null;
   /** Ключ последнего показанного вида: анимация нужна только при смене вида. */
   stageKey: string | null;
+  /** Горизонтальная прокрутка полосы дат: назад не должна её сдвигать. */
+  dateScroll: { key: string; left: number } | null;
 
   setMode: (mode: ViewMode) => void;
   updateFilter: <K extends keyof FilterState>(
@@ -90,6 +92,7 @@ interface MatchesViewStore {
   setAllExpanded: (expanded: boolean) => void;
   setPredictionFilter: (filter: PredictionFilter | null) => void;
   saveListScroll: (key: string, top: number) => void;
+  saveDateScroll: (key: string, left: number) => void;
   setStageKey: (key: string) => void;
 }
 
@@ -111,6 +114,7 @@ export const useMatchesViewStore = create<MatchesViewStore>((set, get) => ({
   predictionFilter: null,
   listScroll: null,
   stageKey: null,
+  dateScroll: null,
 
   setMode: mode => set({ mode }),
 
@@ -178,6 +182,8 @@ export const useMatchesViewStore = create<MatchesViewStore>((set, get) => ({
   setPredictionFilter: predictionFilter => set({ predictionFilter }),
 
   saveListScroll: (key, top) => set({ listScroll: { key, top } }),
+
+  saveDateScroll: (key, left) => set({ dateScroll: { key, left } }),
 
   setStageKey: stageKey => set({ stageKey }),
 }));

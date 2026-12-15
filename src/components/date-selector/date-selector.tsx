@@ -1,6 +1,7 @@
 import { format, parseISO } from 'date-fns';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { formatWeekdayShortUpper, useI18n } from '../../i18n';
+import { useMatchesViewStore } from '../../stores/matches-view-store';
 import { TOTAL_ITEMS, WEEKLY_REPORT_DAY } from '../../shared/constants';
 import { ViewMode } from '../../shared/types';
 import styles from './date-selector.module.css';
@@ -36,32 +37,82 @@ export const DateSelector = ({
     return availableDates;
   }, [availableDates, currentMode]);
 
-  useEffect(() => {
+  const scrollToSelected = useCallback(
+    (behavior: ScrollBehavior) => {
+      const container = containerRef.current;
+      const el = itemRefs.current.get(selectedDate);
+      if (!container || !el) return;
+
+      const index = dates.indexOf(selectedDate);
+      const slotWidth = container.clientWidth / TOTAL_ITEMS;
+      let scrollToX: number;
+
+      if (index < 3) {
+        scrollToX = 0;
+      } else if (index > dates.length - 4) {
+        scrollToX = dates.length * slotWidth - container.clientWidth;
+      } else {
+        scrollToX =
+          index * slotWidth - container.clientWidth / 2 + slotWidth / 2;
+      }
+
+      const maxScroll = Math.max(
+        0,
+        dates.length * slotWidth - container.clientWidth,
+      );
+      container.scrollTo({
+        left: Math.max(0, Math.min(scrollToX, maxScroll)),
+        behavior,
+      });
+    },
+    [dates, selectedDate],
+  );
+
+  // Возврат с экрана матча: полоса дат остаётся там, где пользователь её оставил.
+  const stripKey = currentMode ?? '';
+  const savedScrollRef = useRef(useMatchesViewStore.getState().dateScroll);
+  const saveDateScroll = useMatchesViewStore(s => s.saveDateScroll);
+  const didInitRef = useRef(false);
+  const rafRef = useRef(0);
+
+  useLayoutEffect(() => {
     const container = containerRef.current;
-    const el = itemRefs.current.get(selectedDate);
-    if (!container || !el) return;
+    if (!container || dates.length === 0) return;
 
-    const index = dates.indexOf(selectedDate);
-    const slotWidth = container.clientWidth / TOTAL_ITEMS;
-    let scrollToX: number;
-
-    if (index < 3) {
-      scrollToX = 0;
-    } else if (index > dates.length - 4) {
-      scrollToX = dates.length * slotWidth - container.clientWidth;
-    } else {
-      scrollToX = index * slotWidth - container.clientWidth / 2 + slotWidth / 2;
+    if (!didInitRef.current) {
+      didInitRef.current = true;
+      const saved = savedScrollRef.current;
+      savedScrollRef.current = null;
+      if (saved && saved.key === stripKey) {
+        container.scrollLeft = saved.left;
+        return;
+      }
+      // Холодный старт: сразу на выбранной дате, без видимой прокрутки.
+      scrollToSelected('auto');
+      return;
     }
 
-    const maxScroll = Math.max(0, dates.length * slotWidth - container.clientWidth);
-    container.scrollTo({
-      left: Math.max(0, Math.min(scrollToX, maxScroll)),
-      behavior: 'smooth',
+    scrollToSelected('smooth');
+  }, [selectedDate, dates, stripKey, scrollToSelected]);
+
+  const handleScroll = useCallback(() => {
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
+      const container = containerRef.current;
+      if (container) saveDateScroll(stripKey, container.scrollLeft);
     });
-  }, [selectedDate, dates]);
+  }, [stripKey, saveDateScroll]);
+
+  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
 
   return (
-    <div className={styles.container} ref={containerRef} role="tablist">
+    <div
+      className={styles.container}
+      ref={containerRef}
+      role="tablist"
+      onScroll={handleScroll}
+    >
       {dates.map(date => {
         const [top, bottom] = formatLabel(date);
         const isSelected = date === selectedDate;
