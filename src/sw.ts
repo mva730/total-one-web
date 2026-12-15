@@ -18,8 +18,8 @@ registerRoute(
       networkTimeoutSeconds: 5,
     }),
     {
-      // Only SPA under /web/ — never steal API or logos from the iOS app surface
-      allowlist: [/^\/web\//],
+      // SPA на всём origin домена PWA; API и картинки идут отдельными локациями
+      allowlist: [/^\//],
     },
   ),
 );

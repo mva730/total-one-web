@@ -18,7 +18,7 @@ const App = () => {
   useApplyLocale();
 
   return (
-    <BrowserRouter basename="/web">
+    <BrowserRouter>
       <TopLeaguesProvider>
         <MatchesProvider>
           <div className="app-shell">
