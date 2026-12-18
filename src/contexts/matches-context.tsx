@@ -136,6 +136,8 @@ export interface LoadMatchDetailsResult {
   details?: IInternalEnrichedFixture;
   /** Матча нет в API (404) — показываем «Матч не найден», а не сетевую ошибку. */
   notFound?: boolean;
+  /** Ответа не было (сеть/таймаут) — экран показывает ожидание подключения. */
+  offline?: boolean;
 }
 
 // ✅ Новый интерфейс для хранения матчей по дням
@@ -740,6 +742,10 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
               error,
             ),
           );
+
+          // Сети нет (navigator.onLine ещё не успел переключиться) — экран
+          // матча покажет ожидание подключения, без «Повторите запрос позже».
+          return { success: false, offline: true };
         }
 
         return {

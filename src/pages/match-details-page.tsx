@@ -243,6 +243,7 @@ const MatchDetailsView = ({
   onToggleFavourite,
   detailsLoading,
   detailsFailed,
+  detailsOffline,
 }: {
   match: IFixtureData;
   sl: boolean;
@@ -250,6 +251,7 @@ const MatchDetailsView = ({
   onToggleFavourite: () => void;
   detailsLoading: boolean;
   detailsFailed: boolean;
+  detailsOffline: boolean;
 }) => {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabType>('home');
@@ -401,7 +403,13 @@ const MatchDetailsView = ({
           <LoadingState label={t('common.processingData')} />
         </div>
       ) : detailsFailed && data.matches.length === 0 ? (
-        <EmptyState message={t('matchDetails.requestFailed')} />
+        <EmptyState
+          message={
+            detailsOffline
+              ? t('matches.waitingInternet')
+              : t('matchDetails.requestFailed')
+          }
+        />
       ) : data.matches.length > 0 ? (
         <>
           <button
@@ -551,6 +559,10 @@ export const MatchDetailsPage = () => {
       } else if (result.notFound) {
         // Такого матча нет — никакого «Повторите запрос позже» и авто-ретраев.
         setFailure('not-found');
+      } else if (result.offline) {
+        // Ответа не было — это потеря связи, а не ошибка запроса.
+        setFailure('offline');
+        setFailurePopup(false);
       } else {
         setFailure('network');
         setFailurePopup(true);
@@ -675,6 +687,7 @@ export const MatchDetailsPage = () => {
           onToggleFavourite={handleToggleFavourite}
           detailsLoading={detailsLoading}
           detailsFailed={!!failure}
+          detailsOffline={failure === 'offline'}
         />
       </div>
 
