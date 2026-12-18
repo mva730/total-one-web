@@ -1,37 +1,159 @@
-import { useCallback, useMemo } from 'react';
+// hooks/useFilters.ts
+import { useCallback, useMemo, useState } from 'react';
 import { ViewMode } from '../types';
 import type { FilterState } from '../types';
-import { useMatchesViewStore } from '../stores/matches-view-store';
 
-/**
- * Фильтры живут в модульном сторе (см. matches-view-store): экран матча
- * размонтирует список, а после возврата фильтры и режим должны остаться прежними.
- */
+const defaultFilters: FilterState = {
+  showZeroZeroOnly: false,
+  showFirstHalfInProgress: false,
+  showSecondHalfInProgress: false,
+  fullTimeTotal2Threshold: null,
+  firstHalfTotal1Threshold: null,
+  fullTimeTotal3Threshold: null,
+  sortType: 'time',
+  timeSortOrder: 'asc',
+  prob1hSortOrder: 'asc',
+  probFtSortOrder: 'asc',
+  probTotal3SortOrder: 'asc',
+  groupType: 'leagues',
+  showTopLeagues: false,
+  hideFinishedMatches: false,
+  showLiveOnly: false,
+  showFavourites: false,
+  showAccuracy: false,
+  showSchedule: true,
+};
+
 export const useFilters = () => {
-  const mode = useMatchesViewStore(s => s.mode);
-  const filtersByMode = useMatchesViewStore(s => s.filtersByMode);
-  const updateFilter = useMatchesViewStore(s => s.updateFilter);
-  const updateFilters = useMatchesViewStore(s => s.updateFilters);
-  const resetFilters = useMatchesViewStore(s => s.resetFilters);
-  const setSortWithOrder = useMatchesViewStore(s => s.setSortWithOrder);
-  const setMode = useMatchesViewStore(s => s.setMode);
+  const [filtersByMode, setFiltersByMode] = useState<
+    Record<ViewMode, FilterState>
+  >({
+    [ViewMode.SCHEDULE]: {
+      ...defaultFilters,
+      showLiveOnly: false,
+      showFavourites: false,
+      showAccuracy: false,
+      showSchedule: true,
+    },
+    [ViewMode.LIVE]: {
+      ...defaultFilters,
+      showLiveOnly: true,
+      showFavourites: false,
+      showAccuracy: false,
+      showSchedule: false,
+    },
+    [ViewMode.FAVOURITES]: {
+      ...defaultFilters,
+      showLiveOnly: false,
+      showFavourites: true,
+      showAccuracy: false,
+      showSchedule: false,
+    },
+    [ViewMode.ACCURACY]: {
+      ...defaultFilters,
+      showLiveOnly: false,
+      showFavourites: false,
+      showAccuracy: true,
+      showSchedule: false,
+    },
+  });
 
-  const filters = useMemo(() => filtersByMode[mode], [filtersByMode, mode]);
+  const [currentMode, setCurrentMode] = useState<ViewMode>(ViewMode.SCHEDULE);
+
+  const filters = useMemo(
+    () => filtersByMode[currentMode],
+    [filtersByMode, currentMode],
+  );
+
+  const updateFilter = useCallback(
+    <K extends keyof FilterState>(key: K, value: FilterState[K]) => {
+      setFiltersByMode(prev => ({
+        ...prev,
+        [currentMode]: {
+          ...prev[currentMode],
+          [key]: value,
+        },
+      }));
+    },
+    [currentMode],
+  );
+
+  const updateFilters = useCallback(
+    (updates: Partial<FilterState>) => {
+      setFiltersByMode(prev => ({
+        ...prev,
+        [currentMode]: {
+          ...prev[currentMode],
+          ...updates,
+        },
+      }));
+    },
+    [currentMode],
+  );
+
+  const setLiveMode = useCallback(() => {
+    setCurrentMode(ViewMode.LIVE);
+  }, []);
+
+  const setFavouritesMode = useCallback(() => {
+    setCurrentMode(ViewMode.FAVOURITES);
+  }, []);
+
+  const setScheduleMode = useCallback(() => {
+    setCurrentMode(ViewMode.SCHEDULE);
+  }, []);
+
+  const setAccuracyMode = useCallback(() => {
+    setCurrentMode(ViewMode.ACCURACY);
+  }, []);
+
+  const resetFilters = useCallback(() => {
+    setFiltersByMode(prev => ({
+      ...prev,
+      [currentMode]: {
+        ...prev[currentMode],
+        showZeroZeroOnly: false,
+        showFirstHalfInProgress: false,
+        showSecondHalfInProgress: false,
+        firstHalfTotal1Threshold: null,
+        fullTimeTotal2Threshold: null,
+        fullTimeTotal3Threshold: null,
+        hideFinishedMatches: false,
+        sortType: 'time',
+        timeSortOrder: 'asc',
+        prob1hSortOrder: 'asc',
+        probFtSortOrder: 'asc',
+        probTotal3SortOrder: 'asc',
+      },
+    }));
+  }, [currentMode]);
 
   const toggleSort = useCallback(
     (type: FilterState['sortType']) => {
-      const orderKey =
-        type === 'time'
-          ? 'timeSortOrder'
-          : type === '1h_total_1'
+      setFiltersByMode(prev => {
+        const current = prev[currentMode];
+        const sortOrderKey =
+          type === 'time'
+            ? 'timeSortOrder'
+            : type === '1h_total_1'
             ? 'prob1hSortOrder'
             : type === 'ft_total_2'
-              ? 'probFtSortOrder'
-              : 'probTotal3SortOrder';
-      const nextOrder = filters[orderKey] === 'asc' ? 'desc' : 'asc';
-      setSortWithOrder(type, nextOrder);
+            ? 'probFtSortOrder'
+            : 'probTotal3SortOrder';
+
+        const newSortOrder = current[sortOrderKey] === 'asc' ? 'desc' : 'asc';
+
+        return {
+          ...prev,
+          [currentMode]: {
+            ...current,
+            sortType: type,
+            [sortOrderKey]: newSortOrder,
+          },
+        };
+      });
     },
-    [filters, setSortWithOrder],
+    [currentMode],
   );
 
   const toggleScoreFilter = useCallback(() => {
@@ -39,24 +161,14 @@ export const useFilters = () => {
   }, [filters.showZeroZeroOnly, updateFilter]);
 
   const toggleFirstHalfInProgressFilter = useCallback(() => {
-    updateFilters({
-      showFirstHalfInProgress: !filters.showFirstHalfInProgress,
-      showSecondHalfInProgress: false,
-    });
-  }, [
-    filters.showFirstHalfInProgress,
-    updateFilters,
-  ]);
+    updateFilter('showFirstHalfInProgress', !filters.showFirstHalfInProgress);
+    updateFilter('showSecondHalfInProgress', false);
+  }, [filters.showFirstHalfInProgress, updateFilter]);
 
   const toggleSecondHalfInProgressFilter = useCallback(() => {
-    updateFilters({
-      showSecondHalfInProgress: !filters.showSecondHalfInProgress,
-      showFirstHalfInProgress: false,
-    });
-  }, [
-    filters.showSecondHalfInProgress,
-    updateFilters,
-  ]);
+    updateFilter('showSecondHalfInProgress', !filters.showSecondHalfInProgress);
+    updateFilter('showFirstHalfInProgress', false);
+  }, [filters.showSecondHalfInProgress, updateFilter]);
 
   const toggleHideFinishedMatches = useCallback(
     (hide: boolean) => {
@@ -93,25 +205,28 @@ export const useFilters = () => {
     [updateFilter],
   );
 
-  const setLiveMode = useCallback(() => {
-    setMode(ViewMode.LIVE);
-  }, [setMode]);
+  const setSortWithOrder = useCallback(
+    (type: FilterState['sortType'], order: 'asc' | 'desc') => {
+      const sortOrderKey =
+        type === 'time'
+          ? 'timeSortOrder'
+          : type === '1h_total_1'
+          ? 'prob1hSortOrder'
+          : type === 'ft_total_2'
+          ? 'probFtSortOrder'
+          : 'probTotal3SortOrder';
 
-  const setFavouritesMode = useCallback(() => {
-    setMode(ViewMode.FAVOURITES);
-  }, [setMode]);
-
-  const setScheduleMode = useCallback(() => {
-    setMode(ViewMode.SCHEDULE);
-  }, [setMode]);
-
-  const setAccuracyMode = useCallback(() => {
-    setMode(ViewMode.ACCURACY);
-  }, [setMode]);
+      updateFilters({
+        sortType: type,
+        [sortOrderKey]: order,
+      });
+    },
+    [updateFilters],
+  );
 
   return {
     filters,
-    currentMode: mode,
+    currentMode,
     updateFilter,
     updateFilters,
     resetFilters,

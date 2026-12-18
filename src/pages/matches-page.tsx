@@ -13,7 +13,6 @@ import { DateSelector } from '../components/date-selector/date-selector';
 import { DisclaimerPopup } from '../components/disclaimer-popup/disclaimer-popup';
 import { MatchesList } from '../components/matches-list/matches-list';
 import { MatchRow } from '../components/match-row/match-row';
-import { NoticePopup } from '../components/notice-popup/notice-popup';
 import { EmptyState, LoadingState } from '../components/states/states';
 import { TopControls } from '../components/top-controls/top-controls';
 import { useI18n } from '../i18n';
@@ -23,17 +22,12 @@ import { useDateManagement } from '../hooks/use-date-management';
 import { useFilters } from '../hooks/use-filters';
 import { useMatchSelection } from '../hooks/use-match-selection';
 import { UnifiedMatchesCache } from '../services/unified-cache';
-import { useMatchesViewStore } from '../stores/matches-view-store';
 import {
   FINISHED_STATUSES,
   NO_DAY,
   WEEKLY_REPORT_DAY,
 } from '../shared/constants';
-import type {
-  IFixtureData,
-  PredictionFilter,
-  SortOrder,
-} from '../shared/types';
+import type { IFixtureData, PredictionFilter, SortOrder } from '../shared/types';
 import { filterMatchesByPrediction } from '../utils/prediction-filter-utils';
 import styles from './matches-page.module.css';
 
@@ -46,21 +40,13 @@ const leagueIdsOf = (matches: IFixtureData[]) =>
 export const MatchesPage = () => {
   const { t, formatDisplayDate } = useI18n();
   const { topLeagueIds } = useTopLeaguesContext();
+  const [predictionFilter, setPredictionFilter] =
+    useState<PredictionFilter | null>(null);
   const [showDisclaimer, setShowDisclaimer] = useState(false);
 
-  // Режим/дата/фильтры/раскрытые лиги живут в сторе: экран матча размонтирует
-  // список, а «назад» должен возвращать ровно тот же экран (в т.ч. «Точность»).
-  const predictionFilter = useMatchesViewStore(s => s.predictionFilter);
-  const setPredictionFilter = useMatchesViewStore(s => s.setPredictionFilter);
-  const isAllExpanded = useMatchesViewStore(s => s.isAllExpanded);
-  const setIsAllExpanded = useMatchesViewStore(s => s.setAllExpanded);
-  const expandedLeagueIds = useMatchesViewStore(s => s.expandedLeagues);
-  const setExpandedLeagues = useMatchesViewStore(s => s.setExpandedLeagues);
-  const expandLeagues = useMatchesViewStore(s => s.expandLeagues);
-  const toggleLeague = useMatchesViewStore(s => s.toggleLeague);
-  const expandedLeagues = useMemo(
-    () => new Set(expandedLeagueIds),
-    [expandedLeagueIds],
+  const [isAllExpanded, setIsAllExpanded] = useState(false);
+  const [expandedLeagues, setExpandedLeagues] = useState<Set<number>>(
+    () => new Set(),
   );
   const {
     filters,
@@ -98,8 +84,7 @@ export const MatchesPage = () => {
     sl,
   } = useMatchesContext();
 
-  const { handleSelectMatch, offlineNotice, dismissOfflineNotice } =
-    useMatchSelection();
+  const { handleSelectMatch, matchLoading } = useMatchSelection();
   const { today, selectedDate, availableDates, setSelectedDate } =
     useDateManagement();
 
@@ -125,21 +110,14 @@ export const MatchesPage = () => {
   ]);
 
   // Reset the accuracy cell filter when the context changes.
-  // На монтировании (возврат с экрана матча) не сбрасываем — состояние должно
-  // восстановиться ровно таким, каким пользователь его оставил.
-  const filterContextKey = [
+  useEffect(() => {
+    setPredictionFilter(null);
+  }, [
     selectedDate,
     filters.showLiveOnly,
     filters.showFavourites,
     filters.showAccuracy,
-  ].join('|');
-  const lastFilterContextKey = useRef(filterContextKey);
-
-  useEffect(() => {
-    if (lastFilterContextKey.current === filterContextKey) return;
-    lastFilterContextKey.current = filterContextKey;
-    setPredictionFilter(null);
-  }, [filterContextKey, setPredictionFilter]);
+  ]);
 
   // Disclaimer: show once after the initial load.
   useEffect(() => {
@@ -242,16 +220,18 @@ export const MatchesPage = () => {
     const next = !isAllExpanded;
     startTransition(() => {
       setIsAllExpanded(next);
-      setExpandedLeagues(next ? Array.from(leagueIdsOf(filteredMatches)) : []);
+      setExpandedLeagues(next ? leagueIdsOf(filteredMatches) : new Set());
     });
-  }, [isAllExpanded, filteredMatches, setIsAllExpanded, setExpandedLeagues]);
+  }, [isAllExpanded, filteredMatches]);
 
-  const handleToggleLeague = useCallback(
-    (leagueId: number) => {
-      toggleLeague(leagueId);
-    },
-    [toggleLeague],
-  );
+  const handleToggleLeague = useCallback((leagueId: number) => {
+    setExpandedLeagues(prev => {
+      const next = new Set(prev);
+      if (next.has(leagueId)) next.delete(leagueId);
+      else next.add(leagueId);
+      return next;
+    });
+  }, []);
 
   // Keep the "all expanded" flag in sync with individually toggled leagues.
   useEffect(() => {
@@ -262,36 +242,31 @@ export const MatchesPage = () => {
 
     if (allExpanded && !isAllExpanded) setIsAllExpanded(true);
     else if (allCollapsed && isAllExpanded) setIsAllExpanded(false);
-  }, [expandedLeagues, filteredMatches, isAllExpanded, setIsAllExpanded]);
+  }, [expandedLeagues, filteredMatches, isAllExpanded]);
 
   // Live mode: auto-expand every league (including ones that appear later),
   // but never re-open a league the user collapsed manually.
-  // `null` — эффект ещё не работал (вход в лайв или возврат с экрана матча):
-  // раскрытые лиги уже лежат в сторе, повторно их не раскрываем.
-  const liveSeenLeaguesRef = useRef<Set<number> | null>(null);
+  const liveSeenLeaguesRef = useRef<Set<number>>(new Set());
   useEffect(() => {
     if (!filters.showLiveOnly) {
-      liveSeenLeaguesRef.current = null;
+      liveSeenLeaguesRef.current = new Set();
       return;
     }
-    if (!liveSeenLeaguesRef.current) {
-      liveSeenLeaguesRef.current = new Set(
-        filteredMatches.map(m => m.league.id),
-      );
-      return;
-    }
-    const seen = liveSeenLeaguesRef.current;
     const fresh: number[] = [];
     filteredMatches.forEach(m => {
-      if (!seen.has(m.league.id)) {
-        seen.add(m.league.id);
+      if (!liveSeenLeaguesRef.current.has(m.league.id)) {
+        liveSeenLeaguesRef.current.add(m.league.id);
         fresh.push(m.league.id);
       }
     });
     if (fresh.length > 0) {
-      expandLeagues(fresh);
+      setExpandedLeagues(prev => {
+        const next = new Set(prev);
+        fresh.forEach(id => next.add(id));
+        return next;
+      });
     }
-  }, [filters.showLiveOnly, filteredMatches, expandLeagues]);
+  }, [filters.showLiveOnly, filteredMatches]);
 
   // ---- mode switching ----
 
@@ -300,14 +275,12 @@ export const MatchesPage = () => {
     setFavouritesMode();
     setSelectedDate(NO_DAY);
     setIsAllExpanded(true);
-    setExpandedLeagues(Array.from(leagueIdsOf(getFavouriteMatches())));
+    setExpandedLeagues(leagueIdsOf(getFavouriteMatches()));
   }, [
     filters.showFavourites,
     setFavouritesMode,
     setSelectedDate,
     getFavouriteMatches,
-    setIsAllExpanded,
-    setExpandedLeagues,
   ]);
 
   const handleShowLive = useCallback(() => {
@@ -317,30 +290,16 @@ export const MatchesPage = () => {
     const liveIds = leagueIdsOf(getLiveMatches());
     liveSeenLeaguesRef.current = new Set(liveIds);
     setIsAllExpanded(true);
-    setExpandedLeagues(Array.from(liveIds));
-  }, [
-    filters.showLiveOnly,
-    setLiveMode,
-    setSelectedDate,
-    getLiveMatches,
-    setIsAllExpanded,
-    setExpandedLeagues,
-  ]);
+    setExpandedLeagues(liveIds);
+  }, [filters.showLiveOnly, setLiveMode, setSelectedDate, getLiveMatches]);
 
   const handleShowSchedule = useCallback(() => {
     if (filters.showSchedule) return;
     setScheduleMode();
     setSelectedDate(today);
     setIsAllExpanded(false);
-    setExpandedLeagues([]);
-  }, [
-    filters.showSchedule,
-    setScheduleMode,
-    setSelectedDate,
-    today,
-    setIsAllExpanded,
-    setExpandedLeagues,
-  ]);
+    setExpandedLeagues(new Set());
+  }, [filters.showSchedule, setScheduleMode, setSelectedDate, today]);
 
   const handleShowAccuracy = useCallback(async () => {
     if (filters.showAccuracy) return;
@@ -349,15 +308,13 @@ export const MatchesPage = () => {
       setAccuracyMode();
       setSelectedDate(WEEKLY_REPORT_DAY);
       setIsAllExpanded(false);
-      setExpandedLeagues([]);
+      setExpandedLeagues(new Set());
     }
   }, [
     filters.showAccuracy,
     loadWeeklyReportData,
     setAccuracyMode,
     setSelectedDate,
-    setIsAllExpanded,
-    setExpandedLeagues,
   ]);
 
   const handlePredictionFilter = useCallback(
@@ -365,7 +322,7 @@ export const MatchesPage = () => {
       setPredictionFilter(filter);
       if (filter) resetFilters();
     },
-    [resetFilters, setPredictionFilter],
+    [resetFilters],
   );
 
   const handleDateChange = useCallback(
@@ -376,19 +333,12 @@ export const MatchesPage = () => {
           ? await loadWeeklyReportData()
           : await loadMatchesForDate(date);
       if (success) {
-        setExpandedLeagues([]);
+        setExpandedLeagues(new Set());
         setIsAllExpanded(false);
         setSelectedDate(date);
       }
     },
-    [
-      loadMatchesForDate,
-      loadWeeklyReportData,
-      selectedDate,
-      setSelectedDate,
-      setIsAllExpanded,
-      setExpandedLeagues,
-    ],
+    [loadMatchesForDate, loadWeeklyReportData, selectedDate, setSelectedDate],
   );
 
   const handleToggleFavourite = useCallback(
@@ -415,7 +365,7 @@ export const MatchesPage = () => {
 
   // ---- empty state ----
 
-  const loading = isAppLoading;
+  const loading = isAppLoading || matchLoading;
 
   const emptyState = useMemo(() => {
     if (loading) return null;
@@ -480,7 +430,6 @@ export const MatchesPage = () => {
     filters,
     predictionFilter,
     resetFilters,
-    setPredictionFilter,
     handleShowSchedule,
     selectedDate,
     t,
@@ -512,19 +461,6 @@ export const MatchesPage = () => {
         ? 'accuracy'
         : 'schedule';
 
-  // Анимация появления — только при реальной смене вида. Возврат с экрана
-  // матча монтирует страницу заново, и анимация читалась как «моргание».
-  // Ключ читаем через ref: класс не должен меняться на следующем рендере,
-  // иначе CSS-анимация обрывается сразу после старта.
-  const lastStageKeyRef = useRef(useMatchesViewStore.getState().stageKey);
-  const setStageKey = useMatchesViewStore(s => s.setStageKey);
-  const animateStage = lastStageKeyRef.current !== bottomViewKey;
-
-  useEffect(() => {
-    lastStageKeyRef.current = bottomViewKey;
-    setStageKey(bottomViewKey);
-  }, [bottomViewKey, setStageKey]);
-
   return (
     <div className={styles.page}>
       <AppHeader
@@ -540,10 +476,7 @@ export const MatchesPage = () => {
         </div>
       )}
 
-      <div
-        key={bottomViewKey}
-        className={`${styles.stage} ${animateStage ? '' : styles.stageStatic}`}
-      >
+      <div key={bottomViewKey} className={styles.stage}>
         {isInitialLoadComplete && (filters.showSchedule || filters.showAccuracy) && (
           <DateSelector
             currentMode={currentMode}
@@ -651,13 +584,6 @@ export const MatchesPage = () => {
       {loading && <LoadingState label={t('common.loading')} />}
       {!isInitialLoadComplete && !isWaiting && !bootFailed && (
         <LoadingState label={t('common.loading')} />
-      )}
-
-      {offlineNotice && (
-        <NoticePopup
-          message={t('matchDetails.requestFailed')}
-          onClose={dismissOfflineNotice}
-        />
       )}
 
       {showDisclaimer && <DisclaimerPopup onClose={handleCloseDisclaimer} />}

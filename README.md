@@ -20,7 +20,7 @@ yarn preview  # serve dist/
 Copy `.env.example` → `.env`:
 
 ```
-VITE_API_HOST=https://mva730.fvds.ru
+VITE_API_HOST=https://totalone.pro
 ```
 
 ## Architecture

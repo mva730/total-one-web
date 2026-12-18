@@ -60,11 +60,13 @@ export default defineConfig({
     host: true,
     // В проде /health, /fixtures, /logos и /flags проксирует nginx на API.
     // Здесь то же самое, чтобы дев-режим был same-origin и без CORS.
+    // totalone.pro — актуальный вход (mva730.fvds.ru остался для iOS-клиента,
+    // но его DNS периодически отдаёт SERVFAIL и дев-прокси падает с ENOTFOUND).
     proxy: {
-      '/health': 'https://mva730.fvds.ru',
-      '/fixtures': 'https://mva730.fvds.ru',
-      '/logos': 'https://mva730.fvds.ru',
-      '/flags': 'https://mva730.fvds.ru',
+      '/health': 'https://totalone.pro',
+      '/fixtures': 'https://totalone.pro',
+      '/logos': 'https://totalone.pro',
+      '/flags': 'https://totalone.pro',
     },
   },
 });
