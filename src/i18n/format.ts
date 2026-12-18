@@ -58,12 +58,15 @@ export function formatMatchDayMonth(dateString: string, locale: Locale): string 
   });
 }
 
-/** Date strip: two-letter weekday, upper case (ПН, СР, ЧТ / MO, TU). */
+/** Date strip: upper-case weekday — 2 letters for ru (ПН), 3 for en (MON). */
 export function formatWeekdayShortUpper(date: Date, locale: Locale): string {
   const dfLocale = locale === 'ru' ? ruDf : enUS;
-  return formatDateFns(date, 'EEEEEE', { locale: dfLocale })
+  const width = locale === 'ru' ? 2 : 3;
+  const pattern = width === 2 ? 'EEEEEE' : 'EEE';
+
+  return formatDateFns(date, pattern, { locale: dfLocale })
     .replace(/\./g, '')
-    .slice(0, 2)
+    .slice(0, width)
     .toLocaleUpperCase(BCP47[locale]);
 }
 

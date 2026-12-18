@@ -18,6 +18,7 @@ export const useMatchSelection = () => {
   const {
     loadMatchDetails,
     reportConnectionError,
+    clearConnectionError,
     showConnectionNotice,
     sl,
   } = useMatchesContext();
@@ -49,7 +50,9 @@ export const useMatchSelection = () => {
         await waitForMinLoading(startedAt);
 
         if (result.success) {
+          // Сначала переход, потом снятие баннера — иначе виден «прыжок».
           navigate(`/match/${fixtureId}`, { state: { match, sl } });
+          clearConnectionError();
         } else {
           showConnectionNotice();
         }
@@ -65,6 +68,7 @@ export const useMatchSelection = () => {
       sl,
       loadMatchDetails,
       reportConnectionError,
+      clearConnectionError,
       showConnectionNotice,
     ],
   );

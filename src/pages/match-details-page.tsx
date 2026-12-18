@@ -475,6 +475,7 @@ export const MatchDetailsPage = () => {
     isFavourite,
     toggleFavourite,
     reportConnectionError,
+    clearConnectionError,
     sl,
     version,
   } = useMatchesContext();
@@ -554,6 +555,7 @@ export const MatchDetailsPage = () => {
       setDetailsLoading(false);
       if (result.success) {
         setFailure(null);
+        clearConnectionError();
         if (result.details?.fixture) setLoadedMatch(result.details.fixture);
         setDetailsKey(k => k + 1);
       } else if (result.notFound) {
@@ -576,6 +578,7 @@ export const MatchDetailsPage = () => {
     loadAttempt,
     loadingStartedAt,
     reportConnectionError,
+    clearConnectionError,
   ]);
 
   const favourite = isFavourite(fixtureId);

@@ -110,6 +110,8 @@ const userFacingError = (
 interface MatchesContextType {
   /** Сеть недоступна со стороны экрана матча: поднять баннер на списке. */
   reportConnectionError: (error: unknown) => void;
+  /** Снять баннер «Восстанавливаем подключение…» после успешного запроса. */
+  clearConnectionError: () => void;
   /** Попап «Повторите запрос позже» (нет сети при попытке открыть матч). */
   connectionNotice: boolean;
   showConnectionNotice: () => void;
@@ -296,6 +298,8 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     () => setConnectionNotice(false),
     [],
   );
+
+  const clearConnectionError = useCallback(() => setError(null), []);
 
   /** Экран матча сообщает, что сети нет — показываем баннер на списке. */
   const reportConnectionError = useCallback((error: unknown) => {
@@ -676,9 +680,8 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
         // Сохраняем в кэш
         cache.setMatchDetailsScreenCacheSync(fixtureId, result);
 
-        // Запрос прошёл — значит связь есть, снимаем баннер.
-        setError(null);
-
+        // Баннер снимает вызывающая сторона — после перехода в матч,
+        // чтобы он не исчезал на глазах перед сменой экрана.
         return {
           success: true,
           details: result,
@@ -971,6 +974,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   const value: MatchesContextType = {
     sl: slRef.current,
     reportConnectionError,
+    clearConnectionError,
     connectionNotice,
     showConnectionNotice,
     dismissConnectionNotice,
