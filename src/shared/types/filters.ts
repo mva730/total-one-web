@@ -28,8 +28,6 @@ export interface FilterState {
   isTopControlsExpanded?: boolean;
 }
 
-export type FilterKey = keyof FilterState;
-
 export interface PredictionFilter {
   type: 'hit' | 'miss' | 'overall';
   threshold: number;

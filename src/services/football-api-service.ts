@@ -2,7 +2,6 @@ import axios from 'axios';
 import type { IFixtureData, IInternalEnrichedFixture } from '../types';
 import { APP_VERSION } from '../shared/constants';
 import { CompressionUtils } from '../utils/compression-utils';
-import { dateService } from './date-service';
 
 /** Empty = same origin, so the API follows whatever origin serves the PWA. */
 const API_HOST = import.meta.env.VITE_API_HOST?.trim() || '';
@@ -14,9 +13,6 @@ export class FootballApiService {
   private static instance: FootballApiService;
   private client;
   private abortControllers: Map<string, AbortController> = new Map();
-  /** In-flight /health — share, never cancel (boot must wait for a real answer). */
-  private healthPromise: Promise<boolean> | null = null;
-  private healthController: AbortController | null = null;
   /** In-flight /fixtures/by-dates — share identical keys (StrictMode double boot). */
   private fixturesByDatesInFlight = new Map<
     string,
@@ -139,43 +135,6 @@ export class FootballApiService {
     return promise;
   }
 
-  async getLightFixtures(date?: string): Promise<{
-    fixtures: IFixtureData[];
-  }> {
-    const URL = '/fixtures/light';
-    const targetDate = date || dateService.getToday();
-    const params = { date: targetDate, timezone: this.getCurrentTimezone() };
-
-    const requestKey = this.generateRequestKey(URL, params);
-    this.cancelPreviousIdenticalRequest(requestKey);
-
-    const controller = new AbortController();
-    this.abortControllers.set(requestKey, controller);
-
-    return this.logRequest(URL, params, async () => {
-      try {
-        const response = await this.client.get(URL, {
-          params,
-          signal: controller.signal,
-        });
-
-        this.releaseController(requestKey, controller);
-
-        const decompressedData = this.decompressFixturesArray(response.data);
-        const processedFixtures = this.processFixtures(
-          decompressedData.fixtures,
-        );
-
-        return {
-          fixtures: processedFixtures,
-        };
-      } catch (error) {
-        this.releaseController(requestKey, controller);
-        throw error;
-      }
-    });
-  }
-
   async getEnrichedFixture(
     fixtureId: number,
     timeout?: number,
@@ -240,20 +199,6 @@ export class FootballApiService {
     };
   }
 
-  private decompressFixturesArray(data: any): any {
-    const fixtures = (data.fixtures || [])
-      .map((compressed: any) =>
-        CompressionUtils.decompressFromDBFormat(compressed),
-      )
-      .filter(Boolean);
-
-    return {
-      fixtures,
-      date: data.date,
-      timezone: data.timezone,
-    };
-  }
-
   public static getInstance(): FootballApiService {
     if (!FootballApiService.instance) {
       FootballApiService.instance = new FootballApiService();
@@ -310,43 +255,6 @@ export class FootballApiService {
       ),
       prediction: enriched.prediction,
     };
-  }
-
-  /**
-   * Resolves true when /health is 200.
-   * Rejects with the original axios/Error (timeout message etc.) — do not swallow.
-   */
-  async isServerAvailable(): Promise<boolean> {
-    if (this.healthPromise) return this.healthPromise;
-
-    const URL = '/health';
-    const controller = new AbortController();
-    this.healthController = controller;
-
-    // Shared in-flight promise (StrictMode) — never cancel-previous.
-    // axios timeout aborts the XHR (Chrome shows canceled) but UI fails immediately.
-    this.healthPromise = this.logRequest(URL, {}, async () => {
-      try {
-        const response = await axios.get(`${API_HOST}${URL}`, {
-          timeout: REQUEST_TIMEOUT_MS,
-          signal: controller.signal,
-          headers: {
-            'X-TotalOne-Client': `web/${APP_VERSION}`,
-          },
-        });
-        if (response.status !== 200) {
-          throw new Error(`Health status ${response.status}`);
-        }
-        return true;
-      } finally {
-        if (this.healthController === controller) {
-          this.healthController = null;
-          this.healthPromise = null;
-        }
-      }
-    });
-
-    return this.healthPromise;
   }
 
   /**
@@ -457,10 +365,5 @@ export class FootballApiService {
 
     this.abortControllers.clear();
     this.fixturesByDatesInFlight.clear();
-
-    // Health is shared separately; drop it too so the next boot can retry.
-    this.healthController?.abort();
-    this.healthController = null;
-    this.healthPromise = null;
   }
 }

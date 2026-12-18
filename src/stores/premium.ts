@@ -100,7 +100,3 @@ export const usePremium = create<PremiumState>()(
     },
   ),
 );
-
-// Вспомогательные типы для использования в компонентах
-export type PremiumStatus = boolean;
-export type SetPremiumFn = (value: boolean) => void;

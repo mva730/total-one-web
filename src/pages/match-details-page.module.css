@@ -36,13 +36,6 @@
   }
 }
 
-/* Пока данных нет — только карточка поверх списка (как RN-модалка). */
-.spinnerScreen {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-}
-
 .prediction {
   flex: none;
   display: flex;

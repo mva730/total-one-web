@@ -8,11 +8,12 @@ import {
 } from '../common/match-loading-anchor';
 import { hideSplashWhenReady } from '../common/splash';
 import { CombinedStatsTable } from '../components/combined-stats-table/combined-stats-table';
-import { MatchLoadingScreen } from '../components/match-loading-screen/match-loading-screen';
+import { BootScreen } from '../components/boot-screen/boot-screen';
 import { NoticePopup } from '../components/notice-popup/notice-popup';
 import { EmptyState, LoadingState } from '../components/states/states';
 import { TeamLogo } from '../components/team-logo/team-logo';
 import { useMatchesContext } from '../contexts/matches-context';
+import { useBootState } from '../hooks/use-boot-state';
 import { useMatchDetails } from '../hooks/use-match-details';
 import { UnifiedMatchesCache } from '../services/unified-cache';
 import type { IFixtureData } from '../shared/types';
@@ -530,8 +531,7 @@ export const MatchDetailsPage = () => {
       return;
     }
 
-    // Нет сети — не крутим спиннер и не бьёмся в запрос: показываем ожидание,
-    // а как только появится online — догрузим (эффект ниже).
+    // Нет сети — не крутим спиннер и не бьёмся в запрос.
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       resetMatchLoadingAnchor();
       setDetailsLoading(false);
@@ -571,7 +571,12 @@ export const MatchDetailsPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [fixtureId, loadAttempt, loadingStartedAt, reportConnectionError]);
+  }, [
+    fixtureId,
+    loadAttempt,
+    loadingStartedAt,
+    reportConnectionError,
+  ]);
 
   const favourite = isFavourite(fixtureId);
   const handleToggleFavourite = () => {
@@ -595,34 +600,34 @@ export const MatchDetailsPage = () => {
     else navigate('/', { replace: true });
   };
 
+  // Старт (бут) не готов — показываем «скромный пустой экран»: карточку,
+  // ожидание сети или ошибку с «Повторить». Тот же алгоритм, что у списка.
+  const { phase: bootPhase } = useBootState();
+
   // Крутилка на экране, пока нет ни матча, ни enriched-данных — и исчезает
   // сразу, как только данные пришли (искусственной задержки здесь нет).
   // При повторной попытке после ошибки страницу не прячем.
   const hasValidId = Number.isFinite(fixtureId);
   const showPageSpinner =
-    hasValidId && !failure && (!match || detailsLoading);
+    bootPhase === 'ready' && hasValidId && !failure && (!match || detailsLoading);
 
-  // Данные/состояние готовы — заставку можно убирать.
+  // Заставку убираем, когда готов первый полезный экран — страница матча
+  // либо стартовое состояние (ожидание/ошибка). Держим её только пока реально
+  // грузим данные, опираясь на одно выражение (без сужения типов).
+  const keepSplash =
+    bootPhase === 'loading' &&
+    hasValidId &&
+    !failure &&
+    (!match || detailsLoading);
+
   useEffect(() => {
-    if (!showPageSpinner) hideSplashWhenReady();
-  }, [showPageSpinner]);
+    if (!keepSplash) hideSplashWhenReady();
+  }, [keepSplash]);
 
-  // Переход из списка (есть router state и список уже загружен) — карточка
-  // поверх видимого списка. Прямая ссылка/перезагрузка — сразу экран матча.
-  // Фиксируем на монтировании: после перезагрузки router state сохраняется,
-  // но списка за экраном ещё нет, и показывать его не нужно.
-  const [cardOverList] = useState(
-    () => !!state?.match && isInitialLoadComplete,
-  );
-
-  if (showPageSpinner) {
-    return cardOverList ? (
-      <div className={styles.spinnerScreen}>
-        <LoadingState label={t('common.processingData')} />
-      </div>
-    ) : (
-      <MatchLoadingScreen />
-    );
+  // Пока старт не готов или не пришли детали — один и тот же стартовый экран
+  // (кнопка настроек + спиннер/ожидание/ошибка). Отдельной заглушки нет.
+  if (bootPhase !== 'ready' || showPageSpinner) {
+    return <BootScreen loading={showPageSpinner} />;
   }
 
   if (!match) {

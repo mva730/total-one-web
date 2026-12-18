@@ -88,37 +88,6 @@ export const groupMatchesByLeague = (matches: IFixtureData[]) => {
   return groups;
 };
 
-export const getShortTeamName = (teamName: string): string => {
-  const prefixes = [
-    'FC',
-    '1. FC',
-    '2. FC',
-    '3. FC',
-    'AFC',
-    'SC',
-    'SOC',
-    'AS',
-    'US',
-    'SV',
-    'TSV',
-    'KS',
-    'NK',
-    'FK',
-  ];
-
-  let processedName = teamName;
-
-  for (const prefix of prefixes) {
-    if (teamName.startsWith(prefix + ' ')) {
-      processedName = teamName.substring(prefix.length + 1);
-      break;
-    }
-  }
-
-  const shortName = processedName.substring(0, 3).toUpperCase();
-  return shortName;
-};
-
 export const addOpacityToHex = (
   hexColor: string,
   opacity: number = 0.2,

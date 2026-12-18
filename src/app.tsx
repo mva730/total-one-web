@@ -70,6 +70,8 @@ const AppShell = () => {
   useEffect(() => {
     if (isMatchOpen) return;
 
+    // Нет сети с самого старта или загрузка упала — заставке держаться незачем:
+    // после своего минимума сразу показываем экран ожидания/ошибки.
     const listReady =
       isInitialLoadComplete ||
       !!error ||
@@ -77,6 +79,13 @@ const AppShell = () => {
 
     if (listReady) hideSplashWhenReady();
   }, [isMatchOpen, isInitialLoadComplete, error]);
+
+  // Прямая ссылка без сети: не ждём секунду, показываем сообщение после минимума.
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      hideSplashWhenReady();
+    }
+  }, []);
 
   return (
     <div className="app-shell">

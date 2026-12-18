@@ -35,8 +35,8 @@ type MatchesErrorType =
 /** Сколько последних дат храним в снапшоте сессии (квота sessionStorage). */
 const SESSION_DATES_LIMIT = 7;
 
-/** Автоповтор неудачной загрузки: раз в 30 с, пока показан экран ошибки. */
-const BOOT_RETRY_MS = 30000;
+/** Автоповтор неудачной загрузки: раз в 20 с, пока показан экран ошибки. */
+const BOOT_RETRY_MS = 20000;
 /** Live poll cadence for today/yesterday fixtures. */
 const LIVE_UPDATE_INTERVAL_MS = 20000;
 /** Watchdog cadence: how often a visible page checks that polling is alive. */
@@ -110,6 +110,10 @@ const userFacingError = (
 interface MatchesContextType {
   /** Сеть недоступна со стороны экрана матча: поднять баннер на списке. */
   reportConnectionError: (error: unknown) => void;
+  /** Попап «Повторите запрос позже» (нет сети при попытке открыть матч). */
+  connectionNotice: boolean;
+  showConnectionNotice: () => void;
+  dismissConnectionNotice: () => void;
   isInitialLoadComplete: boolean;
   startLiveUpdates: () => void;
   getMatchesByDate: (date: string) => IFixtureData[];
@@ -118,13 +122,10 @@ interface MatchesContextType {
   getLiveMatches: () => IFixtureData[];
   getSingleMatch: (fixtureId: number) => IFixtureData | undefined;
   getFavouriteMatches: () => IFixtureData[];
-  getLeagueMatches: (leagueId: number, selectedDate: string) => IFixtureData[];
-  getLeagueMatchesLive: (leagueId: number) => IFixtureData[];
   /** `label` — e.g. "Arsenal – Bournemouth" for the toast title. */
   toggleFavourite: (matchId: number, label?: string) => void;
   isFavourite: (matchId: number) => boolean;
   loadMatchesForDate: (date: string) => Promise<{ success: boolean }>;
-  refreshLiveMatches: () => Promise<void>;
   reloadMatchesOnAppStart: () => Promise<void>;
   loadMatchDetails: (fixtureId: number) => Promise<LoadMatchDetailsResult>;
   isAppLoading: boolean;
@@ -288,6 +289,13 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isWaitingForConnection, setWaitingForConnection] = useState(true);
   const [error, setError] = useState<ContextError>(null);
   const alertShownRef = useRef(false);
+
+  const [connectionNotice, setConnectionNotice] = useState(false);
+  const showConnectionNotice = useCallback(() => setConnectionNotice(true), []);
+  const dismissConnectionNotice = useCallback(
+    () => setConnectionNotice(false),
+    [],
+  );
 
   /** Экран матча сообщает, что сети нет — показываем баннер на списке. */
   const reportConnectionError = useCallback((error: unknown) => {
@@ -455,46 +463,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     return getFavouriteMatchesFromHook(matchesByDateRef.current);
   };
 
-  // ✅ Функция для получения матчей лиги
-  const getLeagueMatchesLive = (leagueId: number): IFixtureData[] => {
-    const matches: IFixtureData[] = [];
-
-    const dates = [dateService.getToday(), dateService.getYesterday()];
-
-    for (const date of dates) {
-      const dateData = matchesByDateRef.current[date];
-      if (dateData) {
-        dateData.matches.forEach(match => {
-          if (
-            match.league.id === leagueId &&
-            LIVE_STATUS_SET.has(match.fixture.status.short)
-          ) {
-            matches.push(match);
-          }
-        });
-      }
-    }
-
-    return matches;
-  };
-
-  const getLeagueMatches = (
-    leagueId: number,
-    selectedDate: string,
-  ): IFixtureData[] => {
-    const matches: IFixtureData[] = [];
-
-    const dateData = matchesByDateRef.current[selectedDate];
-    if (dateData) {
-      dateData.matches.forEach(match => {
-        if (match.league.id === leagueId) {
-          matches.push(match);
-        }
-      });
-    }
-    return matches;
-  };
-
   const updateLiveData = useCallback(async () => {
     // Hidden page sends nothing. The timer itself stays alive (ensureLiveUpdates)
     // and only skips ticks here: tearing it down relied on a "visible" event that
@@ -549,14 +517,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     }
   }, [footballApi, updateMatchesRefWithLiveMatches]);
-
-  const refreshLiveMatches = useCallback(async () => {
-    try {
-      await updateLiveData();
-    } catch (error) {
-      console.error('Failed to refresh live matches:', error);
-    }
-  }, [updateLiveData]);
 
   // Idempotent: exactly one live-update timer per mounted provider. It is never
   // torn down on hide — a lost timer used to mean a permanently silent app.
@@ -1011,20 +971,20 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   const value: MatchesContextType = {
     sl: slRef.current,
     reportConnectionError,
+    connectionNotice,
+    showConnectionNotice,
+    dismissConnectionNotice,
     loadWeeklyReportData,
     getSingleMatch,
     getWeeklyReportMatches,
     getMatchesByDate,
     getLiveMatches,
     getFavouriteMatches,
-    getLeagueMatchesLive,
-    getLeagueMatches,
     startLiveUpdates,
     toggleFavourite,
     isFavourite,
     reloadMatchesOnAppStart,
     loadMatchesForDate,
-    refreshLiveMatches,
     loadMatchDetails,
     isInitialLoadComplete,
     isAppLoading,

@@ -1,40 +1,76 @@
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMatchesContext } from '../contexts/matches-context';
+import { UnifiedMatchesCache } from '../services/unified-cache';
+import { waitForMinLoading } from '../utils/time-utils';
 import type { IFixtureData } from '../types';
 
 /**
- * Экран матча открывается сразу, а не после загрузки enriched-данных:
- * раньше список блокировался полупрозрачным спиннером до ответа API, и
- * «назад» во время этой загрузки возвращал к висящему спиннеру.
- * Данные догружает сам экран матча.
- *
- * Без сети в матч не заходим: показываем сообщение «Повторите запрос позже».
- * Повторного действия не предлагаем — приложение само восстановится, когда
- * соединение вернётся.
+ * Открытие матча. Для матчей, которых нет в кеше:
+ *  1) показываем спиннер поверх списка;
+ *  2) проверяем navigator.onLine — нет сети → попап, остаёмся на списке;
+ *  3) запрос деталей: успех → прячем спиннер и открываем матч,
+ *     неудача → прячем спиннер и показываем «Повторите запрос позже».
+ * Баннер «Восстанавливаем подключение…» ведёт за собой loadMatchDetails.
  */
 export const useMatchSelection = () => {
   const navigate = useNavigate();
-  const { sl } = useMatchesContext();
-  const [offlineNotice, setOfflineNotice] = useState(false);
+  const {
+    loadMatchDetails,
+    reportConnectionError,
+    showConnectionNotice,
+    sl,
+  } = useMatchesContext();
+  const [matchLoading, setMatchLoading] = useState(false);
 
   const handleSelectMatch = useCallback(
-    (match: IFixtureData) => {
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        setOfflineNotice(true);
+    async (match: IFixtureData) => {
+      const fixtureId = match.fixture.id;
+      const cache = UnifiedMatchesCache.getInstance();
+
+      // Уже загружали — открываем сразу, без спиннера и запроса.
+      if (cache.getMatchDetailsCacheByMatchIdSync(fixtureId)) {
+        navigate(`/match/${fixtureId}`, { state: { match, sl } });
         return;
       }
 
-      navigate(`/match/${match.fixture.id}`, { state: { match, sl } });
-    },
-    [navigate, sl],
-  );
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        reportConnectionError(new Error('offline'));
+        showConnectionNotice();
+        return;
+      }
 
-  const dismissOfflineNotice = useCallback(() => setOfflineNotice(false), []);
+      setMatchLoading(true);
+      const startedAt = performance.now();
+
+      try {
+        const result = await loadMatchDetails(fixtureId);
+        // Спиннер не мигает: держим его минимум MIN_LOADING_MS.
+        await waitForMinLoading(startedAt);
+
+        if (result.success) {
+          navigate(`/match/${fixtureId}`, { state: { match, sl } });
+        } else {
+          showConnectionNotice();
+        }
+      } catch (error) {
+        console.error('Match selection error:', error);
+        showConnectionNotice();
+      } finally {
+        setMatchLoading(false);
+      }
+    },
+    [
+      navigate,
+      sl,
+      loadMatchDetails,
+      reportConnectionError,
+      showConnectionNotice,
+    ],
+  );
 
   return {
     handleSelectMatch,
-    offlineNotice,
-    dismissOfflineNotice,
+    matchLoading,
   };
 };

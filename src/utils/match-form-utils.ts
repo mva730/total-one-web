@@ -41,22 +41,4 @@ export const getTeamForm = (
   return form.join('');
 };
 
-/**
- * Получает форму для домашней команды за последние 5 домашних матчей
- */
-export const getHomeTeamForm = (
-  homeMatchesLast5: IFixtureData[],
-  homeTeamName: string,
-): string => {
-  return getTeamForm(homeMatchesLast5, homeTeamName);
-};
 
-/**
- * Получает форму для гостевой команды за последние 5 гостевых матчей
- */
-export const getAwayTeamForm = (
-  awayMatchesLast5: IFixtureData[],
-  awayTeamName: string,
-): string => {
-  return getTeamForm(awayMatchesLast5, awayTeamName);
-};

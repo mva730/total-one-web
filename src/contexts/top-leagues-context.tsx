@@ -36,7 +36,7 @@ export const useTopLeaguesContext = () => {
   return context;
 };
 
-export const useTopLeagues = () => {
+const useTopLeagues = () => {
   const cache = UnifiedMatchesCache.getInstance();
   // ✅ СИНХРОННАЯ инициализация из кэша
   const [topLeagueIds, setTopLeagueIds] = useState<number[]>([]);

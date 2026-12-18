@@ -1,11 +1,6 @@
 import { webStorage } from '../common/web-storage';
 import type { IFixtureData, IInternalEnrichedFixture } from '../types';
 
-// ✅ Интерфейс для легковесных данных
-export interface LightMatchesCache extends CacheableData {
-  fixtures: IFixtureData[];
-}
-
 // ✅ Интерфейс для детальных данных
 export interface MatchDetailsScreenCache
   extends CacheableData,
@@ -154,7 +149,6 @@ class CacheManager<T extends CacheableData> {
 
 export class UnifiedMatchesCache {
   private static instance: UnifiedMatchesCache;
-  private lightMatchesCache: CacheManager<LightMatchesCache>;
   private matchDetailsScreenCache: CacheManager<MatchDetailsScreenCache>;
   private topLeaguesCache: CacheManager<TopLeaguesCache>;
   private favouriteIdsCache: CacheManager<FavouriteIdsCache>;
@@ -168,10 +162,6 @@ export class UnifiedMatchesCache {
   }
 
   private constructor() {
-    this.lightMatchesCache = new CacheManager<LightMatchesCache>(
-      'light_matches',
-      7 * 24 * 60 * 60 * 1000, // 7 дней
-    );
     this.matchDetailsScreenCache = new CacheManager<MatchDetailsScreenCache>(
       'match_details',
       7 * 24 * 60 * 60 * 1000, // 7 дней
@@ -301,13 +291,5 @@ export class UnifiedMatchesCache {
     matchId: number,
   ): MatchDetailsScreenCache | undefined {
     return this.matchDetailsScreenCache.get(matchId.toString());
-  }
-
-  // ✅ Методы для очистки
-  async clear(): Promise<void> {
-    await this.lightMatchesCache.clear();
-    await this.matchDetailsScreenCache.clear();
-    await this.favouriteIdsCache.clear();
-    await this.userSettingsCache.clear();
   }
 }

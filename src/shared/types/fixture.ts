@@ -81,25 +81,3 @@ export interface IInternalEnrichedFixture extends ExternalEnrichedFixture {
   awayTeamMatchesAway: IFixtureData[];
 }
 
-export interface EnrichedFixturesResponse {
-  enrichedFixtures: ExternalEnrichedFixture[];
-}
-
-export interface ILogoDictionary {
-  logoDictionary: {
-    teams: { [id: number]: string };
-    leagues: { [id: number]: string };
-  } | null;
-}
-
-export interface LeagueGroupData {
-  league: League;
-  country: string;
-  matches: IFixtureData[];
-}
-
-export interface TotalStats {
-  fullTime: number;
-  firstHalf: number;
-  matchesCount: number;
-}

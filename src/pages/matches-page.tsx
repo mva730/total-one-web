@@ -8,6 +8,8 @@ import {
 } from 'react';
 import { AccuracyReport } from '../components/accuracy-report/accuracy-report';
 import { AppHeader } from '../components/app-header/app-header';
+import { BootScreen } from '../components/boot-screen/boot-screen';
+import { BootStateView } from '../components/boot-state/boot-state';
 import { BottomControls } from '../components/bottom-controls/bottom-controls';
 import { DateSelector } from '../components/date-selector/date-selector';
 import { MatchesList } from '../components/matches-list/matches-list';
@@ -19,6 +21,7 @@ import { useI18n } from '../i18n';
 import { useMatchesContext } from '../contexts/matches-context';
 import { useTopLeaguesContext } from '../contexts/top-leagues-context';
 import { useDateManagement } from '../hooks/use-date-management';
+import { useBootState } from '../hooks/use-boot-state';
 import { useFilters } from '../hooks/use-filters';
 import { useMatchSelection } from '../hooks/use-match-selection';
 import {
@@ -73,16 +76,18 @@ export const MatchesPage = () => {
     isInitialLoadComplete,
     isFavourite,
     isAppLoading,
-    isWaitingForConnection,
     error,
     version,
     loadMatchesForDate,
-    reloadMatchesOnAppStart,
+    connectionNotice,
+    dismissConnectionNotice,
     sl,
   } = useMatchesContext();
 
-  const { handleSelectMatch, offlineNotice, dismissOfflineNotice } =
-    useMatchSelection();
+  // Стартовые состояния — общие с экраном матча (см. useBootState).
+  const { phase: bootPhase } = useBootState();
+
+  const { handleSelectMatch, matchLoading } = useMatchSelection();
   const { today, selectedDate, availableDates, setSelectedDate } =
     useDateManagement();
 
@@ -344,8 +349,8 @@ export const MatchesPage = () => {
   // isAppLoading снимается ровно в момент применения данных, поэтому контент
   // меняется одновременно с исчезновением спиннера.
   // Пока ждём появления сети — есть свой экран «Ожидание подключения…»,
-  // спиннер поверх него не нужен.
-  const loading = isAppLoading && !isWaitingForConnection;
+  // спиннер поверх него не нужен. Плюс спиннер, пока грузим детали матча.
+  const loading = (isAppLoading || matchLoading) && bootPhase !== 'waiting';
 
   const emptyState = useMemo(() => {
     if (loading) return null;
@@ -416,9 +421,9 @@ export const MatchesPage = () => {
     formatDisplayDate,
   ]);
 
-  const isWaiting = isWaitingForConnection;
-  const bootFailed = !!error && !isInitialLoadComplete && !isWaitingForConnection;
-  const bootLoading = !isInitialLoadComplete && !isWaiting && !bootFailed;
+  const isWaiting = bootPhase === 'waiting';
+  const bootFailed = bootPhase === 'error';
+  const bootLoading = bootPhase === 'loading';
   const showAccuracyReport =
     isInitialLoadComplete &&
     filters.showAccuracy &&
@@ -441,6 +446,9 @@ export const MatchesPage = () => {
       : filters.showAccuracy
         ? 'accuracy'
         : 'schedule';
+
+  // Пока старт не готов — только кнопка настроек и состояние загрузки.
+  if (bootPhase !== 'ready') return <BootScreen />;
 
   return (
     <div className={styles.page}>
@@ -508,23 +516,7 @@ export const MatchesPage = () => {
             />
           )}
 
-        {isWaiting && (
-          <EmptyState message={t('matches.waitingInternet')} />
-        )}
-
-        {bootFailed && !loading && (
-          error?.offline ? (
-            // До сервера не дошли — это не ошибка, а отсутствие сети.
-            <EmptyState message={t('matches.waitingInternet')} />
-          ) : (
-            <EmptyState
-              message={t('matches.checkInternet')}
-              reason={error?.reason}
-              buttonText={t('common.tryAgain')}
-              onAction={() => void reloadMatchesOnAppStart()}
-            />
-          )
-        )}
+        {(isWaiting || (bootFailed && !loading)) && <BootStateView />}
 
         {!isWaiting && !bootFailed && isInitialLoadComplete && emptyState && (
           <EmptyState
@@ -570,10 +562,10 @@ export const MatchesPage = () => {
       {loading && <LoadingState label={t('common.processingData')} />}
       {bootLoading && <LoadingState label={t('common.processingData')} />}
 
-      {offlineNotice && (
+      {connectionNotice && (
         <NoticePopup
           message={t('matchDetails.requestFailed')}
-          onClose={dismissOfflineNotice}
+          onClose={dismissConnectionNotice}
         />
       )}
     </div>
