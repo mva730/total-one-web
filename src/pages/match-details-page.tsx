@@ -2,7 +2,13 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import worldLight from '../assets/icons/world-light.png';
 import { AppHeader } from '../components/app-header/app-header';
+import {
+  matchLoadingShownAt,
+  resetMatchLoadingAnchor,
+} from '../common/match-loading-anchor';
+import { hideSplashWhenReady } from '../common/splash';
 import { CombinedStatsTable } from '../components/combined-stats-table/combined-stats-table';
+import { MatchLoadingScreen } from '../components/match-loading-screen/match-loading-screen';
 import { NoticePopup } from '../components/notice-popup/notice-popup';
 import { EmptyState, LoadingState } from '../components/states/states';
 import { TeamLogo } from '../components/team-logo/team-logo';
@@ -14,6 +20,7 @@ import { SPECIAL_STATUSES } from '../shared/constants';
 import { getTeamForm } from '../utils/match-form-utils';
 import { useI18n } from '../i18n';
 import { getMatchStatusInfo } from '../utils/match-row-utils';
+import { waitForMinLoading } from '../utils/time-utils';
 import {
   calculateH2HStats,
   calculateTeamStats,
@@ -391,7 +398,7 @@ const MatchDetailsView = ({
 
       {detailsLoading && data.matches.length === 0 ? (
         <div className={styles.contentLoading}>
-          <LoadingState label={t('common.loading')} />
+          <LoadingState label={t('common.processingData')} />
         </div>
       ) : detailsFailed && data.matches.length === 0 ? (
         <EmptyState message={t('matchDetails.requestFailed')} />
@@ -464,58 +471,81 @@ export const MatchDetailsPage = () => {
 
   const fixtureId = Number(id);
   const state = location.state as LocationState | null;
+  const cachedDetails = useMemo(
+    () =>
+      Number.isFinite(fixtureId)
+        ? UnifiedMatchesCache.getInstance().getMatchDetailsCacheByMatchIdSync(
+            fixtureId,
+          )
+        : undefined,
+    [fixtureId],
+  );
 
-  // Prefer the freshest copy from the context (live score), fall back to router state.
+  // Матч берём из списка (свежий счёт), из router state (переход из списка) или
+  // из самих enriched-данных — прямая ссылка не ждёт загрузки всего списка.
+  const [loadedMatch, setLoadedMatch] = useState<IFixtureData | undefined>(
+    () => cachedDetails?.fixture,
+  );
   const match = useMemo(
-    () => getSingleMatch(fixtureId) ?? state?.match,
+    () => getSingleMatch(fixtureId) ?? state?.match ?? loadedMatch,
     // getSingleMatch reads from refs; `version` signals that the data changed
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fixtureId, state?.match, version, isInitialLoadComplete],
+    [fixtureId, state?.match, loadedMatch, version, isInitialLoadComplete],
   );
   const showLogos = sl || !!state?.sl;
 
-  // Direct link / reload: details are not cached yet -> fetch them once.
+  // Direct link / reload: details are not cached yet -> fetch them right away,
+  // не дожидаясь загрузки списка матчей.
   const [detailsKey, setDetailsKey] = useState(0);
   const [detailsLoading, setDetailsLoading] = useState(
-    () =>
-      !UnifiedMatchesCache.getInstance().getMatchDetailsCacheByMatchIdSync(
-        fixtureId,
-      ),
+    () => Number.isFinite(fixtureId) && !cachedDetails,
   );
-  const [requestFailed, setRequestFailed] = useState(false);
-  const [detailsFailed, setDetailsFailed] = useState(false);
+  // Одна причина вместо трёх флагов: сеть или отсутствующий матч.
+  const [failure, setFailure] = useState<'network' | 'not-found' | null>(null);
+  const [failurePopup, setFailurePopup] = useState(false);
+  // Отсчёт минимального времени — от первого показа карточки «Обработка данных…».
+  const [loadingStartedAt] = useState(() => matchLoadingShownAt());
   const [loadAttempt, setLoadAttempt] = useState(0);
   const loadRef = useRef(loadMatchDetails);
   loadRef.current = loadMatchDetails;
-  const hasMatch = !!match;
 
   useEffect(() => {
-    if (!hasMatch || !Number.isFinite(fixtureId)) return;
+    if (!Number.isFinite(fixtureId)) return;
     const cache = UnifiedMatchesCache.getInstance();
     if (cache.getMatchDetailsCacheByMatchIdSync(fixtureId)) {
       setDetailsLoading(false);
-      setDetailsFailed(false);
+      setFailure(null);
+      resetMatchLoadingAnchor();
       return;
     }
 
     let cancelled = false;
     setDetailsLoading(true);
-    setRequestFailed(false);
-    void loadRef.current(fixtureId).then(result => {
+    setFailurePopup(false);
+    void loadRef.current(fixtureId).then(async result => {
       if (cancelled) return;
+      // Данные/ошибку показываем только после минимального времени спиннера:
+      // контент меняется ровно в момент, когда индикатор исчезает.
+      await waitForMinLoading(loadingStartedAt);
+      if (cancelled) return;
+      resetMatchLoadingAnchor();
       setDetailsLoading(false);
       if (result.success) {
-        setDetailsFailed(false);
+        setFailure(null);
+        if (result.details?.fixture) setLoadedMatch(result.details.fixture);
         setDetailsKey(k => k + 1);
+      } else if (result.notFound) {
+        // Такого матча нет — никакого «Повторите запрос позже» и авто-ретраев.
+        setFailure('not-found');
       } else {
-        setDetailsFailed(true);
-        setRequestFailed(true);
+        setFailure('network');
+        setFailurePopup(true);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [hasMatch, fixtureId, loadAttempt]);
+  }, [fixtureId, loadAttempt, loadingStartedAt]);
 
   const favourite = isFavourite(fixtureId);
   const handleToggleFavourite = () => {
@@ -526,31 +556,66 @@ export const MatchDetailsPage = () => {
   };
 
   // Соединение вернулось — догружаем данные сами, без кнопки «Повторить».
+  // Для несуществующего матча повторять нечего.
   useEffect(() => {
-    if (!detailsFailed) return;
+    if (failure !== 'network') return;
     const retry = () => setLoadAttempt(attempt => attempt + 1);
     window.addEventListener('online', retry);
     return () => window.removeEventListener('online', retry);
-  }, [detailsFailed]);
+  }, [failure]);
 
   const handleBack = () => {
     if (location.key !== 'default') navigate(-1);
     else navigate('/', { replace: true });
   };
 
+  // Крутилка на экране, пока нет ни матча, ни enriched-данных — и исчезает
+  // сразу, как только данные пришли (искусственной задержки здесь нет).
+  // При повторной попытке после ошибки страницу не прячем.
+  const hasValidId = Number.isFinite(fixtureId);
+  const showPageSpinner =
+    hasValidId && !failure && (!match || detailsLoading);
+
+  // Данные/состояние готовы — заставку можно убирать.
+  useEffect(() => {
+    if (!showPageSpinner) hideSplashWhenReady();
+  }, [showPageSpinner]);
+
+  // Переход из списка (есть router state и список уже загружен) — карточка
+  // поверх видимого списка. Прямая ссылка/перезагрузка — сразу экран матча.
+  // Фиксируем на монтировании: после перезагрузки router state сохраняется,
+  // но списка за экраном ещё нет, и показывать его не нужно.
+  const [cardOverList] = useState(
+    () => !!state?.match && isInitialLoadComplete,
+  );
+
+  if (showPageSpinner) {
+    return cardOverList ? (
+      <div className={styles.spinnerScreen}>
+        <LoadingState label={t('common.processingData')} />
+      </div>
+    ) : (
+      <MatchLoadingScreen />
+    );
+  }
+
   if (!match) {
     return (
       <div className={styles.page}>
-        <AppHeader title={t('matchDetails.match')} onBack={handleBack} />
-        {isInitialLoadComplete ? (
-          <EmptyState
-            message={t('matchDetails.notFound')}
-            buttonText={t('matchDetails.backToMatches')}
-            onAction={() => navigate('/', { replace: true })}
-          />
-        ) : (
-          <LoadingState label={t('common.loading')} />
-        )}
+        <AppHeader
+          title={t('matchDetails.match')}
+          onBack={handleBack}
+          hideSettings
+        />
+        <EmptyState
+          message={
+            failure === 'network'
+              ? t('matchDetails.requestFailed')
+              : t('matchDetails.notFound')
+          }
+          buttonText={t('matchDetails.backToMatches')}
+          onAction={() => navigate('/', { replace: true })}
+        />
       </div>
     );
   }
@@ -559,46 +624,48 @@ export const MatchDetailsPage = () => {
 
   return (
     <div className={styles.page}>
-      <AppHeader
-        title={leagueName(match.league.name)}
-        subtitle={`${country(match.league.country)} — ${kickoff}`}
-        onBack={handleBack}
-        hideSettings
-        leading={
-          <TeamLogo
-            name={match.league.name}
-            logo={
-              match.league.country === 'World'
-                ? worldLight
-                : match.league.flag || match.league.logo
-            }
-            size={28}
-          />
-        }
-        trailing={
-          showLogos && match.league.logo ? (
+      <div className={styles.pageBody}>
+        <AppHeader
+          title={leagueName(match.league.name)}
+          subtitle={`${country(match.league.country)} — ${kickoff}`}
+          onBack={handleBack}
+          hideSettings
+          leading={
             <TeamLogo
               name={match.league.name}
-              logo={match.league.logo}
-              size={40}
+              logo={
+                match.league.country === 'World'
+                  ? worldLight
+                  : match.league.flag || match.league.logo
+              }
+              size={28}
             />
-          ) : undefined
-        }
-      />
-      <MatchDetailsView
-        key={detailsKey}
-        match={match}
-        sl={showLogos}
-        isFavourite={favourite}
-        onToggleFavourite={handleToggleFavourite}
-        detailsLoading={detailsLoading}
-        detailsFailed={detailsFailed}
-      />
+          }
+          trailing={
+            showLogos && match.league.logo ? (
+              <TeamLogo
+                name={match.league.name}
+                logo={match.league.logo}
+                size={40}
+              />
+            ) : undefined
+          }
+        />
+        <MatchDetailsView
+          key={detailsKey}
+          match={match}
+          sl={showLogos}
+          isFavourite={favourite}
+          onToggleFavourite={handleToggleFavourite}
+          detailsLoading={detailsLoading}
+          detailsFailed={!!failure}
+        />
+      </div>
 
-      {requestFailed && (
+      {failurePopup && (
         <NoticePopup
           message={t('matchDetails.requestFailed')}
-          onClose={() => setRequestFailed(false)}
+          onClose={() => setFailurePopup(false)}
         />
       )}
     </div>

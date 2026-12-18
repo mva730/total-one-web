@@ -15,14 +15,11 @@ export const useDateManagement = (initialDate?: string) => {
   }, [today]);
 
   // Добавляем isToday для совместимости с MatchesScreen
-  const isToday = selectedDate === today;
-
   return {
     today,
     selectedDate,
     availableDates,
     setSelectedDate,
-    isToday,
   };
 };
 
@@ -48,6 +45,5 @@ export const useAppDate = () => {
 
   return {
     today,
-    isToday: (date: string) => date === today,
   };
 };

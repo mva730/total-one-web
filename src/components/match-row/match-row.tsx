@@ -264,7 +264,6 @@ export const MatchRow = memo(MatchRowComponent, (prev, next) => {
     prev.isFavourite === next.isFavourite &&
     prev.isTopLeague === next.isTopLeague &&
     prev.sortType === next.sortType &&
-    prev.currentMode === next.currentMode &&
     prev.sl === next.sl &&
     prev.onToggleFavourite === next.onToggleFavourite &&
     prev.onSelectMatch === next.onSelectMatch

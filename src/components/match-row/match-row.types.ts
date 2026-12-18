@@ -1,4 +1,4 @@
-import type { IFixtureData, SortType, ViewMode } from '../../shared/types';
+import type { IFixtureData, SortType } from '../../shared/types';
 
 export interface MatchRowProps {
   match: IFixtureData;
@@ -7,7 +7,6 @@ export interface MatchRowProps {
   isFavourite?: boolean;
   isTopLeague?: boolean;
   sortType?: SortType;
-  currentMode?: ViewMode;
   /** Server flag: when true team logos are displayed. */
   sl?: boolean;
 }

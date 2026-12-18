@@ -4,10 +4,20 @@ import type { EmptyStateProps } from './states.types';
 
 export type { EmptyStateProps } from './states.types';
 
-export const LoadingState = ({ label = 'Loading…' }: { label?: string }) => (
+/**
+ * Спиннер поверх контента — как в RN: тёмная карточка по центру со спиннером
+ * и подписью «Processing data…». Фон не затемняем, но тапы блокируем.
+ */
+export const LoadingState = ({
+  label = 'Processing data…',
+}: {
+  label?: string;
+}) => (
   <div className={styles.overlay} role="status" aria-live="polite">
-    <span className={styles.spinner} aria-hidden="true" />
-    <span className={styles.visuallyHidden}>{label}</span>
+    <div className={styles.card}>
+      <span className={styles.spinner} aria-hidden="true" />
+      <span className={styles.label}>{label}</span>
+    </div>
   </div>
 );
 

@@ -1,6 +1,6 @@
 export const enMessages = {
   common: {
-    loading: 'Loading…',
+    processingData: 'Processing data…',
     expand: 'expand',
     collapse: 'collapse',
     back: 'Back',

@@ -10,9 +10,9 @@ import { AccuracyReport } from '../components/accuracy-report/accuracy-report';
 import { AppHeader } from '../components/app-header/app-header';
 import { BottomControls } from '../components/bottom-controls/bottom-controls';
 import { DateSelector } from '../components/date-selector/date-selector';
-import { DisclaimerPopup } from '../components/disclaimer-popup/disclaimer-popup';
 import { MatchesList } from '../components/matches-list/matches-list';
 import { MatchRow } from '../components/match-row/match-row';
+import { NoticePopup } from '../components/notice-popup/notice-popup';
 import { EmptyState, LoadingState } from '../components/states/states';
 import { TopControls } from '../components/top-controls/top-controls';
 import { useI18n } from '../i18n';
@@ -21,7 +21,6 @@ import { useTopLeaguesContext } from '../contexts/top-leagues-context';
 import { useDateManagement } from '../hooks/use-date-management';
 import { useFilters } from '../hooks/use-filters';
 import { useMatchSelection } from '../hooks/use-match-selection';
-import { UnifiedMatchesCache } from '../services/unified-cache';
 import {
   FINISHED_STATUSES,
   NO_DAY,
@@ -42,8 +41,6 @@ export const MatchesPage = () => {
   const { topLeagueIds } = useTopLeaguesContext();
   const [predictionFilter, setPredictionFilter] =
     useState<PredictionFilter | null>(null);
-  const [showDisclaimer, setShowDisclaimer] = useState(false);
-
   const [isAllExpanded, setIsAllExpanded] = useState(false);
   const [expandedLeagues, setExpandedLeagues] = useState<Set<number>>(
     () => new Set(),
@@ -84,7 +81,8 @@ export const MatchesPage = () => {
     sl,
   } = useMatchesContext();
 
-  const { handleSelectMatch, matchLoading } = useMatchSelection();
+  const { handleSelectMatch, offlineNotice, dismissOfflineNotice } =
+    useMatchSelection();
   const { today, selectedDate, availableDates, setSelectedDate } =
     useDateManagement();
 
@@ -118,28 +116,6 @@ export const MatchesPage = () => {
     filters.showFavourites,
     filters.showAccuracy,
   ]);
-
-  // Disclaimer: show once after the initial load.
-  useEffect(() => {
-    if (!isInitialLoadComplete) return;
-    let cancelled = false;
-    void UnifiedMatchesCache.getInstance()
-      .getHasSeenDisclaimer()
-      .then(hasSeen => {
-        if (!cancelled && !hasSeen) setShowDisclaimer(true);
-      })
-      .catch(() => {
-        /* ignore storage errors */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isInitialLoadComplete]);
-
-  const handleCloseDisclaimer = useCallback(() => {
-    setShowDisclaimer(false);
-    void UnifiedMatchesCache.getInstance().setHasSeenDisclaimer(true);
-  }, []);
 
   // The context getters read from refs, `version` signals that data changed.
   const matchesToDisplay = useMemo(() => {
@@ -358,14 +334,16 @@ export const MatchesPage = () => {
       isFavourite={isFavourite(match.fixture.id)}
       isTopLeague={topLeagueIds.includes(match.league.id)}
       sortType={filters.sortType}
-      currentMode={currentMode}
       sl={sl}
     />
   );
 
   // ---- empty state ----
 
-  const loading = isAppLoading || matchLoading;
+  // Минимум 200 мс держат сами загрузчики (waitForMinLoading в контексте):
+  // isAppLoading снимается ровно в момент применения данных, поэтому контент
+  // меняется одновременно с исчезновением спиннера.
+  const loading = isAppLoading;
 
   const emptyState = useMemo(() => {
     if (loading) return null;
@@ -438,6 +416,7 @@ export const MatchesPage = () => {
 
   const isWaiting = isWaitingForConnection;
   const bootFailed = !!error && !isInitialLoadComplete && !isWaitingForConnection;
+  const bootLoading = !isInitialLoadComplete && !isWaiting && !bootFailed;
   const showAccuracyReport =
     isInitialLoadComplete &&
     filters.showAccuracy &&
@@ -523,7 +502,7 @@ export const MatchesPage = () => {
               onToggleHideFinishedMatches={toggleHideFinishedMatches}
               onSetSortWithOrder={setSortWithOrder}
               onResetFilters={resetFilters}
-              loading={loading}
+              loading={isAppLoading}
             />
           )}
 
@@ -576,17 +555,20 @@ export const MatchesPage = () => {
           onShowFavourites={handleShowFavourites}
           onShowAllMatches={handleShowSchedule}
           onShowAccuracy={() => void handleShowAccuracy()}
-          loading={loading}
+          loading={isAppLoading}
         />
       )}
 
       {/* Never cover the boot error + Try again with the spinner. */}
-      {loading && <LoadingState label={t('common.loading')} />}
-      {!isInitialLoadComplete && !isWaiting && !bootFailed && (
-        <LoadingState label={t('common.loading')} />
-      )}
+      {loading && <LoadingState label={t('common.processingData')} />}
+      {bootLoading && <LoadingState label={t('common.processingData')} />}
 
-      {showDisclaimer && <DisclaimerPopup onClose={handleCloseDisclaimer} />}
+      {offlineNotice && (
+        <NoticePopup
+          message={t('matchDetails.requestFailed')}
+          onClose={dismissOfflineNotice}
+        />
+      )}
     </div>
   );
 };

@@ -12,9 +12,9 @@ import { getAvailableDates } from '../hooks/use-date-management';
 import { dateService } from '../services/date-service';
 import { FootballApiService } from '../services/football-api-service';
 import { UnifiedMatchesCache } from '../services/unified-cache';
-import { hideSplash } from '../common/splash';
 import type { IFixtureData, IInternalEnrichedFixture } from '../types';
 import { TOTAL_ITEMS } from '../shared/constants';
+import { waitForMinLoading } from '../utils/time-utils';
 
 const MatchesErrorType = {
   INTERNET_CONNECTION: 'internet-connection',
@@ -22,12 +22,14 @@ const MatchesErrorType = {
   LIVE_UPDATE: 'live-update',
   RELOAD_ALL: 'reload-all',
   RELOAD_DATE: 'reload-date',
-  MATCH_DETAILS: 'match-details',
   WEEKLY_REPORT: 'weekly-report',
 } as const;
 
 type MatchesErrorType =
   (typeof MatchesErrorType)[keyof typeof MatchesErrorType];
+
+/** Сколько последних дат храним в снапшоте сессии (квота sessionStorage). */
+const SESSION_DATES_LIMIT = 7;
 
 /** Автоповтор неудачной загрузки: раз в 30 с, пока показан экран ошибки. */
 const BOOT_RETRY_MS = 30000;
@@ -43,7 +45,6 @@ const ErrorSource = {
   HEALTHCHECK: 'Healthcheck',
   FIXTURES: 'Fixtures',
   LIVE_UPDATE: 'Live update',
-  MATCH_DETAILS: 'Match details',
   WEEKLY_REPORT: 'Weekly report',
   BOOT: 'Boot',
 } as const;
@@ -116,7 +117,6 @@ interface MatchesContextType {
   isWaitingForConnection: boolean;
   version: number;
   error: ContextError;
-  clearError: () => void;
   sl: boolean;
 }
 
@@ -127,7 +127,8 @@ const LIVE_STATUS_SET = new Set(['1H', '2H', 'HT', 'ET', 'BT', 'LIVE']);
 export interface LoadMatchDetailsResult {
   success: boolean;
   details?: IInternalEnrichedFixture;
-  isFromCache?: boolean;
+  /** Матча нет в API (404) — показываем «Матч не найден», а не сетевую ошибку. */
+  notFound?: boolean;
 }
 
 // ✅ Новый интерфейс для хранения матчей по дням
@@ -213,7 +214,40 @@ const useFavourites = () => {
 export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const slRef = useRef<boolean>(false);
+  // Пока серверный флаг не пришёл (прямая ссылка на матч рендерится раньше
+  // загрузки списка), логотипы показываем оптимистично: иначе первые сотни
+  // миллисекунд видны буквы-заглушки и нет верхнего лого лиги, а потом экран
+  // перестраивается под логотипы. При ошибке картинки TeamLogo покажет букву.
+  /** Последние открытые даты: снапшот ограничиваем ими, чтобы не упереться
+   *  в квоту sessionStorage (~5 МБ, одна дата ≈ 300 КБ). */
+  const recentDatesRef = useRef<string[]>([]);
+
+  const rememberDates = useCallback((dates: string[]) => {
+    const next = [
+      ...dates,
+      ...recentDatesRef.current.filter(d => !dates.includes(d)),
+    ];
+    recentDatesRef.current = next.slice(0, SESSION_DATES_LIMIT);
+  }, []);
+
+  /** Снапшот загруженных дат в sessionStorage: F5 покажет их без запроса. */
+  const persistSessionMatches = useCallback(() => {
+    const dates = recentDatesRef.current.length
+      ? recentDatesRef.current
+      : Object.keys(matchesByDateRef.current);
+
+    const snapshot: Record<string, IFixtureData[]> = {};
+    dates.forEach(date => {
+      const data = matchesByDateRef.current[date];
+      if (data?.matches.size) {
+        snapshot[date] = Array.from(data.matches.values());
+      }
+    });
+
+    UnifiedMatchesCache.getInstance().setSessionMatches(snapshot);
+  }, []);
+
+  const slRef = useRef<boolean>(true);
 
   // ✅ Храним матчи по дням в ref
   const matchesByDateRef = useRef<MatchesByDate>({});
@@ -240,8 +274,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   const alertShownRef = useRef(false);
 
   const footballApi = FootballApiService.getInstance();
-
-  const clearError = useCallback(() => setError(null), []);
 
   // ✅ Функция обновления матчей для конкретной даты
   const updateMatchesRefWithMatchesForDate = useCallback(
@@ -342,16 +374,20 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     }
 
     setIsAppLoading(true);
+    const startedAt = performance.now();
     try {
       const result = await footballApi.getFixturesByDates(
         availableDates,
         20000,
       );
+      await waitForMinLoading(startedAt);
       setError(null);
 
       Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
         updateMatchesRefWithMatchesForDate(date, matches);
       });
+      rememberDates(Object.keys(result.fixturesByDate));
+      persistSessionMatches();
 
       return { success: true };
     } catch (error) {
@@ -361,7 +397,12 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     } finally {
       setIsAppLoading(false);
     }
-  }, [footballApi, updateMatchesRefWithMatchesForDate]);
+  }, [
+    footballApi,
+    persistSessionMatches,
+    rememberDates,
+    updateMatchesRefWithMatchesForDate,
+  ]);
 
   const getLiveMatches = (): IFixtureData[] => {
     const datesToCheck = [dateService.getToday(), dateService.getYesterday()];
@@ -587,13 +628,15 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
         liveUpdateIntervalRef.current = null;
       }
 
+      // Успеваем сохранить актуальные данные (включая live-счёт) для F5.
+      persistSessionMatches();
       footballApi.cancelAllRequests();
     };
 
     window.addEventListener('pagehide', dropAllRequests);
 
     return () => window.removeEventListener('pagehide', dropAllRequests);
-  }, [footballApi]);
+  }, [footballApi, persistSessionMatches]);
 
   const startLiveUpdates = useCallback(async () => {
     setIsAppLoading(true);
@@ -646,7 +689,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
         return {
           success: true,
           details: result,
-          isFromCache: false,
         };
       } catch (error) {
         console.error(
@@ -654,8 +696,16 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
           error,
         );
 
-        setError(userFacingError(MatchesErrorType.MATCH_DETAILS, ErrorSource.MATCH_DETAILS, error));
+        // 404 — такого матча нет (опечатка в ссылке, удалённый фикстур).
+        const status = (error as { response?: { status?: number } })?.response
+          ?.status;
+        if (status === 404) {
+          return { success: false, notFound: true };
+        }
 
+        // Экран матча сам показывает «Повторите запрос позже». Общая ошибка
+        // контекста здесь не нужна: список матчей при этом полностью рабочий,
+        // и баннер «Восстанавливаем подключение…» на нём был ложным.
         return {
           success: false,
         };
@@ -681,13 +731,27 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const loadInitialData = useCallback(async () => {
-    // Same moment as RN SplashScreen.hide() — after a short beat, before data fetch.
-    await new Promise(resolve => setTimeout(resolve, 500));
-    hideSplash();
+    // F5 в той же сессии: показываем снапшот сразу, без запроса за даты.
+    // Новый запуск PWA = пустой sessionStorage → обычная загрузка.
+    const sessionMatches = UnifiedMatchesCache.getInstance().getSessionMatches();
+    const hydrated = !!sessionMatches;
 
+    if (sessionMatches) {
+      matchesByDateRef.current = {};
+      Object.entries(sessionMatches).forEach(([date, matches]) => {
+        updateMatchesRefWithMatchesForDate(date, matches);
+      });
+      rememberDates(Object.keys(sessionMatches));
+      setIsInitialLoadComplete(true);
+      startLiveUpdates();
+      setVersion(prev => prev + 1);
+    }
+
+    // Заставку убирает первый готовый экран (см. splash.ts).
     try {
       await waitForConnection();
-      setIsAppLoading(true);
+      if (!hydrated) setIsAppLoading(true);
+      const startedAt = performance.now();
 
       // Отдельный /health не нужен: если by-dates ответил — сервер жив.
       try {
@@ -706,18 +770,27 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
           return;
         }
 
+        // Данные применяем только после минимального времени показа спиннера.
+        // Если показываем снапшот — спиннера нет, ждать нечего.
+        if (!hydrated) await waitForMinLoading(startedAt);
+
         slRef.current = result.sl;
 
         await loadFavouriteIdsFromCache();
-        matchesByDateRef.current = {};
+        // При гидратации из снапшота не выкидываем остальные загруженные даты —
+        // бут обновляет только «сегодня±1», а открытая пользователем дата
+        // должна остаться в памяти (и в снапшоте).
+        if (!hydrated) matchesByDateRef.current = {};
 
         Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
           updateMatchesRefWithMatchesForDate(date, matches);
         });
+        rememberDates(Object.keys(result.fixturesByDate));
 
-          setIsInitialLoadComplete(true);
+        setIsInitialLoadComplete(true);
         startLiveUpdates();
         setError(null);
+        persistSessionMatches();
         setVersion(prev => prev + 1);
       } catch (error) {
         if (isRequestCanceled(error)) return;
@@ -734,6 +807,8 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [
     footballApi,
     loadFavouriteIdsFromCache,
+    persistSessionMatches,
+    rememberDates,
     startLiveUpdates,
     updateMatchesRefWithMatchesForDate,
     waitForConnection,
@@ -747,6 +822,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       }
 
       setIsAppLoading(true);
+      const startedAt = performance.now();
       try {
         const result = await footballApi.getFixturesByDates([date]);
 
@@ -764,9 +840,12 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
           return { success: false };
         }
 
+        await waitForMinLoading(startedAt);
         setError(null);
         const matches = result.fixturesByDate[date] || [];
         updateMatchesRefWithMatchesForDate(date, matches);
+        rememberDates([date]);
+        persistSessionMatches();
 
         setVersion(prev => prev + 1);
         return { success: true };
@@ -780,12 +859,18 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
         setIsAppLoading(false);
       }
     },
-    [footballApi, updateMatchesRefWithMatchesForDate],
+    [
+      footballApi,
+      persistSessionMatches,
+      rememberDates,
+      updateMatchesRefWithMatchesForDate,
+    ],
   );
 
   const reloadMatchesOnAppStart = useCallback(
     async (options?: { silent?: boolean }) => {
       if (!options?.silent) setIsAppLoading(true);
+      const startedAt = performance.now();
       try {
 
       try {
@@ -804,6 +889,8 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
           return;
         }
 
+        if (!options?.silent) await waitForMinLoading(startedAt);
+
         slRef.current = result.sl;
         setError(null);
         // ✅ Очищаем и загружаем заново
@@ -812,9 +899,11 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
         Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
           updateMatchesRefWithMatchesForDate(date, matches);
         });
+        rememberDates(Object.keys(result.fixturesByDate));
 
-          setIsInitialLoadComplete(true);
+        setIsInitialLoadComplete(true);
         startLiveUpdates();
+        persistSessionMatches();
         setVersion(prev => prev + 1);
       } catch (error) {
         if (isRequestCanceled(error)) return;
@@ -826,7 +915,13 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
         if (!options?.silent) setIsAppLoading(false);
       }
     },
-    [footballApi, updateMatchesRefWithMatchesForDate, startLiveUpdates],
+    [
+      footballApi,
+      persistSessionMatches,
+      rememberDates,
+      startLiveUpdates,
+      updateMatchesRefWithMatchesForDate,
+    ],
   );
 
   useEffect(() => {
@@ -875,7 +970,6 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     isWaitingForConnection,
     version,
     error,
-    clearError,
   };
 
   return (

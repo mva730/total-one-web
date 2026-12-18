@@ -11,6 +11,9 @@ export interface MatchDetailsScreenCache
   extends CacheableData,
     IInternalEnrichedFixture {}
 
+/** Ключ снапшота матчей в sessionStorage (сессия = окно/вкладка). */
+const SESSION_MATCHES_KEY = 'total_one:session_matches:v1';
+
 // ✅ ИНТЕРФЕЙС ДЛЯ ИЗБРАННЫХ ID
 export interface FavouriteIdsCache extends CacheableData {
   matchIds: number[];
@@ -251,6 +254,40 @@ export class UnifiedMatchesCache {
 
   async setTopLeagues(topLeagueIds: number[]): Promise<void> {
     await this.topLeaguesCache.set('top_leagues_data', { topLeagueIds });
+  }
+
+  // ✅ Снапшот матчей текущей сессии: переживает F5, но не новый запуск PWA
+  // (sessionStorage живёт до закрытия окна/вкладки).
+  getSessionMatches(): Record<string, IFixtureData[]> | null {
+    try {
+      const raw = sessionStorage.getItem(SESSION_MATCHES_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as {
+        dates?: Record<string, IFixtureData[]>;
+      };
+      return parsed?.dates ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  setSessionMatches(dates: Record<string, IFixtureData[]>): void {
+    // Порядок ключей = «свежие сначала»: при нехватке квоты оставляем их.
+    let entries = Object.entries(dates);
+
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      try {
+        sessionStorage.setItem(
+          SESSION_MATCHES_KEY,
+          JSON.stringify({ dates: Object.fromEntries(entries) }),
+        );
+        return;
+      } catch {
+        // Приватный режим или переполнение квоты — урезаем снапшот вдвое.
+        if (entries.length <= 1) return;
+        entries = entries.slice(0, Math.ceil(entries.length / 2));
+      }
+    }
   }
 
   setMatchDetailsScreenCacheSync(

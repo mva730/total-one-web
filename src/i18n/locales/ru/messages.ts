@@ -2,7 +2,7 @@ import type { Messages } from '../en/messages';
 
 export const ruMessages: Messages = {
   common: {
-    loading: 'Загрузка…',
+    processingData: 'Обработка данных…',
     expand: 'развернуть',
     collapse: 'свернуть',
     back: 'Назад',

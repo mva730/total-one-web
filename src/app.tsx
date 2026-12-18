@@ -1,17 +1,110 @@
-import { Suspense, lazy } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  matchPath,
+  useLocation,
+} from 'react-router-dom';
 import { useApplyLocale } from './common/apply-locale';
 import { useApplyTheme } from './common/apply-theme';
+import { markMatchLoadingShown, resetMatchLoadingAnchor } from './common/match-loading-anchor';
+import { hideSplashWhenReady } from './common/splash';
+import { DisclaimerPopup } from './components/disclaimer-popup/disclaimer-popup';
 import { ToastHost } from './components/toast/toast';
-import { MatchesProvider } from './contexts/matches-context';
+import { MatchesProvider, useMatchesContext } from './contexts/matches-context';
 import { TopLeaguesProvider } from './contexts/top-leagues-context';
 import { MatchesPage } from './pages/matches-page';
+import { MatchDetailsPage } from './pages/match-details-page';
+import { UnifiedMatchesCache } from './services/unified-cache';
 
-/** Экран матча грузим отдельным чанком: он нужен только при открытии матча,
- *  а в первом бандле это лишние десятки килобайт. */
-const MatchDetailsPage = lazy(() =>
-  import('./pages/match-details-page').then(m => ({ default: m.MatchDetailsPage })),
-);
+
+const MATCH_ROUTE = '/match/:id';
+
+/** Disclaimer — модалка уровня приложения: она не должна попадать под inert
+ *  списка, когда экран матча открыт слоем. */
+const DisclaimerGate = () => {
+  const { isInitialLoadComplete } = useMatchesContext();
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (!isInitialLoadComplete) return;
+    let cancelled = false;
+    void UnifiedMatchesCache.getInstance()
+      .getHasSeenDisclaimer()
+      .then(hasSeen => {
+        if (!cancelled && !hasSeen) setVisible(true);
+      })
+      .catch(() => {
+        /* ignore storage errors */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isInitialLoadComplete]);
+
+  const handleClose = useCallback(() => {
+    setVisible(false);
+    void UnifiedMatchesCache.getInstance().setHasSeenDisclaimer(true);
+  }, []);
+
+  return visible ? <DisclaimerPopup onClose={handleClose} /> : null;
+};
+
+const AppShell = () => {
+  const { isInitialLoadComplete, error } = useMatchesContext();
+  const location = useLocation();
+  const isMatchOpen = !!matchPath(MATCH_ROUTE, location.pathname);
+  const isKnownRoute = isMatchOpen || location.pathname === '/';
+  // Отсчёт минимального времени спиннера начинается с первого показа слоя.
+  if (isMatchOpen) markMatchLoadingShown();
+
+  useEffect(() => {
+    if (!isMatchOpen) resetMatchLoadingAnchor();
+  }, [isMatchOpen]);
+
+  // Заставку снимает первый готовый экран. Пока открыт матч, решает он сам —
+  // иначе готовность списка убирала заставку раньше, чем приходили данные
+  // матча, и под её затуханием мелькала карточка «Обработка данных…».
+  useEffect(() => {
+    if (isMatchOpen) return;
+
+    const listReady =
+      isInitialLoadComplete ||
+      !!error ||
+      (typeof navigator !== 'undefined' && !navigator.onLine);
+
+    if (listReady) hideSplashWhenReady();
+  }, [isMatchOpen, isInitialLoadComplete, error]);
+
+  return (
+    <div className="app-shell">
+      {/* Список живёт постоянно: «назад» с экрана матча просто убирает слой,
+       *  поэтому режим, дата, прокрутка и раскрытые лиги не теряются. */}
+      <div
+        className="app-screen"
+        inert={isMatchOpen ? true : undefined}
+        aria-hidden={isMatchOpen ? true : undefined}
+      >
+        <MatchesPage />
+      </div>
+
+      {isMatchOpen && (
+        <div className="app-overlay">
+          <Routes>
+            <Route path={MATCH_ROUTE} element={<MatchDetailsPage />} />
+          </Routes>
+        </div>
+      )}
+
+      {!isKnownRoute && <Navigate to="/" replace />}
+
+      <ToastHost />
+      <DisclaimerGate />
+    </div>
+  );
+};
 
 const App = () => {
   useApplyTheme();
@@ -21,21 +114,7 @@ const App = () => {
     <BrowserRouter>
       <TopLeaguesProvider>
         <MatchesProvider>
-          <div className="app-shell">
-            <Routes>
-              <Route path="/" element={<MatchesPage />} />
-              <Route
-                path="/match/:id"
-                element={
-                  <Suspense fallback={null}>
-                    <MatchDetailsPage />
-                  </Suspense>
-                }
-              />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-            <ToastHost />
-          </div>
+          <AppShell />
         </MatchesProvider>
       </TopLeaguesProvider>
     </BrowserRouter>

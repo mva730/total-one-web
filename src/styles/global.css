@@ -200,6 +200,30 @@ a {
   justify-content: center;
 }
 
+/*
+ * Экран списка и слой экрана матча. Список не размонтируется при открытии
+ * матча: возврат «назад» = снять слой, состояние и прокрутка остаются на месте.
+ */
+.app-screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-overlay {
+  position: absolute;
+  top: var(--safe-top);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  /* Выше загрузочных оверлеев списка (z-index 20 в states), иначе спиннер
+   * бутящегося списка рисуется поверх уже открытого экрана матча. */
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+}
+
 .app-shell {
   position: relative;
   display: flex;
