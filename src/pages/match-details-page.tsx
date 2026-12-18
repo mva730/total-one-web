@@ -614,14 +614,13 @@ export const MatchDetailsPage = () => {
   const showPageSpinner =
     bootPhase === 'ready' && hasValidId && !failure && (!match || detailsLoading);
 
-  // Заставку убираем, когда готов первый полезный экран — страница матча
-  // либо стартовое состояние (ожидание/ошибка). Держим её только пока реально
-  // грузим данные, опираясь на одно выражение (без сужения типов).
+  // Заставку держим, пока не готов первый полезный экран — САМА страница матча:
+  // сначала бут, затем детали. Если показалось ожидание сети/ошибка — уступаем
+  // им сразу (их видно после минимума заставки). Дольше MAX_SPLASH_MS не держим.
+  const detailsPending = hasValidId && !failure && (!match || detailsLoading);
   const keepSplash =
-    bootPhase === 'loading' &&
-    hasValidId &&
-    !failure &&
-    (!match || detailsLoading);
+    bootPhase === 'loading' ||
+    (bootPhase === 'ready' && detailsPending);
 
   useEffect(() => {
     if (!keepSplash) hideSplashWhenReady();

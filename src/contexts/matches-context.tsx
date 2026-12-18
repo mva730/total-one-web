@@ -288,7 +288,11 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isInitialLoadComplete, setIsInitialLoadComplete] = useState(false);
   const [version, setVersion] = useState(0);
   const [isAppLoading, setIsAppLoading] = useState(true);
-  const [isWaitingForConnection, setWaitingForConnection] = useState(true);
+  // Стартуем как «грузим», а не как «ждём сеть»: проверка связи занимает
+  // первый тик, и с initial=true первый кадр успевал показать ожидание
+  // (и снять заставку раньше времени). waitForConnection сам выставит true,
+  // если сети действительно нет.
+  const [isWaitingForConnection, setWaitingForConnection] = useState(false);
   const [error, setError] = useState<ContextError>(null);
   const alertShownRef = useRef(false);
 
@@ -727,12 +731,14 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const waitForConnection = useCallback(async () => {
-    setWaitingForConnection(true);
+    // «Ожидание сети» включаем только если её правда нет: иначе первый же
+    // кадр на миг показывал ожидание и снимал заставку раньше времени.
+    let retries = 30;
+    let hasInternet = navigator.onLine;
+
+    if (!hasInternet) setWaitingForConnection(true);
 
     try {
-      let retries = 30;
-      let hasInternet = navigator.onLine;
-
       while (!hasInternet && retries--) {
         await new Promise(resolve => setTimeout(resolve, 1000));
         hasInternet = navigator.onLine;
