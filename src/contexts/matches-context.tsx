@@ -62,6 +62,8 @@ export type ContextError = {
   message: string;
   /** Technical detail under the message. */
   reason?: string;
+  /** Ответа не было (сеть/таймаут): показываем ожидание, а не «проверьте подключение». */
+  offline?: boolean;
 } | null;
 
 const isTimeoutError = (error: unknown): boolean => {
@@ -93,10 +95,15 @@ const userFacingError = (
   fallbackReason?: string,
 ): NonNullable<ContextError> => {
   const detail = rawErrorMessage(error) ?? fallbackReason ?? 'unknown error';
+  // Нет response — до сервера не дошли (сеть/таймаут). Это «ждём подключение»,
+  // а не «проверьте подключение» с технической строкой.
+  const offline = error != null && !(error as { response?: unknown })?.response;
+
   return {
     type,
     message: getTranslator().t('matches.checkInternet'),
     reason: `${source}: ${detail}`,
+    offline,
   };
 };
 
@@ -969,6 +976,17 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     loadInitialData();
   }, [loadInitialData]);
+
+  // Сеть вернулась — сразу пробуем загрузиться, не ждём 30-секундный таймер.
+  useEffect(() => {
+    const retry = () => {
+      if (!isInitialLoadComplete && error) {
+        void reloadMatchesOnAppStart({ silent: true });
+      }
+    };
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [isInitialLoadComplete, error, reloadMatchesOnAppStart]);
 
   // Автоповтор: пользователю не нужно жать «Повторить». Пока показан экран
   // ошибки, раз в 30 секунд пробуем загрузиться снова — тихо, без спиннера.

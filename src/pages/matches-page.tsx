@@ -513,12 +513,17 @@ export const MatchesPage = () => {
         )}
 
         {bootFailed && !loading && (
-          <EmptyState
-            message={t('matches.checkInternet')}
-            reason={error?.reason}
-            buttonText={t('common.tryAgain')}
-            onAction={() => void reloadMatchesOnAppStart()}
-          />
+          error?.offline ? (
+            // До сервера не дошли — это не ошибка, а отсутствие сети.
+            <EmptyState message={t('matches.waitingInternet')} />
+          ) : (
+            <EmptyState
+              message={t('matches.checkInternet')}
+              reason={error?.reason}
+              buttonText={t('common.tryAgain')}
+              onAction={() => void reloadMatchesOnAppStart()}
+            />
+          )
         )}
 
         {!isWaiting && !bootFailed && isInitialLoadComplete && emptyState && (
