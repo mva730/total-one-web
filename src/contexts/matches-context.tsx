@@ -10,7 +10,10 @@ import { toastBus } from '../components/toast/toast-bus';
 import { getTranslator } from '../i18n';
 import { getAvailableDates } from '../hooks/use-date-management';
 import { dateService } from '../services/date-service';
-import { FootballApiService } from '../services/football-api-service';
+import {
+  FootballApiService,
+  REQUEST_TIMEOUT_MS,
+} from '../services/football-api-service';
 import { UnifiedMatchesCache } from '../services/unified-cache';
 import type { IFixtureData, IInternalEnrichedFixture } from '../types';
 import { TOTAL_ITEMS } from '../shared/constants';
@@ -22,6 +25,7 @@ const MatchesErrorType = {
   LIVE_UPDATE: 'live-update',
   RELOAD_ALL: 'reload-all',
   RELOAD_DATE: 'reload-date',
+  MATCH_DETAILS: 'match-details',
   WEEKLY_REPORT: 'weekly-report',
 } as const;
 
@@ -45,6 +49,7 @@ const ErrorSource = {
   HEALTHCHECK: 'Healthcheck',
   FIXTURES: 'Fixtures',
   LIVE_UPDATE: 'Live update',
+  MATCH_DETAILS: 'Match details',
   WEEKLY_REPORT: 'Weekly report',
   BOOT: 'Boot',
 } as const;
@@ -96,6 +101,8 @@ const userFacingError = (
 };
 
 interface MatchesContextType {
+  /** Сеть недоступна со стороны экрана матча: поднять баннер на списке. */
+  reportConnectionError: (error: unknown) => void;
   isInitialLoadComplete: boolean;
   startLiveUpdates: () => void;
   getMatchesByDate: (date: string) => IFixtureData[];
@@ -273,6 +280,17 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   const [error, setError] = useState<ContextError>(null);
   const alertShownRef = useRef(false);
 
+  /** Экран матча сообщает, что сети нет — показываем баннер на списке. */
+  const reportConnectionError = useCallback((error: unknown) => {
+    setError(
+      userFacingError(
+        MatchesErrorType.MATCH_DETAILS,
+        ErrorSource.MATCH_DETAILS,
+        error,
+      ),
+    );
+  }, []);
+
   const footballApi = FootballApiService.getInstance();
 
   // ✅ Функция обновления матчей для конкретной даты
@@ -378,7 +396,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       const result = await footballApi.getFixturesByDates(
         availableDates,
-        20000,
+        REQUEST_TIMEOUT_MS,
       );
       await waitForMinLoading(startedAt);
       setError(null);
@@ -499,7 +517,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       const today = dateService.getToday();
       const result = await footballApi.getFixturesByDates(
         [yesterday, today],
-        7000,
+        REQUEST_TIMEOUT_MS,
       );
 
       if (result === undefined) {
@@ -657,7 +675,10 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
       try {
 
         // 2. Загружаем с API
-        const result = await footballApi.getEnrichedFixture(fixtureId, 5000);
+        const result = await footballApi.getEnrichedFixture(
+          fixtureId,
+          REQUEST_TIMEOUT_MS,
+        );
 
         // undefined означает отмену запроса
         if (result === undefined) {
@@ -686,6 +707,9 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
         // Сохраняем в кэш
         cache.setMatchDetailsScreenCacheSync(fixtureId, result);
 
+        // Запрос прошёл — значит связь есть, снимаем баннер.
+        setError(null);
+
         return {
           success: true,
           details: result,
@@ -700,12 +724,24 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
         const status = (error as { response?: { status?: number } })?.response
           ?.status;
         if (status === 404) {
+          // Сервер ответил — связь есть, баннер не нужен.
+          setError(null);
           return { success: false, notFound: true };
         }
 
-        // Экран матча сам показывает «Повторите запрос позже». Общая ошибка
-        // контекста здесь не нужна: список матчей при этом полностью рабочий,
-        // и баннер «Восстанавливаем подключение…» на нём был ложным.
+        // Ответа нет (сеть/таймаут) — поднимаем баннер «Восстанавливаем
+        // подключение…». HTTP-ошибки (429/5xx) баннер не поднимают: связь есть,
+        // сломан только один запрос.
+        if (!status && !isRequestCanceled(error)) {
+          setError(
+            userFacingError(
+              MatchesErrorType.MATCH_DETAILS,
+              ErrorSource.MATCH_DETAILS,
+              error,
+            ),
+          );
+        }
+
         return {
           success: false,
         };
@@ -950,6 +986,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const value: MatchesContextType = {
     sl: slRef.current,
+    reportConnectionError,
     loadWeeklyReportData,
     getSingleMatch,
     getWeeklyReportMatches,

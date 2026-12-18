@@ -343,7 +343,9 @@ export const MatchesPage = () => {
   // Минимум 200 мс держат сами загрузчики (waitForMinLoading в контексте):
   // isAppLoading снимается ровно в момент применения данных, поэтому контент
   // меняется одновременно с исчезновением спиннера.
-  const loading = isAppLoading;
+  // Пока ждём появления сети — есть свой экран «Ожидание подключения…»,
+  // спиннер поверх него не нужен.
+  const loading = isAppLoading && !isWaitingForConnection;
 
   const emptyState = useMemo(() => {
     if (loading) return null;

@@ -465,6 +465,7 @@ export const MatchDetailsPage = () => {
     isInitialLoadComplete,
     isFavourite,
     toggleFavourite,
+    reportConnectionError,
     sl,
     version,
   } = useMatchesContext();
@@ -501,7 +502,9 @@ export const MatchDetailsPage = () => {
     () => Number.isFinite(fixtureId) && !cachedDetails,
   );
   // Одна причина вместо трёх флагов: сеть или отсутствующий матч.
-  const [failure, setFailure] = useState<'network' | 'not-found' | null>(null);
+  const [failure, setFailure] = useState<
+    'network' | 'offline' | 'not-found' | null
+  >(null);
   const [failurePopup, setFailurePopup] = useState(false);
   // Отсчёт минимального времени — от первого показа карточки «Обработка данных…».
   const [loadingStartedAt] = useState(() => matchLoadingShownAt());
@@ -516,6 +519,17 @@ export const MatchDetailsPage = () => {
       setDetailsLoading(false);
       setFailure(null);
       resetMatchLoadingAnchor();
+      return;
+    }
+
+    // Нет сети — не крутим спиннер и не бьёмся в запрос: показываем ожидание,
+    // а как только появится online — догрузим (эффект ниже).
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      resetMatchLoadingAnchor();
+      setDetailsLoading(false);
+      setFailure('offline');
+      setFailurePopup(false);
+      reportConnectionError(new Error('offline'));
       return;
     }
 
@@ -545,7 +559,7 @@ export const MatchDetailsPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [fixtureId, loadAttempt, loadingStartedAt]);
+  }, [fixtureId, loadAttempt, loadingStartedAt, reportConnectionError]);
 
   const favourite = isFavourite(fixtureId);
   const handleToggleFavourite = () => {
@@ -558,7 +572,7 @@ export const MatchDetailsPage = () => {
   // Соединение вернулось — догружаем данные сами, без кнопки «Повторить».
   // Для несуществующего матча повторять нечего.
   useEffect(() => {
-    if (failure !== 'network') return;
+    if (failure !== 'network' && failure !== 'offline') return;
     const retry = () => setLoadAttempt(attempt => attempt + 1);
     window.addEventListener('online', retry);
     return () => window.removeEventListener('online', retry);
@@ -609,9 +623,11 @@ export const MatchDetailsPage = () => {
         />
         <EmptyState
           message={
-            failure === 'network'
-              ? t('matchDetails.requestFailed')
-              : t('matchDetails.notFound')
+            failure === 'offline'
+              ? t('matches.waitingInternet')
+              : failure === 'network'
+                ? t('matchDetails.requestFailed')
+                : t('matchDetails.notFound')
           }
           buttonText={t('matchDetails.backToMatches')}
           onAction={() => navigate('/', { replace: true })}

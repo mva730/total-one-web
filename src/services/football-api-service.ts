@@ -7,6 +7,9 @@ import { dateService } from './date-service';
 /** Empty = same origin, so the API follows whatever origin serves the PWA. */
 const API_HOST = import.meta.env.VITE_API_HOST?.trim() || '';
 
+/** Таймаут запросов к API. */
+export const REQUEST_TIMEOUT_MS = 15000;
+
 export class FootballApiService {
   private static instance: FootballApiService;
   private client;
@@ -28,7 +31,7 @@ export class FootballApiService {
   private constructor() {
     this.client = axios.create({
       baseURL: API_HOST,
-      timeout: 10000,
+      timeout: REQUEST_TIMEOUT_MS,
       headers: {
         'X-TotalOne-Client': `web/${APP_VERSION}`,
       },
@@ -325,7 +328,7 @@ export class FootballApiService {
     this.healthPromise = this.logRequest(URL, {}, async () => {
       try {
         const response = await axios.get(`${API_HOST}${URL}`, {
-          timeout: 5000,
+          timeout: REQUEST_TIMEOUT_MS,
           signal: controller.signal,
           headers: {
             'X-TotalOne-Client': `web/${APP_VERSION}`,
