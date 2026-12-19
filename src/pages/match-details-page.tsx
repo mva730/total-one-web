@@ -525,7 +525,30 @@ export const MatchDetailsPage = () => {
   >(cachedDetails?.fixture);
   const matchFromLivePolling = getSingleMatch(fixtureId);
 
-  const match = matchFromLivePolling ?? matchByDirectLink;
+  // Live-поллинг отдаёт light-фикстуру: в ней нет подписей лиг. Берём из неё
+  // свежий счёт/статус, а лиги и признак разнолиговости — из enriched-снимка.
+  const match = useMemo(() => {
+    if (!matchFromLivePolling) return matchByDirectLink;
+    if (!matchByDirectLink) return matchFromLivePolling;
+
+    return {
+      ...matchFromLivePolling,
+      isHandicapMatch: matchByDirectLink.isHandicapMatch,
+      isDifferentLeagues: matchByDirectLink.isDifferentLeagues,
+      teams: {
+        home: {
+          ...matchFromLivePolling.teams.home,
+          mainLeague: matchByDirectLink.teams.home.mainLeague,
+          mainLeagueCountry: matchByDirectLink.teams.home.mainLeagueCountry,
+        },
+        away: {
+          ...matchFromLivePolling.teams.away,
+          mainLeague: matchByDirectLink.teams.away.mainLeague,
+          mainLeagueCountry: matchByDirectLink.teams.away.mainLeagueCountry,
+        },
+      },
+    };
+  }, [matchFromLivePolling, matchByDirectLink]);
   const showLogos = sl;
 
   // Direct link / reload: details are not cached yet -> fetch them right away,
