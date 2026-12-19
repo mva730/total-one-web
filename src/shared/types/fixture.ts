@@ -77,6 +77,8 @@ export interface IFixtureData {
   isHandicapMatch?: boolean;
   /** Команды из разных лиг — на экране матча показываем подписи лиг. */
   isDifferentLeagues?: boolean;
+  /** Фаворит матча с форой: сторона из старшего TIER (корона у имени). */
+  favorite?: 'home' | 'away';
 }
 
 export interface ExternalEnrichedFixture {

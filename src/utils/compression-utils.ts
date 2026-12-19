@@ -79,6 +79,12 @@ export class CompressionUtils {
       isLive: this.isLiveStatus(compressedData.f?.s),
       localDate: compressedData.d,
       isHandicapMatch: compressedData.hcap === 1,
+      favorite:
+        compressedData.fav === 1
+          ? 'home'
+          : compressedData.fav === 2
+            ? 'away'
+            : undefined,
     };
 
     return decompressed;

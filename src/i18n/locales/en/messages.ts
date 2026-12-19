@@ -110,6 +110,7 @@ export const enMessages = {
     removeFavComp: 'Remove from favourite competitions',
   },
   matchRow: {
+    favorite: 'Tier 1/2 club',
     addFav: 'Add to favourites',
     removeFav: 'Remove from favourites',
   },

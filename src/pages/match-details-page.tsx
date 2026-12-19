@@ -11,6 +11,7 @@ import { CombinedStatsTable } from '../components/combined-stats-table/combined-
 import { BootScreen } from '../components/boot-screen/boot-screen';
 import { NoticePopup } from '../components/notice-popup/notice-popup';
 import { EmptyState, LoadingState } from '../components/states/states';
+import { Crown } from '../components/crown/crown';
 import { TeamLogo } from '../components/team-logo/team-logo';
 import { useMatchesContext } from '../contexts/matches-context';
 import { useBootState } from '../hooks/use-boot-state';
@@ -130,12 +131,17 @@ const PredictionRow = ({
           >
             <TeamLogo name={team.name} logo={team.logo} showImage={sl} />
             <div className={styles.predTeamText}>
-              <span
-                className={`${styles.predTeamName} ${
-                  winner === side ? styles.bold : ''
-                }`}
-              >
-                {team.name}
+              <span className={styles.predTeamHeader}>
+                <span
+                  className={`${styles.predTeamName} ${
+                    winner === side ? styles.bold : ''
+                  }`}
+                >
+                  {team.name}
+                </span>
+                {match.favorite === side && (
+                  <Crown label={t('matchRow.favorite')} />
+                )}
               </span>
               {leagueLabel(team) && (
                 <span className={styles.predTeamLeague}>
@@ -535,6 +541,7 @@ export const MatchDetailsPage = () => {
       ...matchFromLivePolling,
       isHandicapMatch: matchByDirectLink.isHandicapMatch,
       isDifferentLeagues: matchByDirectLink.isDifferentLeagues,
+      favorite: matchByDirectLink.favorite ?? matchFromLivePolling.favorite,
       teams: {
         home: {
           ...matchFromLivePolling.teams.home,

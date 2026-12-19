@@ -10,6 +10,7 @@ import {
   getProbabilityColor,
   getProbabilityColorLight,
 } from '../../utils/match-row-utils';
+import { Crown } from '../crown/crown';
 import { TeamLogo } from '../team-logo/team-logo';
 import styles from './match-row.module.css';
 import type { MatchRowProps } from './match-row.types';
@@ -131,6 +132,9 @@ const MatchRowComponent = ({
         >
           {team.name}
         </span>
+        {match.favorite === side && (
+          <Crown label={t('matchRow.favorite')} />
+        )}
       </div>
     );
   };
@@ -261,6 +265,7 @@ export const MatchRow = memo(MatchRowComponent, (prev, next) => {
     a.score?.halftime?.home === b.score?.halftime?.home &&
     a.score?.halftime?.away === b.score?.halftime?.away &&
     a.isHandicapMatch === b.isHandicapMatch &&
+    a.favorite === b.favorite &&
     evalEqual(a.evaluation, b.evaluation) &&
     prev.isFavourite === next.isFavourite &&
     prev.isTopLeague === next.isTopLeague &&

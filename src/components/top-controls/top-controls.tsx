@@ -315,7 +315,6 @@ const TopControlsComponent = ({
                   <Cell />
                 </>
               )}
-              <Cell />
               <Cell
                 active={isHandicapMatch}
                 onClick={onToggleHandicapMatches}
