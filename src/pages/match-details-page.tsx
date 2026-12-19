@@ -69,7 +69,7 @@ const PredictionRow = ({
   isFavourite: boolean;
   onToggleFavourite: () => void;
 }) => {
-  const { t, matchStatus } = useI18n();
+  const { t, matchStatus, country } = useI18n();
   const {
     isMatchLive,
     isMatchNotStarted,
@@ -84,24 +84,43 @@ const PredictionRow = ({
 
   const { home, away } = match.teams;
 
-  // Лиги команд показываем, когда они из разных лиг (и это не сборные).
-  // Страну добавляем, только если лиги из разных стран.
-  const showLeagues = Boolean(
-    match.isDifferentLeagues && (home.mainLeague || away.mainLeague),
+  // World-соревнования (значок мира): страну пишем всегда, даже если лиги
+  // нет (сборные). В остальных случаях — только когда команды из разных лиг,
+  // а страны лиг различаются.
+  const isWorld = match.league.country === 'World';
+  const hasAnyLabel = Boolean(
+    home.mainLeague ||
+      away.mainLeague ||
+      home.mainLeagueCountry ||
+      away.mainLeagueCountry,
   );
-  // Страну пишем, только когда обе страны известны и они разные.
-  const showCountry = Boolean(
-    showLeagues &&
-      home.mainLeagueCountry &&
-      away.mainLeagueCountry &&
-      home.mainLeagueCountry !== away.mainLeagueCountry,
-  );
+  const showLeagues = isWorld
+    ? hasAnyLabel
+    : Boolean(match.isDifferentLeagues && (home.mainLeague || away.mainLeague));
+  const showCountry = isWorld
+    ? true
+    : Boolean(
+        showLeagues &&
+          home.mainLeagueCountry &&
+          away.mainLeagueCountry &&
+          home.mainLeagueCountry !== away.mainLeagueCountry,
+      );
 
   const leagueLabel = (team: typeof home) => {
-    if (!showLeagues || !team.mainLeague) return null;
-    return showCountry && team.mainLeagueCountry
-      ? `${team.mainLeague} (${team.mainLeagueCountry})`
-      : team.mainLeague;
+    if (!showLeagues) return null;
+
+    const countryName = team.mainLeagueCountry
+      ? country(team.mainLeagueCountry)
+      : null;
+
+    if (team.mainLeague) {
+      return showCountry && countryName
+        ? `${team.mainLeague} (${countryName})`
+        : team.mainLeague;
+    }
+
+    // Только страна (например, матч сборных).
+    return countryName;
   };
 
   return (
