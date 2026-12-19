@@ -114,7 +114,6 @@ export const ruMessages: Messages = {
   matchRow: {
     addFav: 'В избранное',
     removeFav: 'Убрать из избранного',
-    handicap: 'Матч с большой форой: клуб TIER 1/2 против клуба не из своего TIER',
   },
   matches: {
     allFavFiltered: 'Все избранные матчи отфильтрованы',

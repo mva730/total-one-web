@@ -5,6 +5,8 @@ export interface Team {
   code?: string;
   country?: string;
   winner?: boolean;
+  /** Основная лига клуба — подпись «Команда (Лига)» у матчей с форой. */
+  mainLeague?: string;
 }
 
 export interface League {

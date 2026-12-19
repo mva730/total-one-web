@@ -112,7 +112,6 @@ export const enMessages = {
   matchRow: {
     addFav: 'Add to favourites',
     removeFav: 'Remove from favourites',
-    handicap: 'Handicap match: a tier 1/2 club vs a club outside its tier',
   },
   matches: {
     allFavFiltered: 'All favourite matches filtered out',

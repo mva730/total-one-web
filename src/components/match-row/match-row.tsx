@@ -50,30 +50,6 @@ const ProbCell = ({
   );
 };
 
-/**
- * Индикатор «матч с большой форой»: красный треугольник с восклицательным
- * знаком. Inline SVG вместо ассета — не зависит от темы и ретины.
- */
-const HandicapBadge = ({ label }: { label: string }) => (
-  <span
-    className={styles.handicap}
-    role="img"
-    aria-label={label}
-    title={label}
-  >
-    <svg viewBox="0 0 16 14" width="14" height="13" aria-hidden="true">
-      <path d="M8 1.2 15 12.8H1z" fill="currentColor" />
-      <path
-        d="M8 5.2v4"
-        stroke="#fff"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-      />
-      <circle cx="8" cy="11" r="0.9" fill="#fff" />
-    </svg>
-  </span>
-);
-
 const MatchRowComponent = ({
   match,
   onSelectMatch,
@@ -145,6 +121,8 @@ const MatchRowComponent = ({
 
   const renderTeam = (side: 'home' | 'away') => {
     const team = match.teams[side];
+    // У матчей с форой после имени команды показываем её основную лигу.
+    const mainLeague = match.isHandicapMatch ? team.mainLeague : undefined;
     return (
       <div className={styles.team}>
         <TeamLogo name={team.name} logo={team.logo} showImage={sl} />
@@ -154,6 +132,9 @@ const MatchRowComponent = ({
           }`}
         >
           {team.name}
+          {mainLeague && (
+            <span className={styles.teamLeague}> ({mainLeague})</span>
+          )}
         </span>
       </div>
     );
@@ -218,10 +199,6 @@ const MatchRowComponent = ({
             {awayFTScore}
           </span>
         </div>
-      )}
-
-      {match.isHandicapMatch && (
-        <HandicapBadge label={t('matchRow.handicap')} />
       )}
 
       <div className={styles.status}>
@@ -289,6 +266,8 @@ export const MatchRow = memo(MatchRowComponent, (prev, next) => {
     a.score?.halftime?.home === b.score?.halftime?.home &&
     a.score?.halftime?.away === b.score?.halftime?.away &&
     a.isHandicapMatch === b.isHandicapMatch &&
+    a.teams.home.mainLeague === b.teams.home.mainLeague &&
+    a.teams.away.mainLeague === b.teams.away.mainLeague &&
     evalEqual(a.evaluation, b.evaluation) &&
     prev.isFavourite === next.isFavourite &&
     prev.isTopLeague === next.isTopLeague &&

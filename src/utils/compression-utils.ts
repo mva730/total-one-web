@@ -35,12 +35,14 @@ export class CompressionUtils {
           name: compressedData.t?.h?.n || '',
           logo: compressedData.t?.h?.l || '',
           winner: compressedData.t?.h?.w,
+          mainLeague: compressedData.t?.h?.lg,
         },
         away: {
           id: compressedData.t?.a?.i || 0,
           name: compressedData.t?.a?.n || '',
           logo: compressedData.t?.a?.l || '',
           winner: compressedData.t?.a?.w,
+          mainLeague: compressedData.t?.a?.lg,
         },
       },
       goals: {

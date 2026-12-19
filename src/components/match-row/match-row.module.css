@@ -92,6 +92,12 @@
   font-weight: 700;
 }
 
+/* Основная лига клуба в подписи «Команда (Лига)» у матчей с форой. */
+.teamLeague {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
 .scores {
   flex: none;
   display: flex;
@@ -126,16 +132,6 @@
   text-align: center;
   font-size: 12px;
   color: var(--text-muted);
-}
-
-/* Матч с большой форой: красный треугольник с «!» перед статусом. */
-.handicap {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  color: var(--c-red);
 }
 
 .live {
