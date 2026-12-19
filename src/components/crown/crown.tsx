@@ -5,8 +5,8 @@ export const Crown = ({ label }: { label?: string }) => (
   <svg
     className={styles.crown}
     viewBox="0 0 16 16"
-    width="13"
-    height="13"
+    width="26"
+    height="26"
     role="img"
     aria-label={label}
     aria-hidden={label ? undefined : true}
