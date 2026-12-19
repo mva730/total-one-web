@@ -83,6 +83,26 @@ const PredictionRow = ({
 
   const { home, away } = match.teams;
 
+  // Лиги команд показываем, когда они из разных лиг (и это не сборные).
+  // Страну добавляем, только если лиги из разных стран.
+  const showLeagues = Boolean(
+    match.isDifferentLeagues && (home.mainLeague || away.mainLeague),
+  );
+  // Страну пишем, только когда обе страны известны и они разные.
+  const showCountry = Boolean(
+    showLeagues &&
+      home.mainLeagueCountry &&
+      away.mainLeagueCountry &&
+      home.mainLeagueCountry !== away.mainLeagueCountry,
+  );
+
+  const leagueLabel = (team: typeof home) => {
+    if (!showLeagues || !team.mainLeague) return null;
+    return showCountry && team.mainLeagueCountry
+      ? `${team.mainLeague} (${team.mainLeagueCountry})`
+      : team.mainLeague;
+  };
+
   return (
     <div className={styles.prediction}>
       <button
@@ -102,15 +122,27 @@ const PredictionRow = ({
           { team: home, side: 'home' as const },
           { team: away, side: 'away' as const },
         ].map(({ team, side }) => (
-          <div key={side} className={styles.predTeam}>
+          <div
+            key={side}
+            className={`${styles.predTeam} ${
+              showLeagues ? styles.predTeamWithLeague : ''
+            }`}
+          >
             <TeamLogo name={team.name} logo={team.logo} showImage={sl} />
-            <span
-              className={`${styles.predTeamName} ${
-                winner === side ? styles.bold : ''
-              }`}
-            >
-              {team.name}
-            </span>
+            <div className={styles.predTeamText}>
+              <span
+                className={`${styles.predTeamName} ${
+                  winner === side ? styles.bold : ''
+                }`}
+              >
+                {team.name}
+              </span>
+              {leagueLabel(team) && (
+                <span className={styles.predTeamLeague}>
+                  {leagueLabel(team)}
+                </span>
+              )}
+            </div>
           </div>
         ))}
       </div>

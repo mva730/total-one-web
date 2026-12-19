@@ -5,8 +5,10 @@ export interface Team {
   code?: string;
   country?: string;
   winner?: boolean;
-  /** Основная лига клуба — подпись «Команда (Лига)» у матчей с форой. */
+  /** Основная лига клуба — подпись под названием на экране матча. */
   mainLeague?: string;
+  /** Страна лиги (показывается, если страны команд разные). */
+  mainLeagueCountry?: string;
 }
 
 export interface League {
@@ -73,6 +75,8 @@ export interface IFixtureData {
    * Считается на сервере (флаг `hcap` в light-фикстуре).
    */
   isHandicapMatch?: boolean;
+  /** Команды из разных лиг — на экране матча показываем подписи лиг. */
+  isDifferentLeagues?: boolean;
 }
 
 export interface ExternalEnrichedFixture {

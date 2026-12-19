@@ -92,12 +92,6 @@
   font-weight: 700;
 }
 
-/* Основная лига клуба в подписи «Команда (Лига)» у матчей с форой. */
-.teamLeague {
-  color: var(--text-muted);
-  font-weight: 400;
-}
-
 .scores {
   flex: none;
   display: flex;

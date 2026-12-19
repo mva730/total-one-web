@@ -64,6 +64,28 @@
   height: 32px;
 }
 
+/* Под названием команды появляется лига — строке нужно чуть больше высоты. */
+.predTeamWithLeague {
+  height: 40px;
+}
+
+.predTeamText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.predTeamLeague {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
 .predTeamName {
   min-width: 0;
   overflow: hidden;

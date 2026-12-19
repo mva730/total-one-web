@@ -121,8 +121,6 @@ const MatchRowComponent = ({
 
   const renderTeam = (side: 'home' | 'away') => {
     const team = match.teams[side];
-    // У матчей с форой после имени команды показываем её основную лигу.
-    const mainLeague = match.isHandicapMatch ? team.mainLeague : undefined;
     return (
       <div className={styles.team}>
         <TeamLogo name={team.name} logo={team.logo} showImage={sl} />
@@ -132,9 +130,6 @@ const MatchRowComponent = ({
           }`}
         >
           {team.name}
-          {mainLeague && (
-            <span className={styles.teamLeague}> ({mainLeague})</span>
-          )}
         </span>
       </div>
     );
@@ -266,8 +261,6 @@ export const MatchRow = memo(MatchRowComponent, (prev, next) => {
     a.score?.halftime?.home === b.score?.halftime?.home &&
     a.score?.halftime?.away === b.score?.halftime?.away &&
     a.isHandicapMatch === b.isHandicapMatch &&
-    a.teams.home.mainLeague === b.teams.home.mainLeague &&
-    a.teams.away.mainLeague === b.teams.away.mainLeague &&
     evalEqual(a.evaluation, b.evaluation) &&
     prev.isFavourite === next.isFavourite &&
     prev.isTopLeague === next.isTopLeague &&
