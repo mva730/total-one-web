@@ -13,11 +13,13 @@ const Cell = ({
   active = false,
   onClick,
   disabled,
+  title,
 }: {
   children?: React.ReactNode;
   active?: boolean;
   onClick?: () => void;
   disabled?: boolean;
+  title?: string;
 }) =>
   onClick ? (
     <button
@@ -26,6 +28,7 @@ const Cell = ({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
+      title={title}
     >
       {children}
     </button>
@@ -90,6 +93,7 @@ const TopControlsComponent = ({
   showFirstHalfInProgress = false,
   showSecondHalfInProgress = false,
   hideFinishedMatches = false,
+  isHandicapMatch = false,
   onToggleFirstHalfFilter,
   onToggleProbabilityFilter,
   onToggleTotal3Filter,
@@ -97,6 +101,7 @@ const TopControlsComponent = ({
   onToggleFirstHalfInProgressFilter,
   onToggleSecondHalfInProgressFilter,
   onToggleHideFinishedMatches,
+  onToggleHandicapMatches,
   onSetSortWithOrder,
   onResetFilters,
   loading,
@@ -113,6 +118,7 @@ const TopControlsComponent = ({
     showFirstHalfInProgress ||
     showSecondHalfInProgress ||
     hideFinishedMatches ||
+    isHandicapMatch ||
     sortType !== 'time' ||
     timeSortOrder !== 'asc' ||
     prob1hSortOrder !== 'asc' ||
@@ -146,6 +152,9 @@ const TopControlsComponent = ({
     } else if (hideFinishedMatches) {
       out.push(t('filters.chipHideFinished'));
     }
+    if (isHandicapMatch) {
+      out.push(t('filters.chipHandicap'));
+    }
     if (sortType === '1h_total_1') {
       out.push(
         t('filters.chipSort1h', { order: sortOrderLabel(prob1hSortOrder) }),
@@ -174,6 +183,7 @@ const TopControlsComponent = ({
     showFirstHalfInProgress,
     showSecondHalfInProgress,
     hideFinishedMatches,
+    isHandicapMatch,
     sortType,
     prob1hSortOrder,
     probFtSortOrder,
@@ -306,6 +316,15 @@ const TopControlsComponent = ({
                 </>
               )}
               <Cell />
+              <Cell
+                active={isHandicapMatch}
+                onClick={onToggleHandicapMatches}
+                title={t('filters.chipHandicap')}
+              >
+                <span className={styles.cellHandicap}>
+                  {t('filters.handicap')}
+                </span>
+              </Cell>
               <button
                 type="button"
                 className={styles.reset}

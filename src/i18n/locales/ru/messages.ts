@@ -77,6 +77,8 @@ export const ruMessages: Messages = {
     chipSort1h: '1Т > 0.5, {{order}}',
     chipSortFt15: 'М > 1.5, {{order}}',
     chipSortFt25: 'М > 2.5, {{order}}',
+    handicap: 'ФОРА',
+    chipHandicap: 'Матчи с форой',
   },
   accuracy: {
     title: 'Точность',
@@ -112,6 +114,7 @@ export const ruMessages: Messages = {
   matchRow: {
     addFav: 'В избранное',
     removeFav: 'Убрать из избранного',
+    handicap: 'Матч с большой форой: клуб TIER 1/2 против клуба не из своего TIER',
   },
   matches: {
     allFavFiltered: 'Все избранные матчи отфильтрованы',

@@ -78,6 +78,7 @@ export class CompressionUtils {
       isFavourite: false,
       isLive: this.isLiveStatus(compressedData.f?.s),
       localDate: compressedData.d,
+      isHandicapMatch: compressedData.hcap === 1,
     };
 
     return decompressed;

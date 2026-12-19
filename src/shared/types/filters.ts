@@ -12,6 +12,8 @@ export interface FilterState {
   showAccuracy: boolean;
   showSchedule: boolean;
   hideFinishedMatches: boolean;
+  /** Только матчи с большой форой (TIER 1/2 против команды не из этого TIER). */
+  isHandicapMatch: boolean;
 
   firstHalfTotal1Threshold: number | null;
   fullTimeTotal2Threshold: number | null;

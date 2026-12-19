@@ -66,6 +66,11 @@ export interface IFixtureData {
   isFavourite: boolean;
   isLive: boolean;
   localDate: string;
+  /**
+   * Матч с большой форой: команда TIER 1/2 против команды не из этого TIER.
+   * Считается на сервере (флаг `hcap` в light-фикстуре).
+   */
+  isHandicapMatch?: boolean;
 }
 
 export interface ExternalEnrichedFixture {

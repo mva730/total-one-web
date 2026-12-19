@@ -125,6 +125,14 @@
   background: transparent;
 }
 
+/* HANDICAP в нижней строке колонки — длинное слово в узкой ячейке. */
+.cellHandicap {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
 .reset {
   height: 28px;
   border-radius: 6px;

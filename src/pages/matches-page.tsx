@@ -64,6 +64,7 @@ export const MatchesPage = () => {
     toggleTotal3Filter,
     toggleFirstHalfFilter,
     toggleHideFinishedMatches,
+    toggleHandicapMatches,
     setSortWithOrder,
   } = useFilters();
 
@@ -156,6 +157,10 @@ export const MatchesPage = () => {
       !filters.showLiveOnly
     ) {
       result = result.filter(m => !isFinished(m));
+    }
+
+    if (filters.isHandicapMatch) {
+      result = result.filter(m => m.isHandicapMatch === true);
     }
 
     if (predictionFilter) {
@@ -378,7 +383,8 @@ export const MatchesPage = () => {
       filters.showZeroZeroOnly ||
       filters.showFirstHalfInProgress ||
       filters.showSecondHalfInProgress ||
-      filters.hideFinishedMatches;
+      filters.hideFinishedMatches ||
+      filters.isHandicapMatch;
 
     if (hasBefore && !hasAfter && (hasActiveFilters || predictionFilter)) {
       return {
@@ -518,6 +524,7 @@ export const MatchesPage = () => {
               showFirstHalfInProgress={filters.showFirstHalfInProgress}
               showSecondHalfInProgress={filters.showSecondHalfInProgress}
               hideFinishedMatches={filters.hideFinishedMatches}
+              isHandicapMatch={filters.isHandicapMatch}
               onToggleFirstHalfFilter={toggleFirstHalfFilter}
               onToggleProbabilityFilter={toggleProbabilityFilter}
               onToggleTotal3Filter={toggleTotal3Filter}
@@ -525,6 +532,7 @@ export const MatchesPage = () => {
               onToggleFirstHalfInProgressFilter={toggleFirstHalfInProgressFilter}
               onToggleSecondHalfInProgressFilter={toggleSecondHalfInProgressFilter}
               onToggleHideFinishedMatches={toggleHideFinishedMatches}
+              onToggleHandicapMatches={toggleHandicapMatches}
               onSetSortWithOrder={setSortWithOrder}
               onResetFilters={resetFilters}
               loading={isAppLoading}

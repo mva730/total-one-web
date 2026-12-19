@@ -75,6 +75,8 @@ export const enMessages = {
     chipSort1h: '1H > 0.5, {{order}}',
     chipSortFt15: 'FT > 1.5, {{order}}',
     chipSortFt25: 'FT > 2.5, {{order}}',
+    handicap: 'HCP',
+    chipHandicap: 'Handicap matches',
   },
   accuracy: {
     title: 'Accuracy',
@@ -110,6 +112,7 @@ export const enMessages = {
   matchRow: {
     addFav: 'Add to favourites',
     removeFav: 'Remove from favourites',
+    handicap: 'Handicap match: a tier 1/2 club vs a club outside its tier',
   },
   matches: {
     allFavFiltered: 'All favourite matches filtered out',

@@ -128,6 +128,16 @@
   color: var(--text-muted);
 }
 
+/* Матч с большой форой: красный треугольник с «!» перед статусом. */
+.handicap {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  color: var(--c-red);
+}
+
 .live {
   color: var(--c-red);
   font-weight: 700;

@@ -14,6 +14,7 @@ export interface TopControlsProps {
   showFirstHalfInProgress?: boolean;
   showSecondHalfInProgress?: boolean;
   hideFinishedMatches?: boolean;
+  isHandicapMatch?: boolean;
 
   onToggleFirstHalfFilter: (threshold: number | null) => void;
   onToggleProbabilityFilter: (threshold: number | null) => void;
@@ -22,6 +23,7 @@ export interface TopControlsProps {
   onToggleFirstHalfInProgressFilter: () => void;
   onToggleSecondHalfInProgressFilter: () => void;
   onToggleHideFinishedMatches: (hide: boolean) => void;
+  onToggleHandicapMatches?: () => void;
   onSetSortWithOrder: (type: SortType, order: SortOrder) => void;
   onResetFilters: () => void;
 

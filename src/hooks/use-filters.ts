@@ -22,6 +22,7 @@ const defaultFilters: FilterState = {
   showFavourites: false,
   showAccuracy: false,
   showSchedule: true,
+  isHandicapMatch: false,
 };
 
 export const useFilters = () => {
@@ -119,6 +120,7 @@ export const useFilters = () => {
         fullTimeTotal2Threshold: null,
         fullTimeTotal3Threshold: null,
         hideFinishedMatches: false,
+        isHandicapMatch: false,
         sortType: 'time',
         timeSortOrder: 'asc',
         prob1hSortOrder: 'asc',
@@ -205,6 +207,10 @@ export const useFilters = () => {
     [updateFilter],
   );
 
+  const toggleHandicapMatches = useCallback(() => {
+    updateFilter('isHandicapMatch', !filters.isHandicapMatch);
+  }, [filters.isHandicapMatch, updateFilter]);
+
   const setSortWithOrder = useCallback(
     (type: FilterState['sortType'], order: 'asc' | 'desc') => {
       const sortOrderKey =
@@ -239,6 +245,7 @@ export const useFilters = () => {
     toggleFirstHalfInProgressFilter,
     toggleSecondHalfInProgressFilter,
     toggleTopLeagues,
+    toggleHandicapMatches,
     setSortWithOrder,
     setLiveMode,
     setFavouritesMode,
