@@ -30,11 +30,6 @@ import styles from './match-details-page.module.css';
 
 type TabType = 'home' | 'away' | 'h2h' | 'homeLast5' | 'awayLast5';
 
-interface LocationState {
-  match?: IFixtureData;
-  sl?: boolean;
-}
-
 // ---------- small presentational pieces ----------
 
 const FormLetters = ({ form }: { form: string }) => (
@@ -471,17 +466,14 @@ export const MatchDetailsPage = () => {
   const {
     getSingleMatch,
     loadMatchDetails,
-    isInitialLoadComplete,
     isFavourite,
     toggleFavourite,
     reportConnectionError,
     clearConnectionError,
     sl,
-    version,
   } = useMatchesContext();
 
   const fixtureId = Number(id);
-  const state = location.state as LocationState | null;
   const cachedDetails = useMemo(
     () =>
       Number.isFinite(fixtureId)
@@ -492,18 +484,17 @@ export const MatchDetailsPage = () => {
     [fixtureId],
   );
 
-  // Матч берём из списка (свежий счёт), из router state (переход из списка) или
-  // из самих enriched-данных — прямая ссылка не ждёт загрузки всего списка.
-  const [loadedMatch, setLoadedMatch] = useState<IFixtureData | undefined>(
-    () => cachedDetails?.fixture,
-  );
-  const match = useMemo(
-    () => getSingleMatch(fixtureId) ?? state?.match ?? loadedMatch,
-    // getSingleMatch reads from refs; `version` signals that the data changed
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fixtureId, state?.match, loadedMatch, version, isInitialLoadComplete],
-  );
-  const showLogos = sl || !!state?.sl;
+  // Данные матча — из enriched-ответа (matchByDirectLink). Единственное, что
+  // берём из списка, — свежий счёт/статус для сегодня/вчера: live-поллинг
+  // обновляет его раз в 20 с, а enriched — застывший снимок на момент ответа.
+  // Идентичность одна и та же (fixture.id), поэтому подмена безопасна.
+  const [matchByDirectLink, setMatchByDirectLink] = useState<
+    IFixtureData | undefined
+  >(cachedDetails?.fixture);
+  const matchFromLivePolling = getSingleMatch(fixtureId);
+
+  const match = matchFromLivePolling ?? matchByDirectLink;
+  const showLogos = sl;
 
   // Direct link / reload: details are not cached yet -> fetch them right away,
   // не дожидаясь загрузки списка матчей.
@@ -556,7 +547,9 @@ export const MatchDetailsPage = () => {
       if (result.success) {
         setFailure(null);
         clearConnectionError();
-        if (result.details?.fixture) setLoadedMatch(result.details.fixture);
+        if (result.details?.fixture) {
+          setMatchByDirectLink(result.details.fixture);
+        }
         setDetailsKey(k => k + 1);
       } else if (result.notFound) {
         // Такого матча нет — никакого «Повторите запрос позже» и авто-ретраев.

@@ -12,6 +12,8 @@ import type { IFixtureData } from '../types';
  *  3) запрос деталей: успех → прячем спиннер и открываем матч,
  *     неудача → прячем спиннер и показываем «Повторите запрос позже».
  * Баннер «Восстанавливаем подключение…» ведёт за собой loadMatchDetails.
+ * В router state ничего не передаём: экрану нужен только id из URL, а данные
+ * он берёт из enriched (из кеша, если детали уже грузили).
  */
 export const useMatchSelection = () => {
   const navigate = useNavigate();
@@ -20,7 +22,6 @@ export const useMatchSelection = () => {
     reportConnectionError,
     clearConnectionError,
     showConnectionNotice,
-    sl,
   } = useMatchesContext();
   const [matchLoading, setMatchLoading] = useState(false);
 
@@ -31,7 +32,7 @@ export const useMatchSelection = () => {
 
       // Уже загружали — открываем сразу, без спиннера и запроса.
       if (cache.getMatchDetailsCacheByMatchIdSync(fixtureId)) {
-        navigate(`/match/${fixtureId}`, { state: { match, sl } });
+        navigate(`/match/${fixtureId}`);
         return;
       }
 
@@ -51,7 +52,7 @@ export const useMatchSelection = () => {
 
         if (result.success) {
           // Сначала переход, потом снятие баннера — иначе виден «прыжок».
-          navigate(`/match/${fixtureId}`, { state: { match, sl } });
+          navigate(`/match/${fixtureId}`);
           clearConnectionError();
         } else {
           showConnectionNotice();
@@ -65,7 +66,6 @@ export const useMatchSelection = () => {
     },
     [
       navigate,
-      sl,
       loadMatchDetails,
       reportConnectionError,
       clearConnectionError,
