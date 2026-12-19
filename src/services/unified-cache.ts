@@ -7,7 +7,7 @@ export interface MatchDetailsScreenCache
     IInternalEnrichedFixture {}
 
 /** Ключ снапшота матчей в sessionStorage (сессия = окно/вкладка). */
-const SESSION_MATCHES_KEY = 'total_one:session_matches:v2';
+const SESSION_MATCHES_KEY = 'total_one:session_matches:v1';
 
 // ✅ ИНТЕРФЕЙС ДЛЯ ИЗБРАННЫХ ID
 export interface FavouriteIdsCache extends CacheableData {
@@ -163,8 +163,7 @@ export class UnifiedMatchesCache {
 
   private constructor() {
     this.matchDetailsScreenCache = new CacheManager<MatchDetailsScreenCache>(
-      // v2: сброс старых ответов без подписей лиг (кэш живёт 7 дней).
-      'match_details_v2',
+      'match_details',
       7 * 24 * 60 * 60 * 1000, // 7 дней
     );
     this.topLeaguesCache = new CacheManager<TopLeaguesCache>(
