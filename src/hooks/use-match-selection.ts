@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useMatchesContext } from '../contexts/matches-context';
 import { UnifiedMatchesCache } from '../services/unified-cache';
-import { waitForMinLoading } from '../utils/time-utils';
+import { waitForMinLoading, waitForNextPaint } from '../utils/time-utils';
 import type { IFixtureData } from '../types';
 
 /**
@@ -51,9 +52,12 @@ export const useMatchSelection = () => {
         await waitForMinLoading(startedAt);
 
         if (result.success) {
-          // Спиннер убираем ДО перехода: браузер снимает «снимок» списка для
-          // жеста «назад», и спиннер не должен попасть в этот кадр.
-          setMatchLoading(false);
+          // Спиннер снимаем синхронно (flushSync) и ждём кадр без него —
+          // только потом переходим: снимок списка для жеста «назад» берётся
+          // из последнего отрисованного кадра, поэтому спиннер, снятый в том
+          // же кадре, что и переход, оставался бы на снимке при свайпе.
+          flushSync(() => setMatchLoading(false));
+          await waitForNextPaint();
           navigate(`/match/${fixtureId}`);
           // Баннер снимаем после перехода — иначе виден «прыжок».
           clearConnectionError();
