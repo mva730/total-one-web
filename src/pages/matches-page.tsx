@@ -22,6 +22,7 @@ import { useMatchesContext } from '../contexts/matches-context';
 import { useTopLeaguesContext } from '../contexts/top-leagues-context';
 import { useDateManagement } from '../hooks/use-date-management';
 import { useBootState } from '../hooks/use-boot-state';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useFilters } from '../hooks/use-filters';
 import { useMatchSelection } from '../hooks/use-match-selection';
 import {
@@ -88,6 +89,8 @@ export const MatchesPage = () => {
   const { phase: bootPhase } = useBootState();
 
   const { handleSelectMatch, matchLoading } = useMatchSelection();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { today, selectedDate, availableDates, setSelectedDate } =
     useDateManagement();
 
@@ -321,6 +324,18 @@ export const MatchesPage = () => {
     },
     [loadMatchesForDate, loadWeeklyReportData, selectedDate, setSelectedDate],
   );
+
+  // Возврат по прямой ссылке на матч: открываем список на дне матча.
+  // Дату передаёт экран матча в router state; применяем один раз и сразу чистим
+  // state, чтобы ручной выбор даты не перебивался следующими возвратами.
+  const pendingDate = (location.state as { date?: string } | null)?.date;
+
+  useEffect(() => {
+    if (!pendingDate) return;
+    navigate(location.pathname, { replace: true, state: null });
+    if (pendingDate !== selectedDate) void handleDateChange(pendingDate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingDate]);
 
   const handleToggleFavourite = useCallback(
     (match: IFixtureData) => {

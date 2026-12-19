@@ -51,8 +51,11 @@ export const useMatchSelection = () => {
         await waitForMinLoading(startedAt);
 
         if (result.success) {
-          // Сначала переход, потом снятие баннера — иначе виден «прыжок».
+          // Спиннер убираем ДО перехода: браузер снимает «снимок» списка для
+          // жеста «назад», и спиннер не должен попасть в этот кадр.
+          setMatchLoading(false);
           navigate(`/match/${fixtureId}`);
+          // Баннер снимаем после перехода — иначе виден «прыжок».
           clearConnectionError();
         } else {
           showConnectionNotice();

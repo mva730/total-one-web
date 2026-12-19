@@ -591,9 +591,26 @@ export const MatchDetailsPage = () => {
     return () => window.removeEventListener('online', retry);
   }, [failure]);
 
+  /** День матча в формате списка ('YYYY-MM-DD'). */
+  const matchCalendarDate = (fixture?: IFixtureData): string | null => {
+    const value = fixture?.localDate ?? fixture?.fixture.date;
+    if (!value) return null;
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? null
+      : date.toLocaleDateString('en-CA');
+  };
+
   const handleBack = () => {
-    if (location.key !== 'default') navigate(-1);
-    else navigate('/', { replace: true });
+    // Пришли из списка — возвращаемся туда же (он не размонтировался).
+    if (location.key !== 'default') {
+      navigate(-1);
+      return;
+    }
+
+    // Прямая ссылка: возвращаемся в список на день матча.
+    const date = matchCalendarDate(match);
+    navigate('/', { replace: true, state: date ? { date } : null });
   };
 
   // Старт (бут) не готов — показываем «скромный пустой экран»: карточку,
