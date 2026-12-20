@@ -8,6 +8,7 @@ const POLL_MS = 60 * 1000;
  * Держит серверный paid-статус актуальным:
  *  - при старте приложения;
  *  - при возврате вкладки в foreground;
+ *  - при восстановлении сети;
  *  - раз в сутки;
  *  - поллинг раз в минуту (вход с другого устройства гасит доступ).
  */
@@ -22,7 +23,14 @@ export const useAccountStatus = () => {
       if (document.visibilityState === 'visible') void refreshStatus();
     };
 
+    const handleOnline = () => {
+      // Не ждём минутный поллинг: сразу проверяем статус и обновляем
+      // subscription-cookie, если сеть только что вернулась.
+      void refreshStatus();
+    };
+
     document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('online', handleOnline);
 
     const dailyTimer = window.setInterval(() => {
       void refreshStatus();
@@ -34,6 +42,7 @@ export const useAccountStatus = () => {
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('online', handleOnline);
       window.clearInterval(dailyTimer);
       window.clearInterval(pollTimer);
     };
