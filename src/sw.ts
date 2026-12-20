@@ -42,3 +42,19 @@ registerRoute(
 );
 
 self.skipWaiting();
+
+// После активации новой версии перезагружаем открытые окна PWA, чтобы они
+// не остались на старом JS (например, со старыми API-путями). Повторной
+// активации без нового деплоя не будет, поэтому цикла здесь нет.
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window' });
+      await Promise.all(
+        windows.map(client =>
+          client.navigate(client.url).catch(() => undefined),
+        ),
+      );
+    })(),
+  );
+});
