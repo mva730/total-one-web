@@ -107,6 +107,17 @@ export const MatchesPage = () => {
   const { today, selectedDate, availableDates, setSelectedDate } =
     useDateManagement();
 
+  // Если статус стал paid после загрузки списка, данные могли прийти без
+  // платных полей (entitlement выставляется в ответе /auth/status). Перезапрашиваем.
+  const prevPremiumRef = useRef(isPremium);
+  useEffect(() => {
+    const wasPremium = prevPremiumRef.current;
+    prevPremiumRef.current = isPremium;
+    if (isPremium && !wasPremium) {
+      void loadMatchesForDate(selectedDate);
+    }
+  }, [isPremium, selectedDate, loadMatchesForDate]);
+
   const sortOrder: SortOrder = useMemo(() => {
     switch (effectiveSortType) {
       case 'time':

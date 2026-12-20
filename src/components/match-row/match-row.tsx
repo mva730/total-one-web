@@ -227,7 +227,7 @@ const MatchRowComponent = ({
               colorFn={colorFn}
               compact={isPremium}
             />
-            {isPremium && (
+            {isPremium && evaluation.total3Match && (
               <ProbCell
                 label="2.5"
                 value={Math.round(evaluation.total3Match.probability)}
@@ -249,7 +249,7 @@ const evalEqual = (a?: IFixtureData['evaluation'], b?: IFixtureData['evaluation'
   return (
     a.total1FirstHalf.probability === b.total1FirstHalf.probability &&
     a.total2Match.probability === b.total2Match.probability &&
-    a.total3Match.probability === b.total3Match.probability
+    a.total3Match?.probability === b.total3Match?.probability
   );
 };
 

@@ -53,8 +53,8 @@ export const sortMatches = (
         if (!evaluationA || !evaluationB) comparison = 0;
         else
           comparison =
-            evaluationA.total3Match.probability -
-            evaluationB.total3Match.probability;
+            (evaluationA.total3Match?.probability ?? 0) -
+            (evaluationB.total3Match?.probability ?? 0);
         break;
 
       default:
