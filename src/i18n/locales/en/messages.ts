@@ -221,6 +221,7 @@ export const enMessages = {
     supportSent: 'Message sent',
     supportEmpty: 'No support requests yet',
     supportError: 'Could not send. Try again.',
+    supportSentHint: 'We sent a confirmation to your email.',
     supportStatusTodo: 'Todo',
     supportStatusInProgress: 'In progress',
     supportStatusDone: 'Done',

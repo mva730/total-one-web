@@ -84,28 +84,16 @@ export const subscribe = (outcome: AccountOutcome) =>
 export const logout = () =>
   request<BasicResponse>('/auth/logout', { method: 'POST' });
 
-export type SupportStatus = 'todo' | 'in_progress' | 'done' | 'wont_do';
-
-export interface SupportReply {
-  id: number;
-  message: string;
-  created_at: string;
+export interface SupportResponse extends BasicResponse {
+  id?: number;
 }
 
-export interface SupportTicket {
-  id: number;
-  status: SupportStatus;
-  message: string;
-  created_at: string;
-  updated_at: string;
-  replies: SupportReply[];
-}
-
-export const createSupportTicket = (message: string) =>
-  request<SupportTicket>('/support/tickets', {
+export const createSupportTicket = (
+  email: string,
+  message: string,
+  locale: string,
+) =>
+  request<SupportResponse>('/support/tickets', {
     method: 'POST',
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ email, message, locale }),
   });
-
-export const getSupportTickets = () =>
-  request<SupportTicket[]>('/support/tickets');
