@@ -40,3 +40,15 @@
     display: none;
   }
 }
+
+/* В тёмной теме светло-серый фон из палитры не читается (белый текст на
+   светлом). Берём «приподнятый» фон темы. */
+:global(.theme-dark) .accountButton {
+  background: var(--bg-elevated);
+  color: var(--text);
+}
+
+:global(.theme-dark) .accountButtonPremium {
+  background: color-mix(in srgb, var(--c-green, #38c172) 30%, var(--bg-elevated));
+  color: var(--text);
+}
