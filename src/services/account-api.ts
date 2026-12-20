@@ -58,28 +58,28 @@ export const extractErrorCode = (
   return 'unknown_error';
 };
 
-export const getStatus = () => request<StatusResponse>('/api/status');
+export const getStatus = () => request<StatusResponse>('/api/subscription/status');
 
 export const pollStatus = () =>
-  request<StatusResponse>('/api/poll', { method: 'POST' });
+  request<StatusResponse>('/api/subscription/poll', { method: 'POST' });
 
 export const requestLoginCode = (email: string, locale: string) =>
-  request<BasicResponse>('/api/auth/request-code', {
+  request<BasicResponse>('/api/subscription/auth/request-code', {
     method: 'POST',
     body: JSON.stringify({ email, locale }),
   });
 
 export const verifyLoginCode = (email: string, code: string) =>
-  request<BasicResponse>('/api/auth/verify-code', {
+  request<BasicResponse>('/api/subscription/auth/verify-code', {
     method: 'POST',
     body: JSON.stringify({ email, code }),
   });
 
 export const subscribe = (outcome: AccountOutcome) =>
-  request<SubscribeResponse>('/api/subscribe', {
+  request<SubscribeResponse>('/api/subscription/subscribe', {
     method: 'POST',
     body: JSON.stringify({ outcome }),
   });
 
 export const logout = () =>
-  request<BasicResponse>('/api/logout', { method: 'POST' });
+  request<BasicResponse>('/api/subscription/logout', { method: 'POST' });
