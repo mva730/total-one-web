@@ -356,8 +356,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 {supportSent && (
                   <p className={styles.success}>
                     {t('account.supportSent')}
-                    <br />
-                    {t('account.supportSentHint')}
                   </p>
                 )}
                 <button

@@ -223,7 +223,6 @@ export const ruMessages: Messages = {
     supportSent: 'Обращение отправлено',
     supportEmpty: 'Обращений пока нет',
     supportError: 'Не удалось отправить. Повторите.',
-    supportSentHint: 'Мы отправили подтверждение на вашу почту.',
     supportStatusTodo: 'Новое',
     supportStatusInProgress: 'В работе',
     supportStatusDone: 'Решено',
