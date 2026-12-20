@@ -21,7 +21,7 @@ const errorKeyByCode: Record<string, string> = {
 };
 
 export const AccountPopup = ({ onClose }: AccountPopupProps) => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const isPremium = usePremium(s => s.isPremium);
   const signedIn = usePremium(s => s.signedIn);
   const email = usePremium(s => s.email);
@@ -50,7 +50,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const handleRequestCode = async (event: React.FormEvent) => {
     event.preventDefault();
     const normalized = emailInput.trim().toLowerCase();
-    const ok = await requestCode(normalized);
+    const ok = await requestCode(normalized, locale);
     if (ok) {
       setLastSentTo(normalized);
       setCodeInput('');
@@ -218,7 +218,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                   type="button"
                   className={styles.secondary}
                   disabled={isLoading}
-                  onClick={() => void requestCode(emailInput)}
+                  onClick={() => void requestCode(emailInput, locale)}
                 >
                   {t('account.resend')}
                 </button>

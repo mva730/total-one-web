@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Locale } from '../i18n/locales';
 import type { AccountOutcome } from '../services/account-api';
 import {
   extractErrorCode,
@@ -23,7 +24,7 @@ interface PremiumState {
 
   refreshStatus: () => Promise<void>;
   poll: () => Promise<void>;
-  requestCode: (email: string) => Promise<boolean>;
+  requestCode: (email: string, locale: Locale) => Promise<boolean>;
   verifyCode: (email: string, code: string) => Promise<boolean>;
   subscribe: (outcome: AccountOutcome) => Promise<boolean>;
   logout: () => Promise<void>;
@@ -72,9 +73,9 @@ export const usePremium = create<PremiumState>(set => ({
     });
   },
 
-  requestCode: async (email: string) => {
+  requestCode: async (email: string, locale: Locale) => {
     set({ isLoading: true, error: null });
-    const result = await requestLoginCode(email.trim().toLowerCase());
+    const result = await requestLoginCode(email.trim().toLowerCase(), locale);
 
     if (!result.ok) {
       set({ isLoading: false, error: extractErrorCode(result) });

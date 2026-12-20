@@ -63,10 +63,10 @@ export const getStatus = () => request<StatusResponse>('/api/status');
 export const pollStatus = () =>
   request<StatusResponse>('/api/poll', { method: 'POST' });
 
-export const requestLoginCode = (email: string) =>
+export const requestLoginCode = (email: string, locale: string) =>
   request<BasicResponse>('/api/auth/request-code', {
     method: 'POST',
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, locale }),
   });
 
 export const verifyLoginCode = (email: string, code: string) =>
