@@ -315,7 +315,9 @@ const TopControlsComponent = ({
                   <Cell />
                 </>
               )}
-              {isPremium && (
+              {/* Без HCP оставляем пустую строку, чтобы Reset оставался
+                  последним и колонки не разъезжались по высоте. */}
+              {isPremium ? (
                 <Cell
                   active={isHandicapMatch}
                   onClick={onToggleHandicapMatches}
@@ -325,6 +327,8 @@ const TopControlsComponent = ({
                     {t('filters.handicap')}
                   </span>
                 </Cell>
+              ) : (
+                <Cell />
               )}
               <button
                 type="button"
