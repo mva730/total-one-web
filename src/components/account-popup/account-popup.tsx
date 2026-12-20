@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
-import type { AccountOutcome } from '../../services/account-api';
+import type {
+  AccountOutcome,
+  SupportTicket,
+} from '../../services/account-api';
+import {
+  createSupportTicket,
+  getSupportTickets,
+} from '../../services/account-api';
 import { usePremium } from '../../stores/premium';
 import styles from './account-popup.module.css';
 
@@ -39,6 +46,13 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const [lastSentTo, setLastSentTo] = useState<string | null>(null);
   /** Код, который уже отправляли автоматически: не дублируем запрос. */
   const autoSubmittedRef = useRef<string | null>(null);
+
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [supportMessage, setSupportMessage] = useState('');
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
+  const [supportLoading, setSupportLoading] = useState(false);
+  const [supportError, setSupportError] = useState<string | null>(null);
+  const [supportSent, setSupportSent] = useState(false);
 
   useEffect(() => {
     clearError();
@@ -89,6 +103,53 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const handleChangeEmail = () => {
     clearError();
     setStep('email');
+  };
+
+  useEffect(() => {
+    if (!signedIn) {
+      setSupportTickets([]);
+      return;
+    }
+
+    let cancelled = false;
+    void getSupportTickets().then(result => {
+      if (!cancelled && result.ok && Array.isArray(result.data)) {
+        setSupportTickets(result.data);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn, supportOpen]);
+
+  const handleSupportSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const message = supportMessage.trim();
+    if (!message || message.length > 1000) return;
+
+    setSupportLoading(true);
+    setSupportError(null);
+    setSupportSent(false);
+
+    const result = await createSupportTicket(message);
+
+    if (result.ok && result.data) {
+      setSupportTickets(prev => [result.data as SupportTicket, ...prev]);
+      setSupportMessage('');
+      setSupportSent(true);
+    } else {
+      setSupportError(t('account.supportError'));
+    }
+
+    setSupportLoading(false);
+  };
+
+  const supportStatusLabel: Record<SupportTicket['status'], string> = {
+    todo: t('account.supportStatusTodo'),
+    in_progress: t('account.supportStatusInProgress'),
+    done: t('account.supportStatusDone'),
+    wont_do: t('account.supportStatusWontDo'),
   };
 
   return (
@@ -167,6 +228,89 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
               >
                 {t('account.logout')}
               </button>
+
+              <section className={styles.section}>
+                <h3 className={styles.sectionTitle}>
+                  {t('account.supportTitle')}
+                </h3>
+                <button
+                  type="button"
+                  className={styles.supportWrite}
+                  onClick={() => {
+                    setSupportOpen(value => !value);
+                    setSupportSent(false);
+                  }}
+                >
+                  {t('account.supportWrite')}
+                </button>
+
+                {supportOpen && (
+                  <form className={styles.form} onSubmit={handleSupportSubmit}>
+                    <textarea
+                      className={styles.supportTextarea}
+                      maxLength={1000}
+                      value={supportMessage}
+                      onChange={event => {
+                        setSupportMessage(event.target.value);
+                        setSupportSent(false);
+                      }}
+                      placeholder={t('account.supportPlaceholder')}
+                      disabled={supportLoading}
+                      rows={4}
+                    />
+                    <div className={styles.counter}>
+                      {supportMessage.length}/1000
+                    </div>
+                    {supportError && (
+                      <p className={styles.error} role="alert">
+                        {supportError}
+                      </p>
+                    )}
+                    {supportSent && (
+                      <p className={styles.success}>
+                        {t('account.supportSent')}
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      className={styles.primary}
+                      disabled={
+                        supportLoading || !supportMessage.trim().length
+                      }
+                    >
+                      {supportLoading
+                        ? t('account.supportSending')
+                        : t('account.supportSend')}
+                    </button>
+                  </form>
+                )}
+
+                {supportTickets.length === 0 ? (
+                  <p className={styles.hint}>{t('account.supportEmpty')}</p>
+                ) : (
+                  <div className={styles.tickets}>
+                    {supportTickets.map(ticket => (
+                      <article key={ticket.id} className={styles.ticket}>
+                        <div className={styles.ticketHead}>
+                          <span>#{ticket.id}</span>
+                          <span className={styles.ticketStatus}>
+                            {supportStatusLabel[ticket.status]}
+                          </span>
+                        </div>
+                        <p className={styles.ticketMessage}>{ticket.message}</p>
+                        {ticket.replies.map(reply => (
+                          <div key={reply.id} className={styles.reply}>
+                            <span className={styles.replyLabel}>
+                              {t('account.supportReply')}
+                            </span>
+                            <p className={styles.replyText}>{reply.message}</p>
+                          </div>
+                        ))}
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
             </>
           ) : step === 'email' ? (
             <form className={styles.form} onSubmit={handleRequestCode}>

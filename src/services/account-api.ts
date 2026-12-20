@@ -83,3 +83,29 @@ export const subscribe = (outcome: AccountOutcome) =>
 
 export const logout = () =>
   request<BasicResponse>('/auth/logout', { method: 'POST' });
+
+export type SupportStatus = 'todo' | 'in_progress' | 'done' | 'wont_do';
+
+export interface SupportReply {
+  id: number;
+  message: string;
+  created_at: string;
+}
+
+export interface SupportTicket {
+  id: number;
+  status: SupportStatus;
+  message: string;
+  created_at: string;
+  updated_at: string;
+  replies: SupportReply[];
+}
+
+export const createSupportTicket = (message: string) =>
+  request<SupportTicket>('/support/tickets', {
+    method: 'POST',
+    body: JSON.stringify({ message }),
+  });
+
+export const getSupportTickets = () =>
+  request<SupportTicket[]>('/support/tickets');

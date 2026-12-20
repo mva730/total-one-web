@@ -78,6 +78,9 @@ export default defineConfig({
       '/logos': 'https://totalone.pro',
       '/flags': 'https://totalone.pro',
       '/api': 'https://totalone.pro',
+      '/auth': 'https://totalone.pro',
+      '/subscription': 'https://totalone.pro',
+      '/support': 'https://totalone.pro',
     },
   },
 });
