@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
 import type { AccountOutcome } from '../../services/account-api';
 import { usePremium } from '../../stores/premium';
@@ -37,11 +37,30 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const [emailInput, setEmailInput] = useState(email ?? '');
   const [codeInput, setCodeInput] = useState('');
   const [lastSentTo, setLastSentTo] = useState<string | null>(null);
+  /** Код, который уже отправляли автоматически: не дублируем запрос. */
+  const autoSubmittedRef = useRef<string | null>(null);
 
   useEffect(() => {
     clearError();
     return () => clearError();
   }, [clearError]);
+
+  // Как только в поле 6 цифр — сразу проверяем код, без кнопки «Войти».
+  // Ошибку покажем под полем; повторно тот же код не шлём (сброс — если
+  // пользователь стёр ввод и набрал заново).
+  useEffect(() => {
+    if (step !== 'code' || signedIn) return;
+
+    if (codeInput.length !== 6) {
+      autoSubmittedRef.current = null;
+      return;
+    }
+
+    if (isLoading || autoSubmittedRef.current === codeInput) return;
+
+    autoSubmittedRef.current = codeInput;
+    void verifyCode(emailInput, codeInput);
+  }, [codeInput, emailInput, isLoading, signedIn, step, verifyCode]);
 
   const errorText = error
     ? t(errorKeyByCode[error] ?? 'account.errorUnknown')
