@@ -2,7 +2,17 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const BASE = '/';
+/**
+ * База сборки: '/' для totalone.pro, '/web/' для превью на mva730.
+ * Задаётся через VITE_BASE_PATH, чтобы один и тот же код собирался под оба URL.
+ */
+const normalizeBase = (value?: string): string => {
+  const raw = (value ?? '/').trim() || '/';
+  const withLeading = raw.startsWith('/') ? raw : `/${raw}`;
+  return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
+};
+
+const BASE = normalizeBase(process.env.VITE_BASE_PATH);
 
 export default defineConfig({
   base: BASE,
@@ -67,6 +77,7 @@ export default defineConfig({
       '/fixtures': 'https://totalone.pro',
       '/logos': 'https://totalone.pro',
       '/flags': 'https://totalone.pro',
+      '/api': 'https://totalone.pro',
     },
   },
 });

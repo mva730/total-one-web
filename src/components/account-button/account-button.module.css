@@ -1,0 +1,42 @@
+.accountButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 6px 12px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--c-warning) 55%, var(--border));
+  background: var(--c-gray-200);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.accountButton:active {
+  transform: scale(0.97);
+}
+
+.accountButtonPremium {
+  border-color: color-mix(in srgb, var(--c-green, #38c172) 55%, var(--border));
+  background: color-mix(in srgb, var(--c-green, #38c172) 18%, var(--c-gray-200));
+}
+
+.accountIcon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 430px) {
+  .label {
+    display: none;
+  }
+}

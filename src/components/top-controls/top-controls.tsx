@@ -118,7 +118,7 @@ const TopControlsComponent = ({
     showFirstHalfInProgress ||
     showSecondHalfInProgress ||
     hideFinishedMatches ||
-    isHandicapMatch ||
+    (isPremium && isHandicapMatch) ||
     sortType !== 'time' ||
     timeSortOrder !== 'asc' ||
     prob1hSortOrder !== 'asc' ||
@@ -152,7 +152,7 @@ const TopControlsComponent = ({
     } else if (hideFinishedMatches) {
       out.push(t('filters.chipHideFinished'));
     }
-    if (isHandicapMatch) {
+    if (isPremium && isHandicapMatch) {
       out.push(t('filters.chipHandicap'));
     }
     if (sortType === '1h_total_1') {
@@ -315,15 +315,17 @@ const TopControlsComponent = ({
                   <Cell />
                 </>
               )}
-              <Cell
-                active={isHandicapMatch}
-                onClick={onToggleHandicapMatches}
-                title={t('filters.chipHandicap')}
-              >
-                <span className={styles.cellHandicap}>
-                  {t('filters.handicap')}
-                </span>
-              </Cell>
+              {isPremium && (
+                <Cell
+                  active={isHandicapMatch}
+                  onClick={onToggleHandicapMatches}
+                  title={t('filters.chipHandicap')}
+                >
+                  <span className={styles.cellHandicap}>
+                    {t('filters.handicap')}
+                  </span>
+                </Cell>
+              )}
               <button
                 type="button"
                 className={styles.reset}

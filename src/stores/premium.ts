@@ -1,102 +1,147 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
-import { webStorage } from '../common/web-storage';
+import type { AccountOutcome } from '../services/account-api';
+import {
+  extractErrorCode,
+  getStatus,
+  logout as logoutRequest,
+  pollStatus,
+  requestLoginCode,
+  subscribe as subscribeRequest,
+  verifyLoginCode,
+} from '../services/account-api';
 
-// Типы для состояния
+/**
+ * Серверный статус подписки — единственный источник истины.
+ * Клиент ничего не персистит: после перезагрузки статус приходит из /api/status.
+ */
 interface PremiumState {
-  // === СОСТОЯНИЕ ===
   isPremium: boolean;
+  signedIn: boolean;
+  email: string | null;
   isLoading: boolean;
   error: string | null;
 
-  // === ДЕЙСТВИЯ ===
-  // 🔧 РЕЖИМ ЗАГЛУШКИ (используем сейчас)
-  toggleMockPremium: () => void;
-  setMockPremium: (value: boolean) => void;
-
-  // 🔥 РЕАЛЬНАЯ ПРОВЕРКА (закомментировано для релиза)
-  // checkRealPremiumStatus: () => Promise<boolean>;
-  // purchaseRealPremium: () => Promise<void>;
-
-  // 🔄 ОБЩИЕ МЕТОДЫ
+  refreshStatus: () => Promise<void>;
+  poll: () => Promise<void>;
+  requestCode: (email: string) => Promise<boolean>;
+  verifyCode: (email: string, code: string) => Promise<boolean>;
+  subscribe: (outcome: AccountOutcome) => Promise<boolean>;
+  logout: () => Promise<void>;
+  clearError: () => void;
   reset: () => void;
 }
 
-export const usePremium = create<PremiumState>()(
-  persist(
-    (set, get) => ({
-      // === СОСТОЯНИЕ ===
-      isPremium: true, // ← временно: тотал 2.5 / premium UI по умолчанию
+export const usePremium = create<PremiumState>(set => ({
+  isPremium: false,
+  signedIn: false,
+  email: null,
+  isLoading: false,
+  error: null,
+
+  refreshStatus: async () => {
+    set({ isLoading: true });
+    const result = await getStatus();
+
+    if (!result.ok || !result.data) {
+      set({ isLoading: false });
+      return;
+    }
+
+    const paid = !!result.data.paid;
+    const signedIn = !!result.data.signedIn;
+
+    set({
+      isPremium: paid,
+      signedIn,
+      email: signedIn ? (result.data.email ?? null) : null,
       isLoading: false,
+    });
+  },
+
+  poll: async () => {
+    const result = await pollStatus();
+    if (!result.ok || !result.data) return;
+
+    const paid = !!result.data.paid;
+    const signedIn = !!result.data.signedIn;
+
+    set({
+      isPremium: paid,
+      signedIn,
+      email: signedIn ? (result.data.email ?? null) : null,
+    });
+  },
+
+  requestCode: async (email: string) => {
+    set({ isLoading: true, error: null });
+    const result = await requestLoginCode(email.trim().toLowerCase());
+
+    if (!result.ok) {
+      set({ isLoading: false, error: extractErrorCode(result) });
+      return false;
+    }
+
+    set({ isLoading: false });
+    return true;
+  },
+
+  verifyCode: async (email: string, code: string) => {
+    set({ isLoading: true, error: null });
+    const result = await verifyLoginCode(
+      email.trim().toLowerCase(),
+      code.trim(),
+    );
+
+    if (!result.ok) {
+      set({ isLoading: false, error: extractErrorCode(result) });
+      return false;
+    }
+
+    set({
+      isLoading: false,
+      isPremium: !!result.data?.paid,
+      signedIn: true,
+      email: email.trim().toLowerCase(),
+    });
+
+    // Синхронизируем premium_* cookie и точный paid-статус.
+    void usePremium.getState().refreshStatus();
+    return true;
+  },
+
+  subscribe: async (outcome: AccountOutcome) => {
+    set({ isLoading: true, error: null });
+    const result = await subscribeRequest(outcome);
+
+    if (!result.ok) {
+      set({ isLoading: false, error: extractErrorCode(result) });
+      return false;
+    }
+
+    set({ isLoading: false, isPremium: true });
+    void usePremium.getState().refreshStatus();
+    return true;
+  },
+
+  logout: async () => {
+    set({ isLoading: true, error: null });
+    await logoutRequest();
+    set({
+      isLoading: false,
+      isPremium: false,
+      signedIn: false,
+      email: null,
+    });
+  },
+
+  clearError: () => set({ error: null }),
+
+  reset: () =>
+    set({
+      isPremium: false,
+      signedIn: false,
+      email: null,
       error: null,
-
-      // === ДЕЙСТВИЯ (ACTIONS) ===
-
-      // 🔧 РЕЖИМ ЗАГЛУШКИ (используем сейчас)
-      toggleMockPremium: () => {
-        const current = get().isPremium;
-        set({ isPremium: !current });
-      },
-
-      setMockPremium: (value: boolean) => {
-        set({ isPremium: value });
-      },
-
-      // 🔥 РЕАЛЬНАЯ ПРОВЕРКА (закомментировано для релиза)
-      /*
-       checkRealPremiumStatus: async (): Promise<boolean> => {
-       set({ isLoading: true, error: null });
-
-       try {
-       // 1. Инициализация IAP
-       await RNIap.initConnection();
-
-       // 2. Запрос покупок у Apple
-       const purchases = await RNIap.getAvailablePurchases();
-
-       // 3. Ищем нашу покупку
-       const hasPremiumPurchase = purchases.some(purchase =>
-       purchase.productId === 'premium_monthly_999'
-       );
-
-       set({
-       isPremium: hasPremiumPurchase,
-       isLoading: false
-       });
-
-       return hasPremiumPurchase;
-
-       } catch (error: any) {
-       const errorMessage = error?.message || 'Unknown error';
-       set({
-       error: errorMessage,
-       isLoading: false
-       });
-       console.error('❌ Real: Ошибка проверки premium:', error);
-       return false;
-       }
-       },
-
-       // Реальная покупка
-       purchaseRealPremium: async (): Promise<void> => {
-       try {
-       await RNIap.requestPurchase('premium_monthly_999');
-       // После успешной покупки статус обновится через checkRealPremiumStatus
-       } catch (error: any) {
-       console.error('❌ Real: Ошибка покупки:', error);
-       throw error;
-       }
-       },
-       */
-
-      // 🔄 ОБЩИЕ МЕТОДЫ (работают в обоих режимах)
-      reset: () => {
-        set({ isPremium: false, error: null });
-      },
     }),
-    {
-      name: 'premium-storage-v2',
-      storage: createJSONStorage(() => webStorage),
-    },
-  ),
-);
+}));
+

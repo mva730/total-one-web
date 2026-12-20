@@ -132,7 +132,7 @@ const MatchRowComponent = ({
         >
           {team.name}
         </span>
-        {match.favorite === side && (
+        {isPremium && match.favorite === side && (
           <Crown label={t('matchRow.favorite')} />
         )}
       </div>

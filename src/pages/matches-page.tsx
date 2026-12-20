@@ -25,12 +25,18 @@ import { useBootState } from '../hooks/use-boot-state';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useFilters } from '../hooks/use-filters';
 import { useMatchSelection } from '../hooks/use-match-selection';
+import { usePremium } from '../stores/premium';
 import {
   FINISHED_STATUSES,
   NO_DAY,
   WEEKLY_REPORT_DAY,
 } from '../shared/constants';
-import type { IFixtureData, PredictionFilter, SortOrder } from '../shared/types';
+import type {
+  IFixtureData,
+  PredictionFilter,
+  SortOrder,
+  SortType,
+} from '../shared/types';
 import { filterMatchesByPrediction } from '../utils/prediction-filter-utils';
 import styles from './matches-page.module.css';
 
@@ -68,6 +74,12 @@ export const MatchesPage = () => {
     setSortWithOrder,
   } = useFilters();
 
+  const isPremium = usePremium(s => s.isPremium);
+  const effectiveSortType: SortType =
+    !isPremium && filters.sortType === 'ft_total_3'
+      ? 'time'
+      : filters.sortType;
+
   const {
     loadWeeklyReportData,
     getWeeklyReportMatches,
@@ -96,7 +108,7 @@ export const MatchesPage = () => {
     useDateManagement();
 
   const sortOrder: SortOrder = useMemo(() => {
-    switch (filters.sortType) {
+    switch (effectiveSortType) {
       case 'time':
         return filters.timeSortOrder;
       case '1h_total_1':
@@ -109,7 +121,7 @@ export const MatchesPage = () => {
         return 'asc';
     }
   }, [
-    filters.sortType,
+    effectiveSortType,
     filters.timeSortOrder,
     filters.prob1hSortOrder,
     filters.probFtSortOrder,
@@ -159,7 +171,7 @@ export const MatchesPage = () => {
       result = result.filter(m => !isFinished(m));
     }
 
-    if (filters.isHandicapMatch) {
+    if (isPremium && filters.isHandicapMatch) {
       result = result.filter(m => m.isHandicapMatch === true);
     }
 
@@ -180,7 +192,9 @@ export const MatchesPage = () => {
     }
 
     const { fullTimeTotal2Threshold, firstHalfTotal1Threshold } = filters;
-    const fullTimeTotal3Threshold = filters.fullTimeTotal3Threshold;
+    const fullTimeTotal3Threshold = isPremium
+      ? filters.fullTimeTotal3Threshold
+      : null;
 
     if (fullTimeTotal2Threshold) {
       result = result.filter(
@@ -201,7 +215,7 @@ export const MatchesPage = () => {
     }
 
     return result;
-  }, [matchesToDisplay, filters, predictionFilter]);
+  }, [matchesToDisplay, filters, predictionFilter, isPremium]);
 
   // ---- expand / collapse ----
 
@@ -358,7 +372,7 @@ export const MatchesPage = () => {
       onToggleFavourite={handleToggleFavourite}
       isFavourite={isFavourite(match.fixture.id)}
       isTopLeague={topLeagueIds.includes(match.league.id)}
-      sortType={filters.sortType}
+      sortType={effectiveSortType}
       sl={sl}
     />
   );
@@ -379,12 +393,12 @@ export const MatchesPage = () => {
     const hasActiveFilters =
       filters.fullTimeTotal2Threshold !== null ||
       filters.firstHalfTotal1Threshold !== null ||
-      filters.fullTimeTotal3Threshold !== null ||
+      (isPremium && filters.fullTimeTotal3Threshold !== null) ||
       filters.showZeroZeroOnly ||
       filters.showFirstHalfInProgress ||
       filters.showSecondHalfInProgress ||
       filters.hideFinishedMatches ||
-      filters.isHandicapMatch;
+      (isPremium && filters.isHandicapMatch);
 
     if (hasBefore && !hasAfter && (hasActiveFilters || predictionFilter)) {
       return {
@@ -434,6 +448,7 @@ export const MatchesPage = () => {
     matchesToDisplay.length,
     filteredMatches.length,
     filters,
+    isPremium,
     predictionFilter,
     resetFilters,
     handleShowSchedule,
@@ -511,7 +526,7 @@ export const MatchesPage = () => {
           !filters.showAccuracy &&
           !filters.showFavourites && (
             <TopControls
-              sortType={filters.sortType}
+              sortType={effectiveSortType}
               timeSortOrder={filters.timeSortOrder}
               prob1hSortOrder={filters.prob1hSortOrder}
               probFtSortOrder={filters.probFtSortOrder}
@@ -552,7 +567,7 @@ export const MatchesPage = () => {
         {!isWaiting && !bootFailed && !emptyState && isInitialLoadComplete && (
           <MatchesList
             matches={filteredMatches}
-            sortType={filters.sortType}
+            sortType={effectiveSortType}
             sortOrder={sortOrder}
             renderMatchRow={renderMatchRow}
             showLiveOnly={filters.showLiveOnly}

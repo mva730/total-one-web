@@ -17,10 +17,14 @@ import { MatchesProvider, useMatchesContext } from './contexts/matches-context';
 import { TopLeaguesProvider } from './contexts/top-leagues-context';
 import { MatchesPage } from './pages/matches-page';
 import { MatchDetailsPage } from './pages/match-details-page';
+import { useAccountStatus } from './hooks/use-account-status';
 import { UnifiedMatchesCache } from './services/unified-cache';
 
 
 const MATCH_ROUTE = '/match/:id';
+
+/** '/' для totalone.pro, '/web' для превью (см. VITE_BASE_PATH). */
+const BASENAME = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
 /** Disclaimer — модалка уровня приложения: она не должна попадать под inert
  *  списка, когда экран матча открыт слоем. */
@@ -118,9 +122,10 @@ const AppShell = () => {
 const App = () => {
   useApplyTheme();
   useApplyLocale();
+  useAccountStatus();
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={BASENAME}>
       <TopLeaguesProvider>
         <MatchesProvider>
           <AppShell />

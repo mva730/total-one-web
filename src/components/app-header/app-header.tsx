@@ -2,6 +2,7 @@ import { TOTAL_ITEMS, WEEKLY_REPORT_DAY } from '../../shared/constants';
 import { ViewMode } from '../../shared/types';
 import { pluralMatchLabel, useI18n } from '../../i18n';
 import { useSettingsStore } from '../../stores/settings-store';
+import { AccountButton } from '../account-button/account-button';
 import { SettingsButton } from '../settings-button/settings-button';
 import { SettingsPopup } from '../settings-popup/settings-popup';
 import styles from './app-header.module.css';
@@ -86,6 +87,7 @@ export const AppHeader = ({
             <span className={styles.liveBadge}>{t('header.liveBadge')}</span>
           )}
           {!hideSettings && <SettingsButton />}
+          <AccountButton />
         </div>
       </header>
       {isSettingsOpen && <SettingsPopup onClose={closeSettings} />}

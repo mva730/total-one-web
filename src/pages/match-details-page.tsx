@@ -21,6 +21,7 @@ import type { IFixtureData } from '../shared/types';
 import { SPECIAL_STATUSES } from '../shared/constants';
 import { getTeamForm } from '../utils/match-form-utils';
 import { useI18n } from '../i18n';
+import { usePremium } from '../stores/premium';
 import { getMatchStatusInfo } from '../utils/match-row-utils';
 import { waitForMinLoading } from '../utils/time-utils';
 import {
@@ -70,6 +71,7 @@ const PredictionRow = ({
   onToggleFavourite: () => void;
 }) => {
   const { t, matchStatus, country } = useI18n();
+  const isPremium = usePremium(s => s.isPremium);
   const {
     isMatchLive,
     isMatchNotStarted,
@@ -158,7 +160,7 @@ const PredictionRow = ({
                 >
                   {team.name}
                 </span>
-                {match.favorite === side && (
+                {isPremium && match.favorite === side && (
                   <Crown label={t('matchRow.favorite')} />
                 )}
               </span>

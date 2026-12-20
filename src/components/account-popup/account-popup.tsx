@@ -1,0 +1,240 @@
+import { useEffect, useState } from 'react';
+import { useI18n } from '../../i18n';
+import type { AccountOutcome } from '../../services/account-api';
+import { usePremium } from '../../stores/premium';
+import styles from './account-popup.module.css';
+
+export type AccountPopupProps = {
+  onClose: () => void;
+};
+
+type Step = 'email' | 'code';
+
+const errorKeyByCode: Record<string, string> = {
+  invalid_email: 'account.errorInvalidEmail',
+  invalid_code: 'account.errorInvalidCode',
+  rate_limited: 'account.errorRateLimited',
+  payment_failed: 'account.errorPaymentFailed',
+  not_authenticated: 'account.errorNotAuthenticated',
+  network_error: 'account.errorNetwork',
+  unknown_error: 'account.errorUnknown',
+};
+
+export const AccountPopup = ({ onClose }: AccountPopupProps) => {
+  const { t } = useI18n();
+  const isPremium = usePremium(s => s.isPremium);
+  const signedIn = usePremium(s => s.signedIn);
+  const email = usePremium(s => s.email);
+  const isLoading = usePremium(s => s.isLoading);
+  const error = usePremium(s => s.error);
+  const requestCode = usePremium(s => s.requestCode);
+  const verifyCode = usePremium(s => s.verifyCode);
+  const subscribe = usePremium(s => s.subscribe);
+  const logout = usePremium(s => s.logout);
+  const clearError = usePremium(s => s.clearError);
+
+  const [step, setStep] = useState<Step>('email');
+  const [emailInput, setEmailInput] = useState(email ?? '');
+  const [codeInput, setCodeInput] = useState('');
+  const [lastSentTo, setLastSentTo] = useState<string | null>(null);
+
+  useEffect(() => {
+    clearError();
+    return () => clearError();
+  }, [clearError]);
+
+  const errorText = error
+    ? t(errorKeyByCode[error] ?? 'account.errorUnknown')
+    : null;
+
+  const handleRequestCode = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const normalized = emailInput.trim().toLowerCase();
+    const ok = await requestCode(normalized);
+    if (ok) {
+      setLastSentTo(normalized);
+      setCodeInput('');
+      setStep('code');
+    }
+  };
+
+  const handleVerify = async (event: React.FormEvent) => {
+    event.preventDefault();
+    await verifyCode(emailInput, codeInput);
+  };
+
+  const handleSubscribe = async (outcome: AccountOutcome) => {
+    await subscribe(outcome);
+  };
+
+  const handleChangeEmail = () => {
+    clearError();
+    setStep('email');
+  };
+
+  return (
+    <div
+      className={styles.overlay}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="account-title"
+      onClick={onClose}
+    >
+      <div className={styles.dialog} onClick={e => e.stopPropagation()}>
+        <header className={styles.header}>
+          <h2 id="account-title" className={styles.title}>
+            {t('account.title')}
+          </h2>
+          <button
+            type="button"
+            className={styles.close}
+            onClick={onClose}
+            aria-label={t('account.closeAria')}
+          >
+            ×
+          </button>
+        </header>
+
+        <div className={styles.body}>
+          {signedIn ? (
+            <>
+              <div className={styles.identity}>
+                <div className={styles.email}>{email ?? '—'}</div>
+                <span
+                  className={
+                    isPremium ? styles.badgePremium : styles.badgeFree
+                  }
+                >
+                  {isPremium ? t('account.planActive') : t('account.planFree')}
+                </span>
+              </div>
+
+              <section className={styles.section}>
+                <h3 className={styles.sectionTitle}>
+                  {t('account.subscribeTitle')}
+                </h3>
+                <p className={styles.hint}>{t('account.subscribeHint')}</p>
+                <div className={styles.subscribeActions}>
+                  <button
+                    type="button"
+                    className={styles.payButton}
+                    disabled={isLoading}
+                    onClick={() => handleSubscribe('success')}
+                  >
+                    {t('account.paySuccess')}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.failButton}
+                    disabled={isLoading}
+                    onClick={() => handleSubscribe('failure')}
+                  >
+                    {t('account.payFailure')}
+                  </button>
+                </div>
+              </section>
+
+              {errorText && (
+                <p className={styles.error} role="alert">
+                  {errorText}
+                </p>
+              )}
+
+              <button
+                type="button"
+                className={styles.logout}
+                disabled={isLoading}
+                onClick={() => void logout()}
+              >
+                {t('account.logout')}
+              </button>
+            </>
+          ) : step === 'email' ? (
+            <form className={styles.form} onSubmit={handleRequestCode}>
+              <p className={styles.hint}>{t('account.signedOutHint')}</p>
+              <label className={styles.field}>
+                <span className={styles.fieldLabel}>{t('account.email')}</span>
+                <input
+                  className={styles.input}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder={t('account.emailPlaceholder')}
+                  value={emailInput}
+                  onChange={e => setEmailInput(e.target.value)}
+                  disabled={isLoading}
+                  required
+                />
+              </label>
+              {errorText && (
+                <p className={styles.error} role="alert">
+                  {errorText}
+                </p>
+              )}
+              <button
+                type="submit"
+                className={styles.primary}
+                disabled={isLoading || !emailInput.trim()}
+              >
+                {t('account.sendCode')}
+              </button>
+            </form>
+          ) : (
+            <form className={styles.form} onSubmit={handleVerify}>
+              <p className={styles.hint}>
+                {t('account.codeSent', { email: lastSentTo ?? '' })}
+              </p>
+              <label className={styles.field}>
+                <span className={styles.fieldLabel}>{t('account.code')}</span>
+                <input
+                  className={`${styles.input} ${styles.codeInput}`}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder={t('account.codePlaceholder')}
+                  value={codeInput}
+                  onChange={e =>
+                    setCodeInput(e.target.value.replace(/\D/g, ''))
+                  }
+                  disabled={isLoading}
+                  required
+                />
+              </label>
+              {errorText && (
+                <p className={styles.error} role="alert">
+                  {errorText}
+                </p>
+              )}
+              <button
+                type="submit"
+                className={styles.primary}
+                disabled={isLoading || codeInput.length !== 6}
+              >
+                {t('account.verify')}
+              </button>
+              <div className={styles.secondaryActions}>
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  disabled={isLoading}
+                  onClick={() => void requestCode(emailInput)}
+                >
+                  {t('account.resend')}
+                </button>
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  disabled={isLoading}
+                  onClick={handleChangeEmail}
+                >
+                  {t('account.changeEmail')}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

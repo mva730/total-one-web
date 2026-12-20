@@ -1,0 +1,85 @@
+export type AccountOutcome = 'success' | 'failure';
+
+export interface StatusResponse {
+  paid?: boolean;
+  signedIn?: boolean;
+  email?: string | null;
+}
+
+export interface BasicResponse {
+  ok?: boolean;
+  error?: string;
+  paid?: boolean;
+}
+
+export interface SubscribeResponse extends BasicResponse {
+  expires_at?: string;
+}
+
+interface ApiResult<T> {
+  ok: boolean;
+  status: number;
+  data: T | null;
+}
+
+const request = async <T>(
+  path: string,
+  init?: RequestInit,
+): Promise<ApiResult<T>> => {
+  try {
+    const res = await fetch(path, {
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      ...init,
+    });
+
+    let data: T | null = null;
+    try {
+      data = (await res.json()) as T;
+    } catch {
+      data = null;
+    }
+
+    return { ok: res.ok, status: res.status, data };
+  } catch {
+    return { ok: false, status: 0, data: null };
+  }
+};
+
+/** Понятный код ошибки для UI: серверный error, иначе сеть/HTTP. */
+export const extractErrorCode = (
+  result: ApiResult<unknown>,
+): string => {
+  const data = result.data as { error?: string } | null;
+  if (data?.error) return data.error;
+  if (result.status === 0) return 'network_error';
+  if (result.status === 429) return 'rate_limited';
+  if (result.status === 401) return 'not_authenticated';
+  return 'unknown_error';
+};
+
+export const getStatus = () => request<StatusResponse>('/api/status');
+
+export const pollStatus = () =>
+  request<StatusResponse>('/api/poll', { method: 'POST' });
+
+export const requestLoginCode = (email: string) =>
+  request<BasicResponse>('/api/auth/request-code', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+
+export const verifyLoginCode = (email: string, code: string) =>
+  request<BasicResponse>('/api/auth/verify-code', {
+    method: 'POST',
+    body: JSON.stringify({ email, code }),
+  });
+
+export const subscribe = (outcome: AccountOutcome) =>
+  request<SubscribeResponse>('/api/subscribe', {
+    method: 'POST',
+    body: JSON.stringify({ outcome }),
+  });
+
+export const logout = () =>
+  request<BasicResponse>('/api/logout', { method: 'POST' });
