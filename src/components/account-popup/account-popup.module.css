@@ -61,6 +61,7 @@
   padding: 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .identity {
@@ -143,29 +144,24 @@
   background: var(--filter-cell-bg);
 }
 
-.sectionToggle:active {
-  transform: scale(0.99);
-}
-
-/* Плавное раскрытие секций: внешний grid анимирует высоту от 0 до содержимого.
-   Отрицательный margin компенсирует gap секции, пока блок свёрнут. */
+/* Плавное раскрытие секций: grid анимирует высоту от 0 до содержимого.
+   Постоянный отрицательный margin гасит gap секции, а внутренний padding
+   задаёт отступ уже внутри скрытой области — поэтому заголовок не дёргается. */
 .collapsible {
   display: grid;
   grid-template-rows: 0fr;
   margin-top: -10px;
-  transition:
-    grid-template-rows 0.22s ease,
-    margin-top 0.22s ease;
+  transition: grid-template-rows 0.22s ease;
 }
 
 .collapsibleOpen {
   grid-template-rows: 1fr;
-  margin-top: 0;
 }
 
 .collapsibleInner {
-  overflow: hidden;
   min-height: 0;
+  padding-top: 10px;
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
