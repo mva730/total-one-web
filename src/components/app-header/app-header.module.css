@@ -63,39 +63,14 @@
   gap: 8px;
 }
 
-.liveBadge,
-.settingsButton {
+.liveBadge {
   min-width: 60px;
   padding: 6px 12px;
   border-radius: 16px;
   font-size: 12px;
   font-weight: 700;
   text-align: center;
-}
-
-.liveBadge {
   background: var(--c-red);
   color: var(--c-white);
   min-width: 0;
-}
-
-.settingsButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  border: 1px solid color-mix(in srgb, var(--c-warning) 55%, var(--border));
-  background: var(--c-warning);
-  color: var(--c-gray-900);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
-
-.settingsButton:active {
-  transform: scale(0.97);
-}
-
-.settingsIcon {
-  flex: none;
-  width: 15px;
-  height: 15px;
 }

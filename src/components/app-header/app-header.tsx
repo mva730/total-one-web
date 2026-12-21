@@ -1,10 +1,7 @@
 import { TOTAL_ITEMS, WEEKLY_REPORT_DAY } from '../../shared/constants';
 import { ViewMode } from '../../shared/types';
 import { pluralMatchLabel, useI18n } from '../../i18n';
-import { useSettingsStore } from '../../stores/settings-store';
 import { AccountButton } from '../account-button/account-button';
-import { SettingsButton } from '../settings-button/settings-button';
-import { SettingsPopup } from '../settings-popup/settings-popup';
 import styles from './app-header.module.css';
 import type { AppHeaderProps } from './app-header.types';
 
@@ -19,11 +16,9 @@ export const AppHeader = ({
   onBack,
   leading,
   trailing,
-  hideSettings = false,
+  hideAccount = false,
 }: AppHeaderProps) => {
   const { t, locale, formatDisplayDate } = useI18n();
-  const isSettingsOpen = useSettingsStore(s => s.isSettingsOpen);
-  const closeSettings = useSettingsStore(s => s.closeSettings);
 
   const getModeTitle = (): string => {
     if (!mode) return t('header.appName');
@@ -64,33 +59,29 @@ export const AppHeader = ({
   const sub = subtitle ?? getCountText();
 
   return (
-    <>
-      <header className={styles.header}>
-        {onBack && (
-          <button
-            type="button"
-            className={styles.back}
-            onClick={onBack}
-            aria-label={t('common.back')}
-          >
-            ‹
-          </button>
+    <header className={styles.header}>
+      {onBack && (
+        <button
+          type="button"
+          className={styles.back}
+          onClick={onBack}
+          aria-label={t('common.back')}
+        >
+          ‹
+        </button>
+      )}
+      {leading && <div className={styles.leading}>{leading}</div>}
+      <div className={styles.text}>
+        <h1 className={styles.title}>{heading}</h1>
+        {sub && <p className={styles.subtitle}>{sub}</p>}
+      </div>
+      <div className={styles.right}>
+        {trailing && <div className={styles.trailing}>{trailing}</div>}
+        {mode === ViewMode.LIVE && (
+          <span className={styles.liveBadge}>{t('header.liveBadge')}</span>
         )}
-        {leading && <div className={styles.leading}>{leading}</div>}
-        <div className={styles.text}>
-          <h1 className={styles.title}>{heading}</h1>
-          {sub && <p className={styles.subtitle}>{sub}</p>}
-        </div>
-        <div className={styles.right}>
-          {trailing && <div className={styles.trailing}>{trailing}</div>}
-          {mode === ViewMode.LIVE && (
-            <span className={styles.liveBadge}>{t('header.liveBadge')}</span>
-          )}
-          {!hideSettings && <SettingsButton />}
-          <AccountButton />
-        </div>
-      </header>
-      {isSettingsOpen && <SettingsPopup onClose={closeSettings} />}
-    </>
+        {!hideAccount && <AccountButton />}
+      </div>
+    </header>
   );
 };

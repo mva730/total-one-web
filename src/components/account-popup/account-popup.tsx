@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { useI18n } from '../../i18n';
+import { LOCALES, useI18n } from '../../i18n';
 import type { AccountOutcome } from '../../services/account-api';
 import { createSupportTicket } from '../../services/account-api';
 import { usePremium } from '../../stores/premium';
+import type { Theme } from '../../stores/settings-store';
+import { useSettingsStore } from '../../stores/settings-store';
 import styles from './account-popup.module.css';
 
 export type AccountPopupProps = {
@@ -34,12 +36,19 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const logout = usePremium(s => s.logout);
   const clearError = usePremium(s => s.clearError);
 
+  const theme = useSettingsStore(s => s.theme);
+  const setTheme = useSettingsStore(s => s.setTheme);
+  const settingsLocale = useSettingsStore(s => s.locale);
+  const setSettingsLocale = useSettingsStore(s => s.setLocale);
+
   const [step, setStep] = useState<Step>('email');
   const [emailInput, setEmailInput] = useState(email ?? '');
   const [codeInput, setCodeInput] = useState('');
   const [lastSentTo, setLastSentTo] = useState<string | null>(null);
   /** Код, который уже отправляли автоматически: не дублируем запрос. */
   const autoSubmittedRef = useRef<string | null>(null);
+  const codeInputRef = useRef<HTMLInputElement>(null);
+  const [codeFocused, setCodeFocused] = useState(false);
 
   const [supportOpen, setSupportOpen] = useState(false);
   const [supportEmail, setSupportEmail] = useState(email ?? '');
@@ -47,6 +56,18 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const [supportLoading, setSupportLoading] = useState(false);
   const [supportError, setSupportError] = useState<string | null>(null);
   const [supportSent, setSupportSent] = useState(false);
+
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const themes: { id: Theme; label: string }[] = [
+    { id: 'light', label: t('settings.themeLight') },
+    { id: 'dark', label: t('settings.themeDark') },
+  ];
+
+  const languages: { id: (typeof LOCALES)[number]; label: string }[] = [
+    { id: 'en', label: t('settings.langEn') },
+    { id: 'ru', label: t('settings.langRu') },
+  ];
 
   useEffect(() => {
     clearError();
@@ -69,6 +90,20 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     autoSubmittedRef.current = codeInput;
     void verifyCode(emailInput, codeInput);
   }, [codeInput, emailInput, isLoading, signedIn, step, verifyCode]);
+
+  /** Фокус в скрытое поле и курсор в конец: клик по любой ячейке продолжает ввод. */
+  const focusCodeInput = () => {
+    const input = codeInputRef.current;
+    if (!input) return;
+    input.focus();
+    const end = input.value.length;
+    input.setSelectionRange(end, end);
+  };
+
+  // На шаге кода сразу ставим фокус в скрытое поле — можно набирать без клика.
+  useEffect(() => {
+    if (step === 'code') focusCodeInput();
+  }, [step]);
 
   const errorText = error
     ? t(errorKeyByCode[error] ?? 'account.errorUnknown')
@@ -145,7 +180,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
       <div className={styles.dialog} onClick={e => e.stopPropagation()}>
         <header className={styles.header}>
           <h2 id="account-title" className={styles.title}>
-            {t('account.title')}
+            {t('account.menuTitle')}
           </h2>
           <button
             type="button"
@@ -159,22 +194,35 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
         <div className={styles.body}>
           {signedIn ? (
-            <>
+            <section className={styles.section}>
+              <h3 className={styles.sectionTitle}>{t('account.title')}</h3>
               <div className={styles.identity}>
-                <div className={styles.email}>{email ?? '—'}</div>
-                <span
-                  className={
-                    isPremium ? styles.badgePremium : styles.badgeFree
-                  }
+                <div className={styles.identityInfo}>
+                  <div className={styles.email}>{email ?? '—'}</div>
+                  <span
+                    className={
+                      isPremium ? styles.badgePremium : styles.badgeFree
+                    }
+                  >
+                    {isPremium
+                      ? t('account.planActive')
+                      : t('account.planFree')}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className={styles.logout}
+                  disabled={isLoading}
+                  onClick={() => void logout()}
                 >
-                  {isPremium ? t('account.planActive') : t('account.planFree')}
-                </span>
+                  {t('account.logout')}
+                </button>
               </div>
 
-              <section className={styles.section}>
-                <h3 className={styles.sectionTitle}>
+              <div className={styles.subBlock}>
+                <h4 className={styles.subTitle}>
                   {t('account.subscribeTitle')}
-                </h3>
+                </h4>
                 <p className={styles.hint}>{t('account.subscribeHint')}</p>
                 <div className={styles.subscribeActions}>
                   <button
@@ -194,122 +242,202 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     {t('account.payFailure')}
                   </button>
                 </div>
-              </section>
-
-              {errorText && (
-                <p className={styles.error} role="alert">
-                  {errorText}
-                </p>
-              )}
-
-              <button
-                type="button"
-                className={styles.logout}
-                disabled={isLoading}
-                onClick={() => void logout()}
-              >
-                {t('account.logout')}
-              </button>
-
-            </>
-          ) : step === 'email' ? (
-            <form className={styles.form} onSubmit={handleRequestCode}>
-              <p className={styles.hint}>{t('account.signedOutHint')}</p>
-              <label className={styles.field}>
-                <span className={styles.fieldLabel}>{t('account.email')}</span>
-                <input
-                  className={styles.input}
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  placeholder={t('account.emailPlaceholder')}
-                  value={emailInput}
-                  onChange={e => setEmailInput(e.target.value)}
-                  disabled={isLoading}
-                  required
-                />
-              </label>
-              {errorText && (
-                <p className={styles.error} role="alert">
-                  {errorText}
-                </p>
-              )}
-              <button
-                type="submit"
-                className={styles.primary}
-                disabled={isLoading || !emailInput.trim()}
-              >
-                {t('account.sendCode')}
-              </button>
-            </form>
-          ) : (
-            <form className={styles.form} onSubmit={handleVerify}>
-              <p className={styles.hint}>
-                {t('account.codeSent', { email: lastSentTo ?? '' })}
-              </p>
-              <label className={styles.field}>
-                <span className={styles.fieldLabel}>{t('account.code')}</span>
-                <input
-                  className={`${styles.input} ${styles.codeInput}`}
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  placeholder={t('account.codePlaceholder')}
-                  value={codeInput}
-                  onChange={e =>
-                    setCodeInput(e.target.value.replace(/\D/g, ''))
-                  }
-                  disabled={isLoading}
-                  required
-                />
-              </label>
-              {errorText && (
-                <p className={styles.error} role="alert">
-                  {errorText}
-                </p>
-              )}
-              <button
-                type="submit"
-                className={styles.primary}
-                disabled={isLoading || codeInput.length !== 6}
-              >
-                {t('account.verify')}
-              </button>
-              <div className={styles.secondaryActions}>
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  disabled={isLoading}
-                  onClick={() => void requestCode(emailInput, locale)}
-                >
-                  {t('account.resend')}
-                </button>
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  disabled={isLoading}
-                  onClick={handleChangeEmail}
-                >
-                  {t('account.changeEmail')}
-                </button>
               </div>
-            </form>
+
+              {errorText && (
+                <p className={styles.error} role="alert">
+                  {errorText}
+                </p>
+              )}
+            </section>
+          ) : step === 'email' ? (
+            <section className={styles.section}>
+              <h3 className={styles.sectionTitle}>{t('account.title')}</h3>
+              <form className={styles.form} onSubmit={handleRequestCode}>
+                <p className={styles.hint}>{t('account.signedOutHint')}</p>
+                <label className={styles.field}>
+                  <span className={styles.fieldLabel}>
+                    {t('account.email')}
+                  </span>
+                  <input
+                    className={styles.input}
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    placeholder={t('account.emailPlaceholder')}
+                    value={emailInput}
+                    onChange={e => setEmailInput(e.target.value)}
+                    disabled={isLoading}
+                    required
+                  />
+                </label>
+                {errorText && (
+                  <p className={styles.error} role="alert">
+                    {errorText}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  className={styles.primary}
+                  disabled={isLoading || !emailInput.trim()}
+                >
+                  {t('account.sendCode')}
+                </button>
+              </form>
+            </section>
+          ) : (
+            <section className={styles.section}>
+              <h3 className={styles.sectionTitle}>{t('account.title')}</h3>
+              <form className={styles.form} onSubmit={handleVerify}>
+                <p className={styles.hint}>
+                  {t('account.codeSent', { email: lastSentTo ?? '' })}
+                </p>
+                <label className={styles.field}>
+                  <span className={styles.fieldLabel}>
+                    {t('account.code')}
+                  </span>
+                  <div className={styles.codeCells} onClick={focusCodeInput}>
+                    <input
+                      ref={codeInputRef}
+                      className={styles.codeHiddenInput}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      value={codeInput}
+                      onChange={e =>
+                        setCodeInput(e.target.value.replace(/\D/g, ''))
+                      }
+                      onFocus={() => setCodeFocused(true)}
+                      onBlur={() => setCodeFocused(false)}
+                      aria-label={t('account.code')}
+                      disabled={isLoading}
+                    />
+                    {Array.from({ length: 6 }).map((_, index) => {
+                      const activeIndex = Math.min(codeInput.length, 5);
+                      const isActive =
+                        codeFocused && !isLoading && index === activeIndex;
+                      return (
+                        <span
+                          key={index}
+                          className={`${styles.codeCell} ${
+                            isActive ? styles.codeCellActive : ''
+                          }`}
+                          aria-hidden
+                        >
+                          {codeInput[index] ?? ''}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </label>
+                {errorText && (
+                  <p className={styles.error} role="alert">
+                    {errorText}
+                  </p>
+                )}
+                <div className={styles.secondaryActions}>
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    disabled={isLoading}
+                    onClick={() => void requestCode(emailInput, locale)}
+                  >
+                    {t('account.resend')}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    disabled={isLoading}
+                    onClick={handleChangeEmail}
+                  >
+                    {t('account.changeEmail')}
+                  </button>
+                </div>
+              </form>
+            </section>
           )}
 
           <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>
-              {t('account.supportTitle')}
-            </h3>
             <button
               type="button"
-              className={styles.supportWrite}
+              className={styles.sectionToggle}
+              onClick={() => setSettingsOpen(value => !value)}
+              aria-expanded={settingsOpen}
+            >
+              {t('settings.title')}
+            </button>
+
+            {settingsOpen && (
+              <div className={styles.settingsPanel}>
+                <div className={styles.row}>
+                  <span className={styles.rowLabel}>
+                    {t('settings.language')}
+                  </span>
+                  <div
+                    className={styles.segmented}
+                    role="group"
+                    aria-label={t('settings.language')}
+                  >
+                    {languages.map(option => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        className={
+                          settingsLocale === option.id
+                            ? styles.segmentActive
+                            : styles.segment
+                        }
+                        aria-pressed={settingsLocale === option.id}
+                        onClick={() => setSettingsLocale(option.id)}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className={styles.row}>
+                  <span className={styles.rowLabel}>
+                    {t('settings.theme')}
+                  </span>
+                  <div
+                    className={styles.segmented}
+                    role="group"
+                    aria-label={t('settings.themeAria')}
+                  >
+                    {themes.map(option => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        className={
+                          theme === option.id
+                            ? styles.segmentActive
+                            : styles.segment
+                        }
+                        aria-pressed={theme === option.id}
+                        onClick={() => setTheme(option.id)}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className={styles.section}>
+            <button
+              type="button"
+              className={styles.sectionToggle}
               onClick={() => {
                 setSupportOpen(value => !value);
                 setSupportSent(false);
               }}
+              aria-expanded={supportOpen}
             >
-              {t('account.supportWrite')}
+              {t('account.supportTitle')}
             </button>
 
             {supportOpen && (

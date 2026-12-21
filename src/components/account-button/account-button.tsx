@@ -4,18 +4,11 @@ import { usePremium } from '../../stores/premium';
 import { AccountPopup } from '../account-popup/account-popup';
 import styles from './account-button.module.css';
 
-/** Иконка пользователя со входом/подпиской — правее кнопки настроек. */
+/** Иконка меню (аккаунт, настройки, поддержка) в шапке. */
 export const AccountButton = () => {
   const { t } = useI18n();
   const isPremium = usePremium(s => s.isPremium);
-  const signedIn = usePremium(s => s.signedIn);
   const [isOpen, setIsOpen] = useState(false);
-
-  const label = isPremium
-    ? t('account.subscribed')
-    : signedIn
-      ? t('account.subscribe')
-      : t('account.signIn');
 
   return (
     <>
@@ -25,7 +18,7 @@ export const AccountButton = () => {
           isPremium ? styles.accountButtonPremium : ''
         }`}
         onClick={() => setIsOpen(true)}
-        aria-label={t('account.openAria')}
+        aria-label={t('account.menuTitle')}
         aria-haspopup="dialog"
       >
         <svg
@@ -36,7 +29,6 @@ export const AccountButton = () => {
         >
           <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.28 0-7.75 2.14-7.75 5.25 0 .41.34.75.75.75h14c.41 0 .75-.34.75-.75C19.75 16.14 16.28 14 12 14Z" />
         </svg>
-        <span className={styles.label}>{label}</span>
       </button>
 
       {isOpen && <AccountPopup onClose={() => setIsOpen(false)} />}

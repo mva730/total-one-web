@@ -17,5 +17,6 @@ export interface AppHeaderProps {
   leading?: ReactNode;
   /** Optional content on the right (e.g. league badge). */
   trailing?: ReactNode;
-  hideSettings?: boolean;
+  /** Hide the account/menu button (e.g. match details screen). */
+  hideAccount?: boolean;
 }

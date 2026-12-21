@@ -1,27 +1,23 @@
 import { useBootState } from '../../hooks/use-boot-state';
 import { useI18n } from '../../i18n';
-import { useSettingsStore } from '../../stores/settings-store';
+import { AccountButton } from '../account-button/account-button';
 import { BootStateView } from '../boot-state/boot-state';
-import { SettingsButton } from '../settings-button/settings-button';
-import { SettingsPopup } from '../settings-popup/settings-popup';
 import { LoadingState } from '../states/states';
 import styles from './boot-screen.module.css';
 
 /**
- * Стартовый экран приложения (и прямой ссылки): только кнопка настроек,
+ * Стартовый экран приложения (и прямой ссылки): кнопка меню аккаунта,
  * а по центру — спиннер, ожидание подключения или ошибка с «Повторить».
  * Никаких дат, фильтров и списка, пока старт не готов.
  */
 export const BootScreen = ({ loading = false }: { loading?: boolean }) => {
   const { t } = useI18n();
   const { phase } = useBootState();
-  const isSettingsOpen = useSettingsStore(s => s.isSettingsOpen);
-  const closeSettings = useSettingsStore(s => s.closeSettings);
 
   return (
     <div className={styles.page}>
-      <div className={styles.settings}>
-        <SettingsButton />
+      <div className={styles.topBar}>
+        <AccountButton />
       </div>
 
       <div className={styles.content}>
@@ -31,8 +27,6 @@ export const BootScreen = ({ loading = false }: { loading?: boolean }) => {
           <BootStateView />
         )}
       </div>
-
-      {isSettingsOpen && <SettingsPopup onClose={closeSettings} />}
     </div>
   );
 };

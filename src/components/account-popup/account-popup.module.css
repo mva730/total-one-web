@@ -11,8 +11,12 @@
 
 .dialog {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 340px;
+  max-height: calc(100vh - 76px);
+  max-height: calc(100dvh - 76px);
   overflow: hidden;
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -23,6 +27,7 @@
 
 .header {
   position: relative;
+  flex: none;
   padding: 14px 40px 14px 16px;
   background: var(--c-warning);
   color: var(--c-gray-900);
@@ -52,14 +57,25 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-height: 0;
   padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .identity {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.identityInfo {
+  display: flex;
   flex-direction: column;
   gap: 8px;
   align-items: flex-start;
+  min-width: 0;
 }
 
 .email {
@@ -95,7 +111,51 @@
   border-top: 1px solid var(--border);
 }
 
+.section:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
 .sectionTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sectionToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.sectionToggle:hover {
+  background: var(--filter-cell-bg);
+}
+
+.sectionToggle:active {
+  transform: scale(0.99);
+}
+
+.subBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.subTitle {
   margin: 0;
   font-size: 13px;
   font-weight: 700;
@@ -141,11 +201,46 @@
   border-color: var(--c-warning);
 }
 
-.codeInput {
+.codeCells {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+/* Настоящее поле ввода — прозрачное поверх ячеек: цифры рисуем сами,
+   курсор и выделение текста не показываем. */
+.codeHiddenInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  opacity: 0;
+  cursor: text;
+  font-size: 16px;
+}
+
+.codeCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
   font-size: 20px;
   font-weight: 700;
-  letter-spacing: 8px;
-  text-align: center;
+}
+
+.codeCellActive {
+  border-color: var(--c-warning);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-warning) 25%, transparent);
 }
 
 .primary {
@@ -219,7 +314,7 @@
 }
 
 .logout {
-  align-self: flex-start;
+  flex: none;
   padding: 8px 12px;
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -233,15 +328,52 @@
   opacity: 0.55;
 }
 
-.supportWrite {
-  align-self: flex-start;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--filter-cell-bg);
-  color: var(--text);
+.settingsPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rowLabel {
   font-size: 12px;
   font-weight: 600;
+  color: var(--text-muted);
+}
+
+.segmented {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--filter-cell-bg);
+  border: 1px solid var(--border);
+}
+
+.segment,
+.segmentActive {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--filter-cell-text);
+}
+
+.segment:hover {
+  background: var(--bg);
+}
+
+.segmentActive {
+  background: var(--c-warning);
+  color: var(--c-gray-900);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 
 .supportTextarea {

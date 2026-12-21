@@ -731,7 +731,7 @@ export const MatchDetailsPage = () => {
         <AppHeader
           title={t('matchDetails.match')}
           onBack={handleBack}
-          hideSettings
+          hideAccount
         />
         <EmptyState
           message={
@@ -757,7 +757,7 @@ export const MatchDetailsPage = () => {
           title={leagueName(match.league.name)}
           subtitle={`${country(match.league.country)} — ${kickoff}`}
           onBack={handleBack}
-          hideSettings
+          hideAccount
           leading={
             <TeamLogo
               name={match.league.name}

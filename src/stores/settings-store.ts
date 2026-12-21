@@ -12,10 +12,6 @@ interface SettingsStore {
 
   locale: Locale;
   setLocale: (locale: Locale) => void;
-
-  isSettingsOpen: boolean;
-  openSettings: () => void;
-  closeSettings: () => void;
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -32,10 +28,6 @@ export const useSettingsStore = create<SettingsStore>()(
         }),
 
       setLocale: locale => set({ locale }),
-
-      isSettingsOpen: false,
-      openSettings: () => set({ isSettingsOpen: true }),
-      closeSettings: () => set({ isSettingsOpen: false }),
     }),
     {
       name: 'settings-storage',
