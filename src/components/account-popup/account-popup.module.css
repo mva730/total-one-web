@@ -56,7 +56,7 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0;
   min-height: 0;
   padding: 16px;
   overflow-y: auto;
@@ -109,6 +109,7 @@
   flex-direction: column;
   gap: 10px;
   padding-top: 10px;
+  padding-bottom: 10px;
   border-top: 1px solid var(--border);
 }
 
@@ -145,8 +146,8 @@
 }
 
 /* Плавное раскрытие секций: grid анимирует высоту от 0 до содержимого.
-   Постоянный отрицательный margin гасит gap секции, а внутренний padding
-   задаёт отступ уже внутри скрытой области — поэтому заголовок не дёргается. */
+   Отрицательный margin гасит gap секции, чтобы заголовок стоял ровно
+   между разделителями; отступ у контента задаёт .collapsibleContent. */
 .collapsible {
   display: grid;
   grid-template-rows: 0fr;
@@ -160,8 +161,13 @@
 
 .collapsibleInner {
   min-height: 0;
-  padding-top: 10px;
   overflow: hidden;
+}
+
+/* Отступ внутри раскрытой области: задан margin у контента, а не padding
+   у обёртки, иначе свёрнутый grid-трек не схлопывается в 0. */
+.collapsibleContent {
+  margin-top: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {

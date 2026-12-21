@@ -376,7 +376,9 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
               inert={!settingsOpen}
             >
               <div className={styles.collapsibleInner}>
-                <div className={styles.settingsPanel}>
+                <div
+                  className={`${styles.settingsPanel} ${styles.collapsibleContent}`}
+                >
                   <div className={styles.row}>
                     <span className={styles.rowLabel}>
                       {t('settings.language')}
@@ -456,7 +458,10 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
               inert={!supportOpen}
             >
               <div className={styles.collapsibleInner}>
-                <form className={styles.form} onSubmit={handleSupportSubmit}>
+                <form
+                  className={`${styles.form} ${styles.collapsibleContent}`}
+                  onSubmit={handleSupportSubmit}
+                >
                 <label className={styles.field}>
                   <span className={styles.fieldLabel}>
                     {t('account.email')}
