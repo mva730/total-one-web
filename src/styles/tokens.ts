@@ -17,6 +17,7 @@ export const Colors = {
   danger: '#dc3545',
   warning: '#ffc107',
   info: '#17a2b8',
+  blue: '#2f80ed',
   light: '#f8f9fa',
   dark: '#343a40',
   white: '#ffffff',

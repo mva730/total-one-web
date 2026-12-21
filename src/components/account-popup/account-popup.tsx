@@ -223,7 +223,11 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                   <div className={styles.email}>{email ?? '—'}</div>
                   <span
                     className={
-                      isPremium ? styles.badgePremium : styles.badgeFree
+                      isPremium
+                        ? plan === 'trial'
+                          ? styles.badgeTrial
+                          : styles.badgePremium
+                        : styles.badgeFree
                     }
                   >
                     {isPremium
