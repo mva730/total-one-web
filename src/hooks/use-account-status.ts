@@ -9,16 +9,19 @@ const POLL_MS = 60 * 1000;
  *  - при старте приложения;
  *  - при возврате вкладки в foreground;
  *  - при восстановлении сети;
- *  - раз в сутки;
- *  - поллинг раз в минуту (вход с другого устройства гасит доступ).
+ *  - раз в сутки и поллинг раз в минуту — только для вошедших пользователей.
  */
 export const useAccountStatus = () => {
   const refreshStatus = usePremium(s => s.refreshStatus);
   const poll = usePremium(s => s.poll);
+  const signedIn = usePremium(s => s.signedIn);
 
   useEffect(() => {
+    // Первый статус нужен и гостю: так мы узнаём, есть ли уже client_secret.
     void refreshStatus();
+  }, [refreshStatus]);
 
+  useEffect(() => {
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') void refreshStatus();
     };
@@ -29,8 +32,21 @@ export const useAccountStatus = () => {
       void refreshStatus();
     };
 
+    // События дешёвые и нужны в том числе гостю: так находится сессия,
+    // если первый status не прошёл из-за сети.
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('online', handleOnline);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [refreshStatus]);
+
+  useEffect(() => {
+    // Гостя не поллим: у него нет client_secret, подписка сама не появится.
+    // Как только он вошёл — signedIn станет true, и таймеры запустятся.
+    if (!signedIn) return;
 
     const dailyTimer = window.setInterval(() => {
       void refreshStatus();
@@ -41,10 +57,8 @@ export const useAccountStatus = () => {
     }, POLL_MS);
 
     return () => {
-      document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('online', handleOnline);
       window.clearInterval(dailyTimer);
       window.clearInterval(pollTimer);
     };
-  }, [refreshStatus, poll]);
+  }, [signedIn, refreshStatus, poll]);
 };
