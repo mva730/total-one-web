@@ -22,7 +22,7 @@ interface PremiumState {
   isLoading: boolean;
   error: string | null;
 
-  refreshStatus: () => Promise<void>;
+  refreshStatus: () => Promise<boolean>;
   poll: () => Promise<void>;
   requestCode: (email: string, locale: Locale) => Promise<boolean>;
   verifyCode: (email: string, code: string) => Promise<boolean>;
@@ -32,6 +32,8 @@ interface PremiumState {
   reset: () => void;
 }
 
+let refreshStatusInFlight: Promise<boolean> | null = null;
+
 export const usePremium = create<PremiumState>(set => ({
   isPremium: false,
   signedIn: false,
@@ -39,24 +41,38 @@ export const usePremium = create<PremiumState>(set => ({
   isLoading: false,
   error: null,
 
-  refreshStatus: async () => {
-    set({ isLoading: true });
-    const result = await getStatus();
+  refreshStatus: () => {
+    if (refreshStatusInFlight) return refreshStatusInFlight;
 
-    if (!result.ok || !result.data) {
-      set({ isLoading: false });
-      return;
-    }
+    const request = (async () => {
+      set({ isLoading: true });
+      const result = await getStatus();
 
-    const paid = !!result.data.paid;
-    const signedIn = !!result.data.signedIn;
+      if (!result.ok || !result.data) {
+        set({ isLoading: false });
+        return false;
+      }
 
-    set({
-      isPremium: paid,
-      signedIn,
-      email: signedIn ? (result.data.email ?? null) : null,
-      isLoading: false,
+      const paid = !!result.data.paid;
+      const signedIn = !!result.data.signedIn;
+
+      set({
+        isPremium: paid,
+        signedIn,
+        email: signedIn ? (result.data.email ?? null) : null,
+        isLoading: false,
+      });
+      return true;
+    })();
+
+    const tracked = request.finally(() => {
+      if (refreshStatusInFlight === tracked) {
+        refreshStatusInFlight = null;
+      }
     });
+
+    refreshStatusInFlight = tracked;
+    return tracked;
   },
 
   poll: async () => {

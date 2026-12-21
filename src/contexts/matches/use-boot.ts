@@ -4,6 +4,7 @@ import { dateService } from '../../services/date-service';
 import { FootballApiService } from '../../services/football-api-service';
 import { UnifiedMatchesCache } from '../../services/unified-cache';
 import type { IFixtureData } from '../../types';
+import { usePremium } from '../../stores/premium';
 import { waitForMinLoading } from '../../utils/time-utils';
 import { BOOT_RETRY_MS } from './constants';
 import {
@@ -101,6 +102,24 @@ export const useBoot = ({
 
     try {
       await waitForConnection();
+
+      // Первый сетевой запрос — статус. Он же проверяет, что сервер и
+      // интернет доступны, и успевает выставить subscription-cookie до фикстур.
+      const statusOk = await usePremium.getState().refreshStatus();
+      if (!statusOk) {
+        if (!hydrated) {
+          setError(
+            userFacingError(
+              MatchesErrorType.INITIAL_LOAD,
+              ErrorSource.BOOT,
+              undefined,
+              'Status request failed',
+            ),
+          );
+        }
+        return;
+      }
+
       if (!hydrated) setAppLoading(true);
       const startedAt = performance.now();
 
@@ -248,6 +267,19 @@ export const useBoot = ({
       const startedAt = performance.now();
 
       try {
+        const statusOk = await usePremium.getState().refreshStatus();
+        if (!statusOk) {
+          setError(
+            userFacingError(
+              MatchesErrorType.RELOAD_ALL,
+              ErrorSource.BOOT,
+              undefined,
+              'Status request failed',
+            ),
+          );
+          return;
+        }
+
         const result = await api.getFixturesByDates(
           getAvailableDates(dateService.getToday(), 1),
         );

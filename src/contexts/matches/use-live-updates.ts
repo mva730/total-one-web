@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { dateService } from '../../services/date-service';
+import { usePremium } from '../../stores/premium';
 import {
   FootballApiService,
   REQUEST_TIMEOUT_MS,
@@ -131,6 +132,11 @@ export const useLiveUpdates = ({
     // Restore the timer first: even if the refresh below hangs, the app keeps
     // polling instead of staying silent forever.
     ensureLiveUpdates();
+
+    // На возврате сначала проверяем статус/сеть и обновляем subscription,
+    // и только потом идём за фикстурами.
+    const statusOk = await usePremium.getState().refreshStatus();
+    if (!statusOk) return;
 
     try {
       await updateLiveData();
