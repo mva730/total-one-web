@@ -24,6 +24,8 @@ interface PremiumState {
   expiresAt: string | null;
   /** Бесплатный пробный период уже использован. */
   trialUsed: boolean;
+  /** Текущий активный план: пробный или оплаченный. */
+  plan: 'trial' | 'paid' | null;
   isLoading: boolean;
   error: string | null;
 
@@ -46,6 +48,7 @@ export const usePremium = create<PremiumState>(set => ({
   email: null,
   expiresAt: null,
   trialUsed: false,
+  plan: null,
   isLoading: false,
   error: null,
 
@@ -70,6 +73,7 @@ export const usePremium = create<PremiumState>(set => ({
         email: signedIn ? (result.data.email ?? null) : null,
         expiresAt: paid ? (result.data.expires_at ?? null) : null,
         trialUsed: !!result.data.trial_used,
+        plan: paid ? (result.data.plan ?? 'paid') : null,
         isLoading: false,
       });
       return true;
@@ -98,6 +102,7 @@ export const usePremium = create<PremiumState>(set => ({
       email: signedIn ? (result.data.email ?? null) : null,
       expiresAt: paid ? (result.data.expires_at ?? null) : null,
       trialUsed: !!result.data.trial_used,
+      plan: paid ? (result.data.plan ?? 'paid') : null,
     });
   },
 
@@ -165,6 +170,7 @@ export const usePremium = create<PremiumState>(set => ({
       isLoading: false,
       isPremium: true,
       trialUsed: true,
+      plan: 'trial',
       expiresAt: result.data.expires_at ?? null,
     });
     void usePremium.getState().refreshStatus();
@@ -181,6 +187,7 @@ export const usePremium = create<PremiumState>(set => ({
       email: null,
       expiresAt: null,
       trialUsed: false,
+      plan: null,
     });
   },
 
@@ -193,6 +200,7 @@ export const usePremium = create<PremiumState>(set => ({
       email: null,
       expiresAt: null,
       trialUsed: false,
+      plan: null,
       error: null,
     }),
 }));

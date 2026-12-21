@@ -6,6 +6,7 @@ export interface StatusResponse {
   email?: string | null;
   expires_at?: string | null;
   trial_used?: boolean;
+  plan?: 'trial' | 'paid' | null;
 }
 
 export interface BasicResponse {

@@ -33,6 +33,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const email = usePremium(s => s.email);
   const expiresAt = usePremium(s => s.expiresAt);
   const trialUsed = usePremium(s => s.trialUsed);
+  const plan = usePremium(s => s.plan);
   const isLoading = usePremium(s => s.isLoading);
   const error = usePremium(s => s.error);
   const requestCode = usePremium(s => s.requestCode);
@@ -226,7 +227,9 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     }
                   >
                     {isPremium
-                      ? t('account.planActive')
+                      ? plan === 'trial'
+                        ? t('account.planTrial')
+                        : t('account.planPremium')
                       : t('account.planFree')}
                   </span>
                 </div>

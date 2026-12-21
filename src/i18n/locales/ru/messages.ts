@@ -194,7 +194,8 @@ export const ruMessages: Messages = {
     changeEmail: 'Изменить email',
     signedInAs: 'Вы вошли как {{email}}',
     planFree: 'Бесплатный режим',
-    planActive: 'Премиум активен',
+    planTrial: 'PREMIUM TRIAL',
+    planPremium: 'PREMIUM',
     subscribeTitle: 'Подписка',
     subscribeHint:
       'Платёжный сервис пока не подключён. Выберите исход, чтобы проверить реакцию приложения.',

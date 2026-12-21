@@ -192,7 +192,8 @@ export const enMessages = {
     changeEmail: 'Change email',
     signedInAs: 'Signed in as {{email}}',
     planFree: 'Free plan',
-    planActive: 'Premium active',
+    planTrial: 'PREMIUM TRIAL',
+    planPremium: 'PREMIUM',
     subscribeTitle: 'Subscription',
     subscribeHint:
       'Payment service is not connected yet. Choose an outcome to test the app.',

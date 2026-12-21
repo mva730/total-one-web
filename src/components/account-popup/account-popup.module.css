@@ -203,16 +203,17 @@
   gap: 8px;
   padding: 10px;
   border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--c-warning) 45%, var(--border));
-  background: color-mix(in srgb, var(--c-warning) 12%, var(--bg));
+  border: 1px solid
+    color-mix(in srgb, var(--c-green, #38c172) 45%, var(--border));
+  background: color-mix(in srgb, var(--c-green, #38c172) 10%, var(--bg));
 }
 
 .trialBadge {
   align-self: flex-start;
   padding: 2px 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--c-warning) 30%, transparent);
-  color: var(--text);
+  background: color-mix(in srgb, var(--c-green, #38c172) 22%, transparent);
+  color: var(--c-green, #38c172);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
