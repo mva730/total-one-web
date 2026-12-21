@@ -7,6 +7,7 @@ import {
   logout as logoutRequest,
   pollStatus,
   requestLoginCode,
+  startTrial as startTrialRequest,
   subscribe as subscribeRequest,
   verifyLoginCode,
 } from '../services/account-api';
@@ -19,6 +20,10 @@ interface PremiumState {
   isPremium: boolean;
   signedIn: boolean;
   email: string | null;
+  /** ISO-дата окончания текущей подписки или пробного периода. */
+  expiresAt: string | null;
+  /** Бесплатный пробный период уже использован. */
+  trialUsed: boolean;
   isLoading: boolean;
   error: string | null;
 
@@ -27,6 +32,7 @@ interface PremiumState {
   requestCode: (email: string, locale: Locale) => Promise<boolean>;
   verifyCode: (email: string, code: string) => Promise<boolean>;
   subscribe: (outcome: AccountOutcome) => Promise<boolean>;
+  startTrial: () => Promise<boolean>;
   logout: () => Promise<void>;
   clearError: () => void;
   reset: () => void;
@@ -38,6 +44,8 @@ export const usePremium = create<PremiumState>(set => ({
   isPremium: false,
   signedIn: false,
   email: null,
+  expiresAt: null,
+  trialUsed: false,
   isLoading: false,
   error: null,
 
@@ -60,6 +68,8 @@ export const usePremium = create<PremiumState>(set => ({
         isPremium: paid,
         signedIn,
         email: signedIn ? (result.data.email ?? null) : null,
+        expiresAt: paid ? (result.data.expires_at ?? null) : null,
+        trialUsed: !!result.data.trial_used,
         isLoading: false,
       });
       return true;
@@ -86,6 +96,8 @@ export const usePremium = create<PremiumState>(set => ({
       isPremium: paid,
       signedIn,
       email: signedIn ? (result.data.email ?? null) : null,
+      expiresAt: paid ? (result.data.expires_at ?? null) : null,
+      trialUsed: !!result.data.trial_used,
     });
   },
 
@@ -140,6 +152,25 @@ export const usePremium = create<PremiumState>(set => ({
     return true;
   },
 
+  startTrial: async () => {
+    set({ isLoading: true, error: null });
+    const result = await startTrialRequest();
+
+    if (!result.ok || !result.data) {
+      set({ isLoading: false, error: extractErrorCode(result) });
+      return false;
+    }
+
+    set({
+      isLoading: false,
+      isPremium: true,
+      trialUsed: true,
+      expiresAt: result.data.expires_at ?? null,
+    });
+    void usePremium.getState().refreshStatus();
+    return true;
+  },
+
   logout: async () => {
     set({ isLoading: true, error: null });
     await logoutRequest();
@@ -148,6 +179,8 @@ export const usePremium = create<PremiumState>(set => ({
       isPremium: false,
       signedIn: false,
       email: null,
+      expiresAt: null,
+      trialUsed: false,
     });
   },
 
@@ -158,6 +191,8 @@ export const usePremium = create<PremiumState>(set => ({
       isPremium: false,
       signedIn: false,
       email: null,
+      expiresAt: null,
+      trialUsed: false,
       error: null,
     }),
 }));

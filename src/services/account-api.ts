@@ -4,12 +4,15 @@ export interface StatusResponse {
   paid?: boolean;
   signedIn?: boolean;
   email?: string | null;
+  expires_at?: string | null;
+  trial_used?: boolean;
 }
 
 export interface BasicResponse {
   ok?: boolean;
   error?: string;
   paid?: boolean;
+  expires_at?: string;
 }
 
 export interface SubscribeResponse extends BasicResponse {
@@ -80,6 +83,9 @@ export const subscribe = (outcome: AccountOutcome) =>
     method: 'POST',
     body: JSON.stringify({ outcome }),
   });
+
+export const startTrial = () =>
+  request<BasicResponse>('/subscription/trial', { method: 'POST' });
 
 export const logout = () =>
   request<BasicResponse>('/auth/logout', { method: 'POST' });

@@ -5,6 +5,7 @@ import { createSupportTicket } from '../../services/account-api';
 import { usePremium } from '../../stores/premium';
 import type { Theme } from '../../stores/settings-store';
 import { useSettingsStore } from '../../stores/settings-store';
+import { daysUntil } from '../../utils/days-left';
 import styles from './account-popup.module.css';
 
 export type AccountPopupProps = {
@@ -19,6 +20,8 @@ const errorKeyByCode: Record<string, string> = {
   rate_limited: 'account.errorRateLimited',
   payment_failed: 'account.errorPaymentFailed',
   not_authenticated: 'account.errorNotAuthenticated',
+  trial_used: 'account.errorTrialUsed',
+  already_active: 'account.errorAlreadyActive',
   network_error: 'account.errorNetwork',
   unknown_error: 'account.errorUnknown',
 };
@@ -28,11 +31,14 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const isPremium = usePremium(s => s.isPremium);
   const signedIn = usePremium(s => s.signedIn);
   const email = usePremium(s => s.email);
+  const expiresAt = usePremium(s => s.expiresAt);
+  const trialUsed = usePremium(s => s.trialUsed);
   const isLoading = usePremium(s => s.isLoading);
   const error = usePremium(s => s.error);
   const requestCode = usePremium(s => s.requestCode);
   const verifyCode = usePremium(s => s.verifyCode);
   const subscribe = usePremium(s => s.subscribe);
+  const startTrial = usePremium(s => s.startTrial);
   const logout = usePremium(s => s.logout);
   const clearError = usePremium(s => s.clearError);
 
@@ -108,6 +114,21 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const errorText = error
     ? t(errorKeyByCode[error] ?? 'account.errorUnknown')
     : null;
+
+  const daysLeft = daysUntil(expiresAt);
+
+  const daysUnit = (() => {
+    if (locale !== 'ru') {
+      return daysLeft === 1 ? t('account.dayOne') : t('account.dayMany');
+    }
+    const mod10 = daysLeft % 10;
+    const mod100 = daysLeft % 100;
+    if (mod10 === 1 && mod100 !== 11) return t('account.dayOne');
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) {
+      return t('account.dayFew');
+    }
+    return t('account.dayMany');
+  })();
 
   const handleRequestCode = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -223,6 +244,33 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 <h4 className={styles.subTitle}>
                   {t('account.subscribeTitle')}
                 </h4>
+
+                {!isPremium && !trialUsed && (
+                  <div className={styles.trial}>
+                    <span className={styles.trialBadge}>
+                      {t('account.trialBadge')}
+                    </span>
+                    <button
+                      type="button"
+                      className={styles.primary}
+                      disabled={isLoading}
+                      onClick={() => void startTrial()}
+                    >
+                      {t('account.trialStart')}
+                    </button>
+                  </div>
+                )}
+                {!isPremium && trialUsed && (
+                  <p className={styles.hint}>{t('account.trialUsed')}</p>
+                )}
+
+                <p className={styles.daysLeft}>
+                  {t('account.daysLeft', {
+                    days: daysLeft,
+                    unit: daysUnit,
+                  })}
+                </p>
+
                 <p className={styles.hint}>{t('account.subscribeHint')}</p>
                 <div className={styles.subscribeActions}>
                   <button
