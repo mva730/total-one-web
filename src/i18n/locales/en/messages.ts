@@ -188,7 +188,7 @@ export const enMessages = {
     sendCode: 'Send code',
     codeSent: 'Code sent to {{email}}',
     code: 'Code',
-    resend: 'Resend code',
+    resend: 'Resend',
     changeEmail: 'Change email',
     signedInAs: 'Signed in as {{email}}',
     planFree: 'Free plan',

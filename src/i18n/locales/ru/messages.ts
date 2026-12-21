@@ -190,7 +190,7 @@ export const ruMessages: Messages = {
     sendCode: 'Получить код',
     codeSent: 'Код отправлен на {{email}}',
     code: 'Код',
-    resend: 'Отправить код ещё раз',
+    resend: 'Повторить',
     changeEmail: 'Изменить email',
     signedInAs: 'Вы вошли как {{email}}',
     planFree: 'Бесплатный режим',
