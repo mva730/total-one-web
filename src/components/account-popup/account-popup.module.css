@@ -59,6 +59,7 @@
   gap: 0;
   min-height: 0;
   padding: 16px;
+  padding-bottom: 10px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -116,6 +117,12 @@
 .section:first-child {
   padding-top: 0;
   border-top: none;
+}
+
+/* Последняя секция: нижний отступ даёт padding тела меню, иначе заголовок
+   «Поддержка» стоит ближе к линии сверху, чем к краю меню снизу. */
+.section:last-child {
+  padding-bottom: 0;
 }
 
 .sectionTitle {
