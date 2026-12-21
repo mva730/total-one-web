@@ -147,6 +147,33 @@
   transform: scale(0.99);
 }
 
+/* Плавное раскрытие секций: внешний grid анимирует высоту от 0 до содержимого.
+   Отрицательный margin компенсирует gap секции, пока блок свёрнут. */
+.collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: -10px;
+  transition:
+    grid-template-rows 0.22s ease,
+    margin-top 0.22s ease;
+}
+
+.collapsibleOpen {
+  grid-template-rows: 1fr;
+  margin-top: 0;
+}
+
+.collapsibleInner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapsible {
+    transition: none;
+  }
+}
+
 .subBlock {
   display: flex;
   flex-direction: column;

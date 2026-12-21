@@ -368,63 +368,71 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
               {t('settings.title')}
             </button>
 
-            {settingsOpen && (
-              <div className={styles.settingsPanel}>
-                <div className={styles.row}>
-                  <span className={styles.rowLabel}>
-                    {t('settings.language')}
-                  </span>
-                  <div
-                    className={styles.segmented}
-                    role="group"
-                    aria-label={t('settings.language')}
-                  >
-                    {languages.map(option => (
-                      <button
-                        key={option.id}
-                        type="button"
-                        className={
-                          settingsLocale === option.id
-                            ? styles.segmentActive
-                            : styles.segment
-                        }
-                        aria-pressed={settingsLocale === option.id}
-                        onClick={() => setSettingsLocale(option.id)}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
+            <div
+              className={`${styles.collapsible} ${
+                settingsOpen ? styles.collapsibleOpen : ''
+              }`}
+              aria-hidden={!settingsOpen}
+              inert={!settingsOpen}
+            >
+              <div className={styles.collapsibleInner}>
+                <div className={styles.settingsPanel}>
+                  <div className={styles.row}>
+                    <span className={styles.rowLabel}>
+                      {t('settings.language')}
+                    </span>
+                    <div
+                      className={styles.segmented}
+                      role="group"
+                      aria-label={t('settings.language')}
+                    >
+                      {languages.map(option => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          className={
+                            settingsLocale === option.id
+                              ? styles.segmentActive
+                              : styles.segment
+                          }
+                          aria-pressed={settingsLocale === option.id}
+                          onClick={() => setSettingsLocale(option.id)}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                <div className={styles.row}>
-                  <span className={styles.rowLabel}>
-                    {t('settings.theme')}
-                  </span>
-                  <div
-                    className={styles.segmented}
-                    role="group"
-                    aria-label={t('settings.themeAria')}
-                  >
-                    {themes.map(option => (
-                      <button
-                        key={option.id}
-                        type="button"
-                        className={
-                          theme === option.id
-                            ? styles.segmentActive
-                            : styles.segment
-                        }
-                        aria-pressed={theme === option.id}
-                        onClick={() => setTheme(option.id)}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
+                  <div className={styles.row}>
+                    <span className={styles.rowLabel}>
+                      {t('settings.theme')}
+                    </span>
+                    <div
+                      className={styles.segmented}
+                      role="group"
+                      aria-label={t('settings.themeAria')}
+                    >
+                      {themes.map(option => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          className={
+                            theme === option.id
+                              ? styles.segmentActive
+                              : styles.segment
+                          }
+                          aria-pressed={theme === option.id}
+                          onClick={() => setTheme(option.id)}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
-            )}
+            </div>
           </section>
 
           <section className={styles.section}>
@@ -440,8 +448,15 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
               {t('account.supportTitle')}
             </button>
 
-            {supportOpen && (
-              <form className={styles.form} onSubmit={handleSupportSubmit}>
+            <div
+              className={`${styles.collapsible} ${
+                supportOpen ? styles.collapsibleOpen : ''
+              }`}
+              aria-hidden={!supportOpen}
+              inert={!supportOpen}
+            >
+              <div className={styles.collapsibleInner}>
+                <form className={styles.form} onSubmit={handleSupportSubmit}>
                 <label className={styles.field}>
                   <span className={styles.fieldLabel}>
                     {t('account.email')}
@@ -500,7 +515,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     : t('account.supportSend')}
                 </button>
               </form>
-            )}
+              </div>
+            </div>
           </section>
         </div>
       </div>
