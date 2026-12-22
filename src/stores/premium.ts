@@ -230,10 +230,11 @@ export const usePremium = create<PremiumState>(set => ({
       return 'error';
     }
 
+    // Решаем по статусу платежа, а не по активности подписки: при продлении
+    // подписка уже активна, но новый платёж может быть ещё не оплачен.
     const status: PaymentStatus = result.data.status ?? 'pending';
-    const paid = !!result.data.paid;
 
-    if (paid) {
+    if (status === 'succeeded') {
       writePendingPayment(null);
       set({ isPremium: true, expiresAt: result.data.expires_at ?? null });
       void usePremium.getState().refreshStatus();
@@ -245,7 +246,8 @@ export const usePremium = create<PremiumState>(set => ({
       return 'canceled';
     }
 
-    // pending: платёж ещё не подтверждён, id оставляем для следующей проверки.
+    // pending: платёж ещё не подтверждён (например, карта не прошла),
+    // id оставляем для следующей проверки.
     return 'pending';
   },
 
