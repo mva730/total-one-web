@@ -583,15 +583,13 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     {errorText}
                   </p>
                 )}
-                {!errorText &&
-                  typeof codeAttemptsLeft === 'number' &&
-                  codeAttemptsLeft > 0 && (
-                    <p className={styles.hint}>
-                      {t('account.attemptsLeft', {
-                        count: codeAttemptsLeft,
-                      })}
-                    </p>
-                  )}
+                {typeof codeAttemptsLeft === 'number' && (
+                  <p className={styles.hint}>
+                    {t('account.attemptsLeft', {
+                      count: codeAttemptsLeft,
+                    })}
+                  </p>
+                )}
                 <div className={styles.secondaryActions}>
                   <button
                     type="button"
