@@ -39,9 +39,7 @@ export interface MatchesContextType {
   toggleFavourite: (matchId: number, label?: string) => void;
   isFavourite: (matchId: number) => boolean;
   loadMatchesForDate: (date: string) => Promise<{ success: boolean }>;
-  reloadMatchesOnAppStart: (options?: {
-    silent?: boolean;
-  }) => Promise<void>;
+  reloadMatchesOnAppStart: () => Promise<void>;
   loadMatchDetails: (fixtureId: number) => Promise<LoadMatchDetailsResult>;
   isAppLoading: boolean;
   isWaitingForConnection: boolean;

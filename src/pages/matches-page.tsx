@@ -25,7 +25,6 @@ import { useBootState } from '../hooks/use-boot-state';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useFilters } from '../hooks/use-filters';
 import { useMatchSelection } from '../hooks/use-match-selection';
-import { UnifiedMatchesCache } from '../services/unified-cache';
 import { usePremium } from '../stores/premium';
 import {
   FINISHED_STATUSES,
@@ -94,7 +93,6 @@ export const MatchesPage = () => {
     error,
     version,
     loadMatchesForDate,
-    reloadMatchesOnAppStart,
     connectionNotice,
     dismissConnectionNotice,
     sl,
@@ -108,43 +106,6 @@ export const MatchesPage = () => {
   const navigate = useNavigate();
   const { today, selectedDate, availableDates, setSelectedDate } =
     useDateManagement();
-
-  // Смена подписки: кэш мог быть собран без платных полей (оплата) или,
-  // наоборот, хранить их после отмены. Чистим и перезагружаем стартовые дни;
-  // остальные даты подгрузятся при нажатии (и останутся в памяти).
-  const prevPremiumRef = useRef(isPremium);
-  useEffect(() => {
-    if (isAppLoading) {
-      prevPremiumRef.current = isPremium;
-      return;
-    }
-
-    const wasPremium = prevPremiumRef.current;
-    prevPremiumRef.current = isPremium;
-    if (wasPremium === isPremium) return;
-
-    void (async () => {
-      // Экран матча не показывает премиум-данные и оплатить с него нельзя,
-      // поэтому чистим только снапшот списка; остальное перезапишет reload.
-      UnifiedMatchesCache.getInstance().clearSessionMatches();
-
-      // Оплата — показываем спиннер; отмена — тихо.
-      await reloadMatchesOnAppStart({ silent: !isPremium });
-
-      if (selectedDate === WEEKLY_REPORT_DAY) {
-        await loadWeeklyReportData();
-      } else {
-        await loadMatchesForDate(selectedDate);
-      }
-    })();
-  }, [
-    isPremium,
-    isAppLoading,
-    selectedDate,
-    loadMatchesForDate,
-    loadWeeklyReportData,
-    reloadMatchesOnAppStart,
-  ]);
 
   const sortOrder: SortOrder = useMemo(() => {
     switch (effectiveSortType) {

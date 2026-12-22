@@ -280,14 +280,6 @@ export class UnifiedMatchesCache {
     }
   }
 
-  clearSessionMatches(): void {
-    try {
-      sessionStorage.removeItem(SESSION_MATCHES_KEY);
-    } catch {
-      /* приватный режим / нет доступа к storage */
-    }
-  }
-
   setMatchDetailsScreenCacheSync(
     matchId: number,
     details: Omit<MatchDetailsScreenCache, 'timestamp'>,
