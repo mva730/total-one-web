@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { useDayPredictionStats } from '../../hooks/use-day-prediction-stats';
 import { usePremium } from '../../stores/premium';
 import { useI18n } from '../../i18n';
@@ -37,8 +37,17 @@ export const AccuracyReport = memo(
     const { t } = useI18n();
     const theme = useSettingsStore(s => s.theme);
     const isPremium = usePremium(s => s.isPremium);
+    /** Триал даёт премиум, но точность «Больше 2.5» — только платная подписка. */
+    const plan = usePremium(s => s.plan);
+    const showTotal3 = isPremium && plan === 'paid';
     const [isExpanded, setIsExpanded] = useState(true);
     const [activeTab, setActiveTab] = useState<TotalType>('total1');
+
+    // Если 2.5 стала недоступна (например, платная подписка сменилась триалом),
+    // не оставляем пользователя на скрытой вкладке.
+    useEffect(() => {
+      if (activeTab === 'total3' && !showTotal3) setActiveTab('total1');
+    }, [activeTab, showTotal3]);
 
     const tabs: { type: TotalType; title: string; premium?: boolean }[] = [
       { type: 'total1', title: t('accuracy.tabOver05FirstHalf') },
@@ -176,20 +185,22 @@ export const AccuracyReport = memo(
           <div className={styles.panelInner}>
             <div className={styles.body}>
               <div className={styles.tabs} role="tablist">
-                {tabs.filter(tab => !tab.premium || isPremium).map(tab => (
-                  <button
-                    key={tab.type}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === tab.type}
-                    className={`${styles.tab} ${
-                      activeTab === tab.type ? styles.tabActive : ''
-                    }`}
-                    onClick={() => handleTab(tab.type)}
-                  >
-                    {tab.title}
-                  </button>
-                ))}
+                {tabs
+                  .filter(tab => !tab.premium || showTotal3)
+                  .map(tab => (
+                    <button
+                      key={tab.type}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === tab.type}
+                      className={`${styles.tab} ${
+                        activeTab === tab.type ? styles.tabActive : ''
+                      }`}
+                      onClick={() => handleTab(tab.type)}
+                    >
+                      {tab.title}
+                    </button>
+                  ))}
               </div>
 
               <table className={styles.table}>
