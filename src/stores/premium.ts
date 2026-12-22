@@ -74,6 +74,8 @@ interface PremiumState {
   codeAttemptsLeft: number | null;
   /** Первый ответ /auth/status уже пришёл — можно показывать состояние. */
   statusLoaded: boolean;
+  /** Растёт, когда оплата стала видна по статусу — повод показать баннер. */
+  paymentAppliedTick: number;
   isLoading: boolean;
   error: string | null;
 
@@ -94,7 +96,10 @@ interface PremiumState {
 
 let refreshStatusInFlight: Promise<boolean> | null = null;
 
-export const usePremium = create<PremiumState>(set => ({
+/** Есть ли незавершённый платёж: пока он есть, статус опрашиваем чаще. */
+export const hasPendingPayment = (): boolean => !!readPendingPayment();
+
+export const usePremium = create<PremiumState>((set, get) => ({
   isPremium: false,
   signedIn: false,
   email: null,
@@ -105,6 +110,7 @@ export const usePremium = create<PremiumState>(set => ({
   codeCooldownUntil: null,
   codeAttemptsLeft: null,
   statusLoaded: false,
+  paymentAppliedTick: 0,
   isLoading: false,
   error: null,
 
@@ -124,6 +130,11 @@ export const usePremium = create<PremiumState>(set => ({
 
       const paid = !!result.data.paid;
       const signedIn = !!result.data.signedIn;
+      const plan = paid ? (result.data.plan ?? 'paid') : null;
+      const becamePaid =
+        get().statusLoaded && get().plan !== 'paid' && plan === 'paid';
+
+      if (becamePaid) writePendingPayment(null);
 
       set({
         isPremium: paid,
@@ -131,9 +142,12 @@ export const usePremium = create<PremiumState>(set => ({
         email: signedIn ? (result.data.email ?? null) : null,
         expiresAt: paid ? (result.data.expires_at ?? null) : null,
         trialUsed: !!result.data.trial_used,
-        plan: paid ? (result.data.plan ?? 'paid') : null,
+        plan,
         statusLoaded: true,
         isLoading: false,
+        ...(becamePaid
+          ? { paymentAppliedTick: get().paymentAppliedTick + 1 }
+          : {}),
       });
       return true;
     })();
@@ -154,6 +168,11 @@ export const usePremium = create<PremiumState>(set => ({
 
     const paid = !!result.data.paid;
     const signedIn = !!result.data.signedIn;
+    const plan = paid ? (result.data.plan ?? 'paid') : null;
+    const becamePaid =
+      get().statusLoaded && get().plan !== 'paid' && plan === 'paid';
+
+    if (becamePaid) writePendingPayment(null);
 
     set({
       isPremium: paid,
@@ -161,7 +180,11 @@ export const usePremium = create<PremiumState>(set => ({
       email: signedIn ? (result.data.email ?? null) : null,
       expiresAt: paid ? (result.data.expires_at ?? null) : null,
       trialUsed: !!result.data.trial_used,
-      plan: paid ? (result.data.plan ?? 'paid') : null,
+      plan,
+      statusLoaded: true,
+      ...(becamePaid
+        ? { paymentAppliedTick: get().paymentAppliedTick + 1 }
+        : {}),
     });
   },
 
