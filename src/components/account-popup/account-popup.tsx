@@ -144,6 +144,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   const handleVerify = async (event: React.FormEvent) => {
     event.preventDefault();
+    // Неполный код не отправляем: проверка идёт только после 6 цифр.
+    if (codeInput.length !== 6) return;
     await verifyCode(emailInput, codeInput);
   };
 
@@ -359,18 +361,19 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                       autoComplete="one-time-code"
                       maxLength={6}
                       value={codeInput}
-                      onChange={e =>
-                        setCodeInput(e.target.value.replace(/\D/g, ''))
-                      }
+                      onChange={e => {
+                        setCodeInput(e.target.value.replace(/\D/g, ''));
+                        // Правка кода сбрасывает старую ошибку проверки.
+                        if (error) clearError();
+                      }}
                       onFocus={() => setCodeFocused(true)}
                       onBlur={() => setCodeFocused(false)}
                       aria-label={t('account.code')}
-                      disabled={isLoading}
                     />
                     {Array.from({ length: 6 }).map((_, index) => {
                       const activeIndex = Math.min(codeInput.length, 5);
                       const isActive =
-                        codeFocused && !isLoading && index === activeIndex;
+                        codeFocused && index === activeIndex;
                       return (
                         <span
                           key={index}
