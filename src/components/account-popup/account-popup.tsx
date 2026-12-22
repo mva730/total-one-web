@@ -303,6 +303,14 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     return currency === 'RUB' ? `${rounded} ₽` : `${rounded} ${currency}`;
   };
 
+  // После выхода возвращаемся к вводу email, а не к экрану кода.
+  const handleLogout = async () => {
+    await logout();
+    clearCode();
+    setLastSentTo(null);
+    setStep('email');
+  };
+
   const handleChangeEmail = () => {
     clearError();
     clearCode();
@@ -404,7 +412,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                   type="button"
                   className={styles.logout}
                   disabled={isLoading}
-                  onClick={() => void logout()}
+                  onClick={() => void handleLogout()}
                 >
                   {t('account.logout')}
                 </button>

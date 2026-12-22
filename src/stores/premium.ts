@@ -315,6 +315,9 @@ export const usePremium = create<PremiumState>(set => ({
       expiresAt: null,
       trialUsed: false,
       plan: null,
+      // Счётчики кода относятся к прошлой сессии.
+      codeCooldownUntil: null,
+      codeAttemptsLeft: null,
     });
   },
 
