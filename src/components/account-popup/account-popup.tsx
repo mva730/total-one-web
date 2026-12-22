@@ -508,7 +508,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     placeholder={t('account.emailPlaceholder')}
                     value={emailInput}
                     onChange={e => setEmailInput(e.target.value)}
-                    disabled={isLoading}
                     required
                   />
                 </label>
