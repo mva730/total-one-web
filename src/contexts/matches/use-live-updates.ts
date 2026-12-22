@@ -48,6 +48,8 @@ export const useLiveUpdates = ({
 }: UseLiveUpdatesParams) => {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastUpdateAtRef = useRef(0);
+  /** Был ли документ реально скрыт: только тогда visible = возврат в приложение. */
+  const wasHiddenRef = useRef(false);
   const lastResumeRefreshAtRef = useRef(0);
   const inFlightRef = useRef(false);
   const startedAtRef = useRef(0);
@@ -150,11 +152,16 @@ export const useLiveUpdates = ({
     // it is hidden and the timer survives the background. Do not abort in-flight
     // requests here — iOS can suspend the page before the abort is delivered,
     // leaving promises pending forever.
-    if (document.visibilityState === 'hidden') return;
+    if (document.visibilityState === 'hidden') {
+      wasHiddenRef.current = true;
+      return;
+    }
 
-    // Refresh on every visible transition; iOS sometimes skips
-    // visibilitychange when restoring a standalone PWA, so a watchdog below
-    // covers that case too.
+    // Событие visible приходит и на старте: приложение никуда не уходило,
+    // поэтому внеочередной опрос не нужен. Ждём настоящий возврат.
+    if (!wasHiddenRef.current) return;
+    wasHiddenRef.current = false;
+
     refreshDataOnResume();
   }, [refreshDataOnResume]);
 
@@ -175,7 +182,12 @@ export const useLiveUpdates = ({
         return;
       }
 
-      if (Date.now() - lastUpdateAtRef.current > WATCHDOG_STALE_MS) {
+      // До первого живого опроса «протухания» нет: данные только что пришли
+      // из бут-загрузки, второй статус и фикстуры на старте не нужны.
+      if (
+        lastUpdateAtRef.current > 0 &&
+        Date.now() - lastUpdateAtRef.current > WATCHDOG_STALE_MS
+      ) {
         refreshDataOnResume();
       }
     }, WATCHDOG_INTERVAL_MS);
