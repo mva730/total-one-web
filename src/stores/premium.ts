@@ -68,6 +68,10 @@ interface PremiumState {
   plan: 'trial' | 'paid' | null;
   /** Что продаём: цена и срок с сервера. */
   subscription: SubscriptionPlan | null;
+  /** До какого момента нельзя запросить новый код (epoch ms). */
+  codeCooldownUntil: number | null;
+  /** Сколько попыток ввода осталось по текущему коду. */
+  codeAttemptsLeft: number | null;
   isLoading: boolean;
   error: string | null;
 
@@ -96,6 +100,8 @@ export const usePremium = create<PremiumState>(set => ({
   trialUsed: false,
   plan: null,
   subscription: null,
+  codeCooldownUntil: null,
+  codeAttemptsLeft: null,
   isLoading: false,
   error: null,
 
@@ -158,11 +164,25 @@ export const usePremium = create<PremiumState>(set => ({
     const result = await requestLoginCode(email.trim().toLowerCase(), locale);
 
     if (!result.ok) {
-      set({ isLoading: false, error: extractErrorCode(result) });
+      const retryAfter = result.data?.retry_after;
+      set({
+        isLoading: false,
+        error: extractErrorCode(result),
+        // Сервер знает, сколько осталось: таймер продолжаем с этой точки.
+        codeCooldownUntil:
+          typeof retryAfter === 'number' && retryAfter > 0
+            ? Date.now() + retryAfter * 1000
+            : null,
+      });
       return false;
     }
 
-    set({ isLoading: false });
+    const retryAfter = result.data?.retry_after ?? 60;
+    set({
+      isLoading: false,
+      codeCooldownUntil: Date.now() + retryAfter * 1000,
+      codeAttemptsLeft: result.data?.attempts_left ?? null,
+    });
     return true;
   },
 
@@ -174,7 +194,14 @@ export const usePremium = create<PremiumState>(set => ({
     );
 
     if (!result.ok) {
-      set({ isLoading: false, error: extractErrorCode(result) });
+      const left = result.data?.attempts_left;
+      set({
+        isLoading: false,
+        // Попытки кончились — это не «слишком много запросов», а свой текст.
+        error:
+          left === 0 ? 'code_attempts_exhausted' : extractErrorCode(result),
+        codeAttemptsLeft: typeof left === 'number' ? left : null,
+      });
       return false;
     }
 
@@ -183,6 +210,7 @@ export const usePremium = create<PremiumState>(set => ({
       isPremium: !!result.data?.paid,
       signedIn: true,
       email: email.trim().toLowerCase(),
+      codeAttemptsLeft: null,
     });
 
     // Синхронизируем premium_* cookie и точный paid-статус.

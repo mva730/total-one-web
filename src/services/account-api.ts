@@ -12,6 +12,10 @@ export interface BasicResponse {
   error?: string;
   paid?: boolean;
   expires_at?: string;
+  /** Через сколько секунд можно запросить новый код. */
+  retry_after?: number;
+  /** Сколько попыток ввода осталось по текущему коду. */
+  attempts_left?: number;
 }
 
 export interface PlanResponse {

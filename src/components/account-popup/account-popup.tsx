@@ -16,6 +16,7 @@ type Step = 'email' | 'code';
 const errorKeyByCode: Record<string, string> = {
   invalid_email: 'account.errorInvalidEmail',
   invalid_code: 'account.errorInvalidCode',
+  code_attempts_exhausted: 'account.errorCodeAttempts',
   rate_limited: 'account.errorRateLimited',
   payments_unavailable: 'account.errorPaymentsUnavailable',
   payment_create_failed: 'account.errorPaymentCreate',
@@ -40,6 +41,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const email = usePremium(s => s.email);
   const expiresAt = usePremium(s => s.expiresAt);
   const trialUsed = usePremium(s => s.trialUsed);
+  const codeCooldownUntil = usePremium(s => s.codeCooldownUntil);
+  const codeAttemptsLeft = usePremium(s => s.codeAttemptsLeft);
   const plan = usePremium(s => s.plan);
   const isLoading = usePremium(s => s.isLoading);
   const error = usePremium(s => s.error);
@@ -65,6 +68,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const autoSubmittedRef = useRef<string | null>(null);
   const codeInputRef = useRef<HTMLInputElement>(null);
   const [codeFocused, setCodeFocused] = useState(false);
+  /** Секунды до возможности запросить новый код: считаем на клиенте. */
+  const [cooldownLeft, setCooldownLeft] = useState(0);
 
   const [supportOpen, setSupportOpen] = useState(false);
   const [supportEmail, setSupportEmail] = useState(email ?? '');
@@ -121,6 +126,29 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     if (step === 'code') focusCodeInput();
   }, [step]);
 
+  // Отсчёт идёт в UI: сервер лишь сообщает, до какого момента ждать.
+  useEffect(() => {
+    if (!codeCooldownUntil) {
+      setCooldownLeft(0);
+      return;
+    }
+
+    const tick = () => {
+      const left = Math.ceil((codeCooldownUntil - Date.now()) / 1000);
+      setCooldownLeft(left > 0 ? left : 0);
+    };
+
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [codeCooldownUntil]);
+
+  const cooldownLabel = () => {
+    const minutes = Math.floor(cooldownLeft / 60);
+    const seconds = cooldownLeft % 60;
+    return `${minutes}:${String(seconds).padStart(2, '0')}`;
+  };
+
   const errorText = error
     ? t(errorKeyByCode[error] ?? 'account.errorUnknown')
     : null;
@@ -149,6 +177,14 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
       setCodeInput('');
       setStep('code');
     }
+  };
+
+  // Новый код — новый счётчик попыток: введённые цифры старого кода сбрасываем.
+  const handleResend = async () => {
+    const ok = await requestCode(emailInput, locale);
+    if (!ok) return;
+    autoSubmittedRef.current = null;
+    setCodeInput('');
   };
 
   const handleVerify = async (event: React.FormEvent) => {
@@ -429,14 +465,25 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     {errorText}
                   </p>
                 )}
+                {!errorText &&
+                  typeof codeAttemptsLeft === 'number' &&
+                  codeAttemptsLeft > 0 && (
+                    <p className={styles.hint}>
+                      {t('account.attemptsLeft', {
+                        count: codeAttemptsLeft,
+                      })}
+                    </p>
+                  )}
                 <div className={styles.secondaryActions}>
                   <button
                     type="button"
                     className={styles.secondary}
-                    disabled={isLoading}
-                    onClick={() => void requestCode(emailInput, locale)}
+                    disabled={isLoading || cooldownLeft > 0}
+                    onClick={() => void handleResend()}
                   >
-                    {t('account.resend')}
+                    {cooldownLeft > 0
+                      ? t('account.resendIn', { time: cooldownLabel() })
+                      : t('account.resend')}
                   </button>
                   <button
                     type="button"
