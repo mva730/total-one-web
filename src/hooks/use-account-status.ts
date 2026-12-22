@@ -104,8 +104,19 @@ export const useAccountStatus = () => {
   }, [plan, t]);
 
   useEffect(() => {
+    // visible приходит и на старте, когда страница была скрыта до подписки:
+    // это не возврат в приложение, лишний статус не нужен.
+    let wasHidden = false;
+
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') void refreshStatus();
+      if (document.visibilityState === 'hidden') {
+        wasHidden = true;
+        return;
+      }
+
+      if (!wasHidden) return;
+      wasHidden = false;
+      void refreshStatus();
     };
 
     const handleOnline = () => {
