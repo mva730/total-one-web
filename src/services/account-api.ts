@@ -12,6 +12,9 @@ export interface BasicResponse {
   error?: string;
   paid?: boolean;
   expires_at?: string;
+  /** Сервер уже открыл сессию (тестовый вход без кода). */
+  signed_in?: boolean;
+  email?: string;
   /** Через сколько секунд можно запросить новый код. */
   retry_after?: number;
   /** Сколько попыток ввода осталось по текущему коду. */

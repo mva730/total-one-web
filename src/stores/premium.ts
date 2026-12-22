@@ -182,6 +182,18 @@ export const usePremium = create<PremiumState>(set => ({
       return false;
     }
 
+    // Тестовый вход без кода: сервер сразу открыл сессию.
+    if (result.data?.signed_in) {
+      set({
+        isLoading: false,
+        signedIn: true,
+        email: result.data.email ?? null,
+        isPremium: !!result.data.paid,
+      });
+      void usePremium.getState().refreshStatus();
+      return true;
+    }
+
     const retryAfter = result.data?.retry_after ?? 60;
     set({
       isLoading: false,

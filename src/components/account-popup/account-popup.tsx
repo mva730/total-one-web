@@ -189,11 +189,14 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     event.preventDefault();
     const normalized = emailInput.trim().toLowerCase();
     const ok = await requestCode(normalized, locale);
-    if (ok) {
-      setLastSentTo(normalized);
-      clearCode();
-      setStep('code');
-    }
+    if (!ok) return;
+
+    // Тестовый вход без кода: сервер уже открыл сессию, экран кода не нужен.
+    if (usePremium.getState().signedIn) return;
+
+    setLastSentTo(normalized);
+    clearCode();
+    setStep('code');
   };
 
   // Новый код — новый счётчик попыток: введённые цифры старого кода сбрасываем.
@@ -499,7 +502,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                   </span>
                   <input
                     className={styles.input}
-                    type="email"
+                    type="text"
                     inputMode="email"
                     autoComplete="email"
                     placeholder={t('account.emailPlaceholder')}
