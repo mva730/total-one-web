@@ -13,6 +13,8 @@ export type AccountPopupProps = {
 
 type Step = 'email' | 'code';
 
+const CODE_LENGTH = 6;
+
 const errorKeyByCode: Record<string, string> = {
   invalid_email: 'account.errorInvalidEmail',
   invalid_code: 'account.errorInvalidCode',
@@ -36,6 +38,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const legalPrefix = locale === 'ru' ? '' : '/en';
   const privacyHref = `${legalPrefix}/privacy/`;
   const offerHref = `${legalPrefix}/offer/`;
+  const aboutHref = `${legalPrefix}/about/`;
   const isPremium = usePremium(s => s.isPremium);
   const signedIn = usePremium(s => s.signedIn);
   const email = usePremium(s => s.email);
@@ -62,12 +65,14 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   const [step, setStep] = useState<Step>('email');
   const [emailInput, setEmailInput] = useState(email ?? '');
-  const [codeInput, setCodeInput] = useState('');
+  // Шесть независимых ячеек: каждую можно поправить отдельно.
+  const [codeDigits, setCodeDigits] = useState<string[]>(() =>
+    Array(CODE_LENGTH).fill(''),
+  );
   const [lastSentTo, setLastSentTo] = useState<string | null>(null);
   /** Код, который уже отправляли автоматически: не дублируем запрос. */
   const autoSubmittedRef = useRef<string | null>(null);
-  const codeInputRef = useRef<HTMLInputElement>(null);
-  const [codeFocused, setCodeFocused] = useState(false);
+  const codeInputsRef = useRef<Array<HTMLInputElement | null>>([]);
   /** Секунды до возможности запросить новый код: считаем на клиенте. */
   const [cooldownLeft, setCooldownLeft] = useState(0);
 
@@ -101,29 +106,39 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   useEffect(() => {
     if (step !== 'code' || signedIn) return;
 
-    if (codeInput.length !== 6) {
+    const code = codeDigits.join('');
+
+    if (code.length !== CODE_LENGTH) {
       autoSubmittedRef.current = null;
       return;
     }
 
-    if (isLoading || autoSubmittedRef.current === codeInput) return;
+    if (isLoading || autoSubmittedRef.current === code) return;
 
-    autoSubmittedRef.current = codeInput;
-    void verifyCode(emailInput, codeInput);
-  }, [codeInput, emailInput, isLoading, signedIn, step, verifyCode]);
+    autoSubmittedRef.current = code;
+    void verifyCode(emailInput, code);
+  }, [codeDigits, emailInput, isLoading, signedIn, step, verifyCode]);
 
-  /** Фокус в скрытое поле и курсор в конец: клик по любой ячейке продолжает ввод. */
-  const focusCodeInput = () => {
-    const input = codeInputRef.current;
+  /** Фокус в конкретную ячейку и выделение цифры — ввод заменит её. */
+  const focusCodeCell = (index: number) => {
+    const input = codeInputsRef.current[index];
     if (!input) return;
     input.focus();
-    const end = input.value.length;
-    input.setSelectionRange(end, end);
+    input.select();
   };
 
-  // На шаге кода сразу ставим фокус в скрытое поле — можно набирать без клика.
+  const clearCode = () => {
+    autoSubmittedRef.current = null;
+    setCodeDigits(Array(CODE_LENGTH).fill(''));
+  };
+
+  // На шаге кода ставим фокус в первую пустую ячейку — можно набирать сразу.
   useEffect(() => {
-    if (step === 'code') focusCodeInput();
+    if (step !== 'code') return;
+    const firstEmpty = codeDigits.findIndex(digit => !digit);
+    focusCodeCell(firstEmpty === -1 ? CODE_LENGTH - 1 : firstEmpty);
+    // codeDigits намеренно не в зависимостях: фокус нужен при входе на шаг.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
   // Отсчёт идёт в UI: сервер лишь сообщает, до какого момента ждать.
@@ -174,7 +189,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     const ok = await requestCode(normalized, locale);
     if (ok) {
       setLastSentTo(normalized);
-      setCodeInput('');
+      clearCode();
       setStep('code');
     }
   };
@@ -183,15 +198,98 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const handleResend = async () => {
     const ok = await requestCode(emailInput, locale);
     if (!ok) return;
-    autoSubmittedRef.current = null;
-    setCodeInput('');
+    clearCode();
+    focusCodeCell(0);
+  };
+
+  /** Ввод в ячейку: одна цифра заменяет содержимое, пачка цифр — заполняет дальше. */
+  const handleDigitChange = (index: number, value: string) => {
+    const digits = value.replace(/\D/g, '');
+    if (error) clearError();
+
+    if (!digits) {
+      setCodeDigits(previous => {
+        const next = [...previous];
+        next[index] = '';
+        return next;
+      });
+      return;
+    }
+
+    const start = digits.length >= CODE_LENGTH ? 0 : index;
+
+    setCodeDigits(previous => {
+      const next = [...previous];
+      for (
+        let offset = 0;
+        offset < digits.length && start + offset < CODE_LENGTH;
+        offset += 1
+      ) {
+        next[start + offset] = digits[offset];
+      }
+      return next;
+    });
+
+    focusCodeCell(Math.min(start + digits.length, CODE_LENGTH - 1));
+  };
+
+  const handleDigitKeyDown = (
+    index: number,
+    event: React.KeyboardEvent<HTMLInputElement>,
+  ) => {
+    if (event.key === 'Backspace') {
+      event.preventDefault();
+      if (error) clearError();
+
+      if (codeDigits[index]) {
+        setCodeDigits(previous => {
+          const next = [...previous];
+          next[index] = '';
+          return next;
+        });
+        return;
+      }
+
+      if (index > 0) {
+        setCodeDigits(previous => {
+          const next = [...previous];
+          next[index - 1] = '';
+          return next;
+        });
+        focusCodeCell(index - 1);
+      }
+      return;
+    }
+
+    if (event.key === 'Delete') {
+      event.preventDefault();
+      if (error) clearError();
+      setCodeDigits(previous => {
+        const next = [...previous];
+        next[index] = '';
+        return next;
+      });
+      return;
+    }
+
+    if (event.key === 'ArrowLeft' && index > 0) {
+      event.preventDefault();
+      focusCodeCell(index - 1);
+      return;
+    }
+
+    if (event.key === 'ArrowRight' && index < CODE_LENGTH - 1) {
+      event.preventDefault();
+      focusCodeCell(index + 1);
+    }
   };
 
   const handleVerify = async (event: React.FormEvent) => {
     event.preventDefault();
+    const code = codeDigits.join('');
     // Неполный код не отправляем: проверка идёт только после 6 цифр.
-    if (codeInput.length !== 6) return;
-    await verifyCode(emailInput, codeInput);
+    if (code.length !== CODE_LENGTH) return;
+    await verifyCode(emailInput, code);
   };
 
   // «199.00» → «199 ₽»: копейки показываем только если они есть.
@@ -204,6 +302,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   const handleChangeEmail = () => {
     clearError();
+    clearCode();
     setStep('email');
   };
 
@@ -417,49 +516,51 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 <p className={styles.hint}>
                   {t('account.codeSent', { email: lastSentTo ?? '' })}
                 </p>
-                <label className={styles.field}>
+                <div className={styles.field}>
                   <span className={styles.fieldLabel}>
                     {t('account.code')}
                   </span>
-                  <div className={styles.codeCells} onClick={focusCodeInput}>
-                    <input
-                      ref={codeInputRef}
-                      className={styles.codeHiddenInput}
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      maxLength={6}
-                      value={codeInput}
-                      onChange={e => {
-                        setCodeInput(e.target.value.replace(/\D/g, ''));
-                        // Правка кода сбрасывает старую ошибку проверки.
-                        if (error) clearError();
-                      }}
-                      onFocus={() => setCodeFocused(true)}
-                      onBlur={() => setCodeFocused(false)}
-                      aria-label={t('account.code')}
-                    />
-                    {Array.from({ length: 6 }).map((_, index) => {
-                      const activeIndex = Math.min(codeInput.length, 5);
-                      const isActive =
-                        codeFocused && index === activeIndex;
-                      return (
-                        <span
-                          key={index}
-                          className={`${styles.codeCell} ${
-                            isActive ? styles.codeCellActive : ''
-                          }`}
-                          aria-hidden
-                        >
-                          {codeInput[index] ?? ''}
-                          {isActive && !codeInput[index] && (
-                            <span className={styles.codeCaret} />
-                          )}
-                        </span>
-                      );
-                    })}
+                  <div className={styles.codeCells}>
+                    {Array.from({ length: CODE_LENGTH }).map((_, index) => (
+                      <input
+                        key={index}
+                        ref={element => {
+                          codeInputsRef.current[index] = element;
+                        }}
+                        className={styles.codeCell}
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={1}
+                        autoComplete={
+                          index === 0 ? 'one-time-code' : 'off'
+                        }
+                        value={codeDigits[index] ?? ''}
+                        onChange={event =>
+                          handleDigitChange(index, event.target.value)
+                        }
+                        onKeyDown={event =>
+                          handleDigitKeyDown(index, event)
+                        }
+                        onFocus={event => event.target.select()}
+                        onPaste={event => {
+                          // Вставка из буфера или автозаполнение: раскидываем
+                          // цифры по ячейкам начиная с текущей (или с первой).
+                          event.preventDefault();
+                          const text = event.clipboardData
+                            .getData('text')
+                            .replace(/\D/g, '');
+                          if (!text) return;
+                          handleDigitChange(
+                            text.length >= CODE_LENGTH ? 0 : index,
+                            text,
+                          );
+                        }}
+                        aria-label={`${t('account.code')} ${index + 1}`}
+                      />
+                    ))}
                   </div>
-                </label>
+                </div>
                 {errorText && (
                   <p className={styles.error} role="alert">
                     {errorText}
@@ -671,6 +772,12 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
             <div className={styles.legalLinks}>
               <a href={privacyHref}>{t('account.privacy')}</a>
               <a href={offerHref}>{t('account.offer')}</a>
+            </div>
+          </section>
+
+          <section className={styles.section}>
+            <div className={styles.legalLinks}>
+              <a href={aboutHref}>{t('account.about')}</a>
             </div>
           </section>
         </div>

@@ -274,59 +274,31 @@
 }
 
 .codeCells {
-  position: relative;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 6px;
 }
 
-/* Настоящее поле ввода — прозрачное поверх ячеек: цифры рисуем сами,
-   курсор и выделение текста не показываем. */
-.codeHiddenInput {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: transparent;
-  caret-color: transparent;
-  opacity: 0;
-  cursor: text;
-  font-size: 16px;
-}
-
+/* Каждая цифра — своё поле: клик по ячейке правит именно её. */
 .codeCell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 100%;
   height: 46px;
+  padding: 0;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
+  font-family: inherit;
   font-size: 20px;
   font-weight: 700;
+  text-align: center;
+  outline: none;
+  caret-color: var(--c-warning);
 }
 
-.codeCellActive {
+.codeCell:focus {
   border-color: var(--c-warning);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-warning) 25%, transparent);
-}
-
-/* Настоящий input скрыт, поэтому курсор рисуем в активной ячейке. */
-.codeCaret {
-  width: 2px;
-  height: 22px;
-  background: var(--text);
-  animation: codeCaretBlink 1s steps(1) infinite;
-}
-
-@keyframes codeCaretBlink {
-  50% {
-    opacity: 0;
-  }
 }
 
 .primary {

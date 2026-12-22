@@ -243,6 +243,7 @@ export const ruMessages: Messages = {
     legalTitle: 'Правовые документы',
     privacy: 'Политика конфиденциальности',
     offer: 'Публичная оферта',
+    about: 'О приложении',
     legalConsentPrefix: 'Нажимая «Получить код», вы принимаете',
     legalAnd: 'и',
     premiumBadge: 'Премиум',

@@ -241,6 +241,7 @@ export const enMessages = {
     legalTitle: 'Legal documents',
     privacy: 'Privacy Policy',
     offer: 'Public Offer',
+    about: 'About the app',
     legalConsentPrefix: 'By requesting a code you accept',
     legalAnd: 'and',
     premiumBadge: 'Premium',
