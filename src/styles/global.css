@@ -45,6 +45,11 @@
   --accent-blue: #2f80ed;
   --accent-blue-text: #6cb0ff;
 
+  /* Бейджи плана — цвет как у вероятностей в списке матчей:
+     PREMIUM TRIAL = 70%, PREMIUM = 90% (фон 20%, как у ячеек). */
+  --badge-trial: #1ac5e1;
+  --badge-premium: #27c14a;
+
   /* ---- semantic theme variables (dark by default) ---- */
   --bg: var(--c-primary);
   --bg-row: var(--c-primary-row);
@@ -80,6 +85,8 @@
 
 :root.theme-light {
   --accent-blue-text: #1a6fd4;
+  --badge-trial: #17a2b8;
+  --badge-premium: #28a745;
   /* Panels + league headers share gray-200 (same as RN light). */
   --bg: var(--c-gray-200);
   --bg-row: var(--c-gray-100);

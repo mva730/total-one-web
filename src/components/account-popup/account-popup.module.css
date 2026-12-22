@@ -96,13 +96,13 @@
 }
 
 .badgeTrial {
-  background: color-mix(in srgb, var(--c-blue, #2f80ed) 20%, transparent);
-  color: var(--c-blue, #2f80ed);
+  background: color-mix(in srgb, var(--badge-trial) 20%, transparent);
+  color: var(--badge-trial);
 }
 
 .badgePremium {
-  background: color-mix(in srgb, #38c172 20%, transparent);
-  color: #38c172;
+  background: color-mix(in srgb, var(--badge-premium) 20%, transparent);
+  color: var(--badge-premium);
 }
 
 
