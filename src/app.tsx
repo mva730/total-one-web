@@ -11,12 +11,14 @@ import { useApplyLocale } from './common/apply-locale';
 import { useApplyTheme } from './common/apply-theme';
 import { markMatchLoadingShown, resetMatchLoadingAnchor } from './common/match-loading-anchor';
 import { hideSplashWhenReady } from './common/splash';
+import { AccountPopup } from './components/account-popup/account-popup';
 import { DisclaimerPopup } from './components/disclaimer-popup/disclaimer-popup';
 import { ToastHost } from './components/toast/toast';
 import { MatchesProvider, useMatchesContext } from './contexts/matches-context';
 import { TopLeaguesProvider } from './contexts/top-leagues-context';
 import { MatchesPage } from './pages/matches-page';
 import { MatchDetailsPage } from './pages/match-details-page';
+import { useAccountMenu } from './stores/account-menu';
 import { useAccountStatus } from './hooks/use-account-status';
 import { UnifiedMatchesCache } from './services/unified-cache';
 
@@ -58,6 +60,8 @@ const DisclaimerGate = () => {
 
 const AppShell = () => {
   const { isInitialLoadComplete, error } = useMatchesContext();
+  const isAccountOpen = useAccountMenu(s => s.isOpen);
+  const closeAccount = useAccountMenu(s => s.close);
   const location = useLocation();
   const isMatchOpen = !!matchPath(MATCH_ROUTE, location.pathname);
   const isKnownRoute = isMatchOpen || location.pathname === '/';
@@ -114,6 +118,7 @@ const AppShell = () => {
       {!isKnownRoute && <Navigate to="/" replace />}
 
       <ToastHost />
+      {isAccountOpen && <AccountPopup onClose={closeAccount} />}
       <DisclaimerGate />
     </div>
   );

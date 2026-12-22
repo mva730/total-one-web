@@ -75,7 +75,7 @@ interface PremiumState {
   isLoading: boolean;
   error: string | null;
 
-  refreshStatus: () => Promise<boolean>;
+  refreshStatus: (options?: { maxAgeMs?: number }) => Promise<boolean>;
   poll: () => Promise<void>;
   requestCode: (email: string, locale: Locale) => Promise<boolean>;
   verifyCode: (email: string, code: string) => Promise<boolean>;
@@ -91,6 +91,8 @@ interface PremiumState {
 }
 
 let refreshStatusInFlight: Promise<boolean> | null = null;
+/** Когда последний раз успешно получили статус — чтобы не дёргать его дважды. */
+let lastStatusAt = 0;
 
 /** Есть ли платёж, запущенный в этой сессии и ещё не подтверждённый. */
 export const hasPendingPayment = (): boolean => !!readPendingPayment();
@@ -111,7 +113,17 @@ export const usePremium = create<PremiumState>(set => ({
   isLoading: false,
   error: null,
 
-  refreshStatus: () => {
+  refreshStatus: (options?: { maxAgeMs?: number }) => {
+    // Свежий статус отдаём без запроса: загрузка матчей и хук статуса иначе
+    // делают два одинаковых запроса подряд.
+    if (
+      options?.maxAgeMs &&
+      lastStatusAt > 0 &&
+      Date.now() - lastStatusAt < options.maxAgeMs
+    ) {
+      return Promise.resolve(true);
+    }
+
     if (refreshStatusInFlight) return refreshStatusInFlight;
 
     const request = (async () => {
@@ -122,6 +134,8 @@ export const usePremium = create<PremiumState>(set => ({
         set({ isLoading: false });
         return false;
       }
+
+      lastStatusAt = Date.now();
 
       const paid = !!result.data.paid;
       const signedIn = !!result.data.signedIn;

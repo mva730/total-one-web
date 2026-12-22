@@ -135,7 +135,7 @@ export const useLiveUpdates = ({
 
     // На возврате сначала проверяем статус/сеть и обновляем subscription,
     // и только потом идём за фикстурами.
-    const statusOk = await usePremium.getState().refreshStatus();
+    const statusOk = await usePremium.getState().refreshStatus({ maxAgeMs: 2000 });
     if (!statusOk) return;
 
     try {
