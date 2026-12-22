@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useMatchesContext } from '../../contexts/matches-context';
 import { LOCALES, useI18n } from '../../i18n';
 import type { AccountOutcome } from '../../services/account-api';
 import { createSupportTicket } from '../../services/account-api';
@@ -29,7 +28,6 @@ const errorKeyByCode: Record<string, string> = {
 
 export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const { t, locale } = useI18n();
-  const { reloadMatchesOnAppStart } = useMatchesContext();
   const isPremium = usePremium(s => s.isPremium);
   const signedIn = usePremium(s => s.signedIn);
   const email = usePremium(s => s.email);
@@ -150,14 +148,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   };
 
   const handleSubscribe = async (outcome: AccountOutcome) => {
-    const ok = await subscribe(outcome);
-    // Платные поля приходят только с subscription-cookie: перезагружаем дни.
-    if (ok) await reloadMatchesOnAppStart();
-  };
-
-  const handleStartTrial = async () => {
-    const ok = await startTrial();
-    if (ok) await reloadMatchesOnAppStart();
+    await subscribe(outcome);
   };
 
   const handleChangeEmail = () => {
@@ -270,7 +261,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                       type="button"
                       className={styles.primary}
                       disabled={isLoading}
-                      onClick={() => void handleStartTrial()}
+                      onClick={() => void startTrial()}
                     >
                       {t('account.trialStart')}
                     </button>

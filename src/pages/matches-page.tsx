@@ -93,6 +93,7 @@ export const MatchesPage = () => {
     error,
     version,
     loadMatchesForDate,
+    reloadMatchesOnAppStart,
     connectionNotice,
     dismissConnectionNotice,
     sl,
@@ -106,6 +107,21 @@ export const MatchesPage = () => {
   const navigate = useNavigate();
   const { today, selectedDate, availableDates, setSelectedDate } =
     useDateManagement();
+
+  // Подписка появилась на открытом приложении (оплата, триал, вход в
+  // аккаунт с подпиской, поллинг): данные до этого могли прийти без платных
+  // полей — перезапрашиваем стартовые дни. Спиннер здесь ожидаем.
+  const prevPremiumRef = useRef(isPremium);
+  useEffect(() => {
+    if (isAppLoading) {
+      prevPremiumRef.current = isPremium;
+      return;
+    }
+
+    const wasPremium = prevPremiumRef.current;
+    prevPremiumRef.current = isPremium;
+    if (!wasPremium && isPremium) void reloadMatchesOnAppStart();
+  }, [isPremium, isAppLoading, reloadMatchesOnAppStart]);
 
   const sortOrder: SortOrder = useMemo(() => {
     switch (effectiveSortType) {
