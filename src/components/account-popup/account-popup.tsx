@@ -390,6 +390,9 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                           aria-hidden
                         >
                           {codeInput[index] ?? ''}
+                          {isActive && !codeInput[index] && (
+                            <span className={styles.codeCaret} />
+                          )}
                         </span>
                       );
                     })}

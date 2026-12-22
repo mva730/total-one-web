@@ -314,6 +314,20 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-warning) 25%, transparent);
 }
 
+/* Настоящий input скрыт, поэтому курсор рисуем в активной ячейке. */
+.codeCaret {
+  width: 2px;
+  height: 22px;
+  background: var(--text);
+  animation: codeCaretBlink 1s steps(1) infinite;
+}
+
+@keyframes codeCaretBlink {
+  50% {
+    opacity: 0;
+  }
+}
+
 .primary {
   padding: 11px 14px;
   border-radius: 8px;
