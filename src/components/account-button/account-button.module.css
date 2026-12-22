@@ -6,7 +6,7 @@
   height: 32px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--c-warning) 55%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--accent-blue) 55%, var(--border));
   background: var(--c-gray-200);
   color: var(--text);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);

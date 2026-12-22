@@ -29,8 +29,8 @@
   position: relative;
   flex: none;
   padding: 14px 40px 14px 16px;
-  background: var(--c-warning);
-  color: var(--c-gray-900);
+  background: var(--accent-blue);
+  color: var(--c-white);
 }
 
 .title {
@@ -46,11 +46,11 @@
   height: 32px;
   font-size: 24px;
   line-height: 1;
-  color: var(--c-gray-700);
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .close:hover {
-  color: var(--c-gray-900);
+  color: var(--c-white);
 }
 
 .body {
@@ -270,7 +270,7 @@
 }
 
 .input:focus {
-  border-color: var(--c-warning);
+  border-color: var(--accent-blue-text);
 }
 
 .codeCells {
@@ -293,19 +293,19 @@
   font-weight: 700;
   text-align: center;
   outline: none;
-  caret-color: var(--c-warning);
+  caret-color: var(--accent-blue-text);
 }
 
 .codeCell:focus {
-  border-color: var(--c-warning);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-warning) 25%, transparent);
+  border-color: var(--accent-blue-text);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-blue) 25%, transparent);
 }
 
 .primary {
   padding: 11px 14px;
   border-radius: 8px;
-  background: var(--c-warning);
-  color: var(--c-gray-900);
+  background: var(--accent-blue);
+  color: var(--c-white);
   font-size: 14px;
   font-weight: 700;
 }
@@ -345,8 +345,8 @@
   border-radius: 8px;
   font-size: 12px;
   font-weight: 700;
-  background: var(--c-warning);
-  color: var(--c-gray-900);
+  background: var(--accent-blue);
+  color: var(--c-white);
 }
 
 .payButton:disabled {
@@ -418,8 +418,8 @@
 }
 
 .segmentActive {
-  background: var(--c-warning);
-  color: var(--c-gray-900);
+  background: var(--accent-blue);
+  color: var(--c-white);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 
@@ -439,7 +439,7 @@
 }
 
 .supportTextarea:focus {
-  border-color: var(--c-warning);
+  border-color: var(--accent-blue-text);
 }
 
 .counter {
@@ -501,7 +501,7 @@
   padding: 8px;
   border-radius: 6px;
   background: var(--bg-row);
-  border-left: 2px solid var(--c-warning);
+  border-left: 2px solid var(--accent-blue);
 }
 
 .replyLabel {
@@ -529,7 +529,7 @@
 }
 
 .legalLinks a {
-  color: var(--c-warning);
+  color: var(--accent-blue-text);
   font-size: 12px;
   text-decoration: underline;
 }
@@ -542,6 +542,6 @@
 }
 
 .legalNotice a {
-  color: var(--c-warning);
+  color: var(--accent-blue-text);
   text-decoration: underline;
 }

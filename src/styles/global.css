@@ -41,6 +41,10 @@
   --c-border-countries: #008073;
   --c-border-other: #686868;
 
+  /* Акцент меню и документов (раньше был жёлтый). */
+  --accent-blue: #2f80ed;
+  --accent-blue-text: #6cb0ff;
+
   /* ---- semantic theme variables (dark by default) ---- */
   --bg: var(--c-primary);
   --bg-row: var(--c-primary-row);
@@ -75,6 +79,7 @@
 }
 
 :root.theme-light {
+  --accent-blue-text: #1a6fd4;
   /* Panels + league headers share gray-200 (same as RN light). */
   --bg: var(--c-gray-200);
   --bg-row: var(--c-gray-100);
