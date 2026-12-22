@@ -261,45 +261,6 @@ export const useBoot = ({
     ],
   );
 
-  /**
-   * Принудительно перечитывает уже загруженные даты (без спиннера и без
-   * кэша браузера). Нужно после оплаты/триала: сервер отдаёт платные поля
-   * только при наличии subscription-cookie, а до неё клиент видел гостевые.
-   */
-  const refreshLoadedMatches = useCallback(async (): Promise<void> => {
-    const dates = Object.keys(matchesByDateRef.current ?? {}).filter(
-      date => matchesByDateRef.current?.[date]?.matches.size,
-    );
-    if (!dates.length) return;
-
-    try {
-      const result = await api.getFixturesByDates(dates, undefined, {
-        force: true,
-      });
-      if (!result) return;
-
-      slRef.current = result.sl;
-      Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
-        updateMatchesRefWithMatchesForDate(date, matches);
-      });
-      rememberDates(Object.keys(result.fixturesByDate));
-      persistSessionMatches();
-      bumpVersion();
-    } catch (error) {
-      if (!isRequestCanceled(error)) {
-        console.error('Failed to refresh fixtures after purchase:', error);
-      }
-    }
-  }, [
-    api,
-    bumpVersion,
-    matchesByDateRef,
-    persistSessionMatches,
-    rememberDates,
-    slRef,
-    updateMatchesRefWithMatchesForDate,
-  ]);
-
   const reloadMatchesOnAppStart = useCallback(
     async (options?: { silent?: boolean }) => {
       if (!options?.silent) setAppLoading(true);
@@ -408,7 +369,6 @@ export const useBoot = ({
   return {
     loadInitialData,
     loadMatchesForDate,
-    refreshLoadedMatches,
     reloadMatchesOnAppStart,
   };
 };

@@ -74,7 +74,6 @@ export class FootballApiService {
   async getFixturesByDates(
     dates: string[],
     timeout?: number,
-    options?: { force?: boolean },
   ): Promise<{
     fixturesByDate: { [date: string]: IFixtureData[] };
     dates: string[];
@@ -82,20 +81,15 @@ export class FootballApiService {
     sl: boolean;
   }> {
     const URL = '/fixtures/by-dates';
-    const force = options?.force === true;
     const params = {
       dates: dates.join(','),
       timezone: this.getCurrentTimezone(),
       version: APP_VERSION,
-      // Принудительный запрос не должен попасть в HTTP-кэш браузера.
-      ...(force ? { _ts: Date.now() } : {}),
     };
 
     const requestKey = this.generateRequestKey(URL, params);
-    if (!force) {
-      const inFlight = this.fixturesByDatesInFlight.get(requestKey);
-      if (inFlight) return inFlight;
-    }
+    const inFlight = this.fixturesByDatesInFlight.get(requestKey);
+    if (inFlight) return inFlight;
 
     const controller = new AbortController();
     this.abortControllers.set(requestKey, controller);
@@ -137,7 +131,7 @@ export class FootballApiService {
       }
     });
 
-    if (!force) this.fixturesByDatesInFlight.set(requestKey, promise);
+    this.fixturesByDatesInFlight.set(requestKey, promise);
     return promise;
   }
 
