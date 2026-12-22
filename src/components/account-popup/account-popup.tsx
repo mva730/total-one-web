@@ -408,61 +408,69 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                   {t('account.subscribeTitle')}
                 </h4>
 
-                {!isPremium && !trialUsed && (
-                  <div className={styles.trial}>
-                    <span className={styles.trialBadge}>
-                      {t('account.trialBadge')}
+                {/* Триал показываем только тем, у кого нет активного премиума. */}
+                {!isPremium && (
+                  <div className={styles.subSection}>
+                    <span className={styles.subSectionTitle}>
+                      {t('account.subTrial')}
                     </span>
-                    <button
-                      type="button"
-                      className={styles.primary}
-                      disabled={isLoading}
-                      onClick={() => void startTrial()}
-                    >
-                      {t('account.trialStart')}
-                    </button>
+                    {trialUsed ? (
+                      <p className={styles.hint}>{t('account.trialUsed')}</p>
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.primary}
+                        disabled={isLoading}
+                        onClick={() => void startTrial()}
+                      >
+                        {t('account.trialStart')}
+                      </button>
+                    )}
                   </div>
                 )}
-                {!isPremium && trialUsed && (
-                  <p className={styles.hint}>{t('account.trialUsed')}</p>
-                )}
 
-                <p className={styles.daysLeft}>
-                  {t('account.daysLeft', {
-                    days: daysLeft,
-                    unit: daysUnit,
-                  })}
-                </p>
+                <div className={styles.subSection}>
+                  <span className={styles.subSectionTitle}>
+                    {t('account.subPremium')}
+                  </span>
 
-                <p className={styles.hint}>
-                  {t('account.subscribeHint', {
-                    days: subscription?.days ?? 0,
-                  })}
-                </p>
-                <div className={styles.subscribeActions}>
-                  <button
-                    type="button"
-                    className={styles.payButton}
-                    disabled={
-                      isLoading || !subscription || !subscription.configured
-                    }
-                    onClick={() => void pay(locale)}
-                  >
-                    {subscription
-                      ? t('account.payButton', {
-                          price: formatPrice(
-                            subscription.amount,
-                            subscription.currency,
-                          ),
-                        })
-                      : t('account.payLoading')}
-                  </button>
-                </div>
-                {subscription && !subscription.configured && (
-                  <p className={styles.hint}>
-                    {t('account.paymentsUnavailable')}
+                  <p className={styles.daysLeft}>
+                    {t('account.daysLeft', {
+                      days: daysLeft,
+                      unit: daysUnit,
+                    })}
                   </p>
-                )}
+
+                  <p className={styles.hint}>
+                    {t('account.subscribeHint', {
+                      days: subscription?.days ?? 0,
+                    })}
+                  </p>
+                  <div className={styles.subscribeActions}>
+                    <button
+                      type="button"
+                      className={styles.payButton}
+                      disabled={
+                        isLoading || !subscription || !subscription.configured
+                      }
+                      onClick={() => void pay(locale)}
+                    >
+                      {subscription
+                        ? t('account.payButton', {
+                            price: formatPrice(
+                              subscription.amount,
+                              subscription.currency,
+                            ),
+                          })
+                        : t('account.payLoading')}
+                    </button>
+                  </div>
+                  {subscription && !subscription.configured && (
+                    <p className={styles.hint}>
+                      {t('account.paymentsUnavailable')}
+                    </p>
+                  )}
+                </div>
               </div>
 
               {errorText && (

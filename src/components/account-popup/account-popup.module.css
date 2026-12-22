@@ -203,26 +203,24 @@
   font-weight: 700;
 }
 
-.trial {
+.subSection {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid
-    color-mix(in srgb, var(--c-blue, #2f80ed) 45%, var(--border));
-  background: color-mix(in srgb, var(--c-blue, #2f80ed) 10%, var(--bg));
 }
 
-.trialBadge {
-  align-self: flex-start;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--c-blue, #2f80ed) 22%, transparent);
-  color: var(--c-blue, #2f80ed);
-  font-size: 10px;
+.subSection + .subSection {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.subSectionTitle {
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .daysLeft {

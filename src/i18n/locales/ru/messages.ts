@@ -199,6 +199,8 @@ export const ruMessages: Messages = {
     planTrial: 'PREMIUM TRIAL',
     planPremium: 'PREMIUM',
     subscribeTitle: 'Подписка',
+    subTrial: 'Пробный период',
+    subPremium: 'Премиум',
     subscribeHint:
       'Доступ на {{days}} дней. Оплата через ЮKassa, автосписаний нет.',
     payButton: 'Оплатить {{price}}',
@@ -209,7 +211,6 @@ export const ruMessages: Messages = {
     paymentPending: 'Платёж обрабатывается. Проверьте статус через минуту.',
     paymentCanceled: 'Оплата не завершена',
     logout: 'Выйти',
-    trialBadge: 'PREMIUM TRIAL',
     trialStart: 'Попробовать бесплатно',
     trialUsed: 'Пробный период уже использован',
     daysLeft: 'Осталось: {{days}} {{unit}}',

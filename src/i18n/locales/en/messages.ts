@@ -197,6 +197,8 @@ export const enMessages = {
     planTrial: 'PREMIUM TRIAL',
     planPremium: 'PREMIUM',
     subscribeTitle: 'Subscription',
+    subTrial: 'Trial',
+    subPremium: 'Premium',
     subscribeHint:
       '{{days}} days of access. Paid via YooKassa, no auto-renewals.',
     payButton: 'Pay {{price}}',
@@ -207,7 +209,6 @@ export const enMessages = {
     paymentPending: 'Payment is being processed. Check the status in a minute.',
     paymentCanceled: 'Payment was not completed',
     logout: 'Sign out',
-    trialBadge: 'PREMIUM TRIAL',
     trialStart: 'Start free trial',
     trialUsed: 'The free trial has already been used',
     daysLeft: 'Left: {{days}} {{unit}}',
