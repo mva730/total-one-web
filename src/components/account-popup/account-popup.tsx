@@ -28,6 +28,12 @@ const errorKeyByCode: Record<string, string> = {
 
 export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const { t, locale } = useI18n();
+
+  // Прямые ссылки /privacy и /offer ведут на русскую версию,
+  // английская живёт под /en/.
+  const legalPrefix = locale === 'ru' ? '' : '/en';
+  const privacyHref = `${legalPrefix}/privacy/`;
+  const offerHref = `${legalPrefix}/offer/`;
   const isPremium = usePremium(s => s.isPremium);
   const signedIn = usePremium(s => s.signedIn);
   const email = usePremium(s => s.email);
@@ -334,9 +340,9 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 )}
                 <p className={styles.legalNotice}>
                   {t('account.legalConsentPrefix')}{' '}
-                  <a href="/privacy">{t('account.privacy')}</a>{' '}
+                  <a href={privacyHref}>{t('account.privacy')}</a>{' '}
                   {t('account.legalAnd')}{' '}
-                  <a href="/offer">{t('account.offer')}</a>
+                  <a href={offerHref}>{t('account.offer')}</a>
                 </p>
                 <button
                   type="submit"
@@ -595,8 +601,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
               {t('account.legalTitle')}
             </h3>
             <div className={styles.legalLinks}>
-              <a href="/privacy">{t('account.privacy')}</a>
-              <a href="/offer">{t('account.offer')}</a>
+              <a href={privacyHref}>{t('account.privacy')}</a>
+              <a href={offerHref}>{t('account.offer')}</a>
             </div>
           </section>
         </div>
