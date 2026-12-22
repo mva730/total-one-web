@@ -1,11 +1,5 @@
 import { useEffect } from 'react';
-import { toastBus } from '../components/toast/toast-bus';
-import { useI18n } from '../i18n';
-import {
-  clearPendingPayment,
-  hasPendingPayment,
-  usePremium,
-} from '../stores/premium';
+import { usePremium } from '../stores/premium';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const POLL_MS = 60 * 1000;
@@ -35,13 +29,11 @@ const stripPaymentReturnParam = (): void => {
  *  - раз в сутки и поллинг раз в минуту — только для вошедших пользователей.
  */
 export const useAccountStatus = () => {
-  const { t } = useI18n();
   const refreshStatus = usePremium(s => s.refreshStatus);
   const poll = usePremium(s => s.poll);
   const signedIn = usePremium(s => s.signedIn);
   const syncPendingPayment = usePremium(s => s.syncPendingPayment);
   const loadPlan = usePremium(s => s.loadPlan);
-  const plan = usePremium(s => s.plan);
 
   // Возврат из bfcache (например, «назад» со страницы оплаты): если в момент
   // ухода что-то грузилось, состояние загрузки не должно блокировать кнопки.
@@ -64,7 +56,7 @@ export const useAccountStatus = () => {
     void loadPlan();
   }, [refreshStatus, loadPlan]);
 
-  // Возврат со страницы оплаты: сверяем платёж и сообщаем результат.
+  // Возврат со страницы оплаты: сверяем платёж, чтобы доступ открылся сразу.
   // Параметр убираем сразу, чтобы повторная загрузка не сверяла его снова.
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -73,48 +65,8 @@ export const useAccountStatus = () => {
     }
 
     stripPaymentReturnParam();
-
-    void (async () => {
-      const result = await syncPendingPayment();
-
-      if (result === 'succeeded') {
-        toastBus.show({
-          title: t('account.paymentToastTitle'),
-          detail: t('account.paymentSuccess'),
-        });
-        return;
-      }
-
-      if (result === 'pending') {
-        toastBus.show({
-          title: t('account.paymentToastTitle'),
-          detail: t('account.paymentPending'),
-        });
-        return;
-      }
-
-      if (result === 'canceled') {
-        toastBus.show({
-          title: t('account.paymentToastTitle'),
-          detail: t('account.paymentCanceled'),
-        });
-      }
-    })();
-    // t меняется вместе с языком, но параметр из URL уже удалён — повтор не страшен.
-  }, [syncPendingPayment, t]);
-
-  // Оплата, применённая вебхуком, видна по статусу: если в этой сессии был
-  // запущен платёж и план стал платным — показываем тот же баннер.
-  useEffect(() => {
-    if (plan !== 'paid' || !hasPendingPayment()) return;
-
-    clearPendingPayment();
-
-    toastBus.show({
-      title: t('account.paymentToastTitle'),
-      detail: t('account.paymentSuccess'),
-    });
-  }, [plan, t]);
+    void syncPendingPayment();
+  }, [syncPendingPayment]);
 
   useEffect(() => {
     // visible приходит и на старте, когда страница была скрыта до подписки:
