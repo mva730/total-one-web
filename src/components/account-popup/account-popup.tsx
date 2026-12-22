@@ -378,13 +378,13 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 <div className={styles.identityInfo}>
                   <div className={styles.email}>{email ?? '—'}</div>
                   <span
-                    className={
+                    className={`${styles.subBadge} ${
                       isPremium
                         ? plan === 'trial'
                           ? styles.badgeTrial
                           : styles.badgePremium
                         : styles.badgeFree
-                    }
+                    }`}
                   >
                     {isPremium
                       ? plan === 'trial'
@@ -430,8 +430,22 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 )}
 
                 <div className={styles.subSection}>
-                  <span className={styles.subSectionTitle}>
-                    {t('account.subPremium')}
+                  {/* Статус — цветной значок: TRIAL синий, FREE серый,
+                      PREMIUM зелёный. */}
+                  <span
+                    className={`${styles.subBadge} ${
+                      isPremium
+                        ? plan === 'trial'
+                          ? styles.badgeTrial
+                          : styles.badgePremium
+                        : styles.badgeFree
+                    }`}
+                  >
+                    {isPremium
+                      ? plan === 'trial'
+                        ? t('account.planTrial')
+                        : t('account.planPremium')
+                      : t('account.planFree')}
                   </span>
 
                   <p className={styles.daysLeft}>
@@ -441,11 +455,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     })}
                   </p>
 
-                  <p className={styles.hint}>
-                    {t('account.subscribeHint', {
-                      days: subscription?.days ?? 0,
-                    })}
-                  </p>
+                  <div className={styles.subDivider} />
+
                   <div className={styles.subscribeActions}>
                     <button
                       type="button"
@@ -456,15 +467,28 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                       onClick={() => void pay(locale)}
                     >
                       {subscription
-                        ? t('account.payButton', {
-                            price: formatPrice(
-                              subscription.amount,
-                              subscription.currency,
-                            ),
-                          })
+                        ? isPremium
+                          ? t('account.payExtend', {
+                              days: subscription.days,
+                            })
+                          : t('account.payBuy', {
+                              days: subscription.days,
+                            })
                         : t('account.payLoading')}
                     </button>
                   </div>
+
+                  {subscription && (
+                    <p className={styles.hint}>
+                      {t('account.subscribeHint', {
+                        days: subscription.days,
+                        price: formatPrice(
+                          subscription.amount,
+                          subscription.currency,
+                        ),
+                      })}
+                    </p>
+                  )}
                   {subscription && !subscription.configured && (
                     <p className={styles.hint}>
                       {t('account.paymentsUnavailable')}
