@@ -285,31 +285,3 @@ a {
   white-space: nowrap;
 }
 
-/*
- * Phone landscape fallback — OS/browser rarely honors orientation.lock
- * (unlike RN UISupportedInterfaceOrientations = Portrait only).
- * Counter-rotate so the UI stays portrait when the device is sideways.
- */
-@media (orientation: landscape) and (max-height: 500px) {
-  html {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 100dvh;
-    height: 100dvw;
-    overflow: hidden;
-    transform: rotate(-90deg);
-    transform-origin: left top;
-  }
-
-  body,
-  #root {
-    width: 100%;
-    height: 100%;
-  }
-
-  .app-shell {
-    max-width: none;
-    height: 100%;
-  }
-}
