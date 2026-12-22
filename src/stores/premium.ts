@@ -72,6 +72,8 @@ interface PremiumState {
   codeCooldownUntil: number | null;
   /** Сколько попыток ввода осталось по текущему коду. */
   codeAttemptsLeft: number | null;
+  /** Первый ответ /auth/status уже пришёл — можно показывать состояние. */
+  statusLoaded: boolean;
   isLoading: boolean;
   error: string | null;
 
@@ -102,6 +104,7 @@ export const usePremium = create<PremiumState>(set => ({
   subscription: null,
   codeCooldownUntil: null,
   codeAttemptsLeft: null,
+  statusLoaded: false,
   isLoading: false,
   error: null,
 
@@ -113,7 +116,9 @@ export const usePremium = create<PremiumState>(set => ({
       const result = await getStatus();
 
       if (!result.ok || !result.data) {
-        set({ isLoading: false });
+        // Даже неудачный ответ значит, что первый запрос отработал: иначе
+        // меню показывало бы форму входа, а затем моргало на аккаунт.
+        set({ isLoading: false, statusLoaded: true });
         return false;
       }
 
@@ -127,6 +132,7 @@ export const usePremium = create<PremiumState>(set => ({
         expiresAt: paid ? (result.data.expires_at ?? null) : null,
         trialUsed: !!result.data.trial_used,
         plan: paid ? (result.data.plan ?? 'paid') : null,
+        statusLoaded: true,
         isLoading: false,
       });
       return true;
@@ -216,6 +222,7 @@ export const usePremium = create<PremiumState>(set => ({
       signedIn: true,
       email: email.trim().toLowerCase(),
       codeAttemptsLeft: null,
+      statusLoaded: true,
     });
 
     // Синхронизируем premium_* cookie и точный paid-статус.

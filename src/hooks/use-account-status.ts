@@ -36,11 +36,15 @@ export const useAccountStatus = () => {
   const poll = usePremium(s => s.poll);
   const signedIn = usePremium(s => s.signedIn);
   const syncPendingPayment = usePremium(s => s.syncPendingPayment);
+  const loadPlan = usePremium(s => s.loadPlan);
 
   useEffect(() => {
     // Первый статус нужен и гостю: так мы узнаём, есть ли уже client_secret.
     void refreshStatus();
-  }, [refreshStatus]);
+    // Цена и срок общие для всех — грузим заранее, чтобы меню открывалось
+    // сразу с готовой кнопкой.
+    void loadPlan();
+  }, [refreshStatus, loadPlan]);
 
   // Возврат со страницы оплаты: сверяем платёж и сообщаем результат.
   // Параметр убираем сразу, чтобы повторная загрузка не сверяла его снова.
