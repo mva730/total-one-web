@@ -115,11 +115,11 @@ export const usePremium = create<PremiumState>(set => ({
     if (refreshStatusInFlight) return refreshStatusInFlight;
 
     const request = (async () => {
-      set({ isLoading: true });
+      // Фоновую проверку статуса не подсвечиваем как загрузку: иначе поля
+      // формы на мгновение становятся disabled и ввод теряет фокус.
       const result = await getStatus();
 
       if (!result.ok || !result.data) {
-        set({ isLoading: false });
         return false;
       }
 
@@ -133,7 +133,6 @@ export const usePremium = create<PremiumState>(set => ({
         expiresAt: paid ? (result.data.expires_at ?? null) : null,
         trialUsed: !!result.data.trial_used,
         plan: paid ? (result.data.plan ?? 'paid') : null,
-        isLoading: false,
       });
       return true;
     })();
