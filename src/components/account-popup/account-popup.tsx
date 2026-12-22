@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { LOCALES, useI18n } from '../../i18n';
-import type { AccountOutcome } from '../../services/account-api';
 import { createSupportTicket } from '../../services/account-api';
 import { usePremium } from '../../stores/premium';
 import type { Theme } from '../../stores/settings-store';
@@ -18,7 +17,9 @@ const errorKeyByCode: Record<string, string> = {
   invalid_email: 'account.errorInvalidEmail',
   invalid_code: 'account.errorInvalidCode',
   rate_limited: 'account.errorRateLimited',
-  payment_failed: 'account.errorPaymentFailed',
+  payments_unavailable: 'account.errorPaymentsUnavailable',
+  payment_create_failed: 'account.errorPaymentCreate',
+  payment_sync_failed: 'account.errorPaymentSync',
   not_authenticated: 'account.errorNotAuthenticated',
   trial_used: 'account.errorTrialUsed',
   already_active: 'account.errorAlreadyActive',
@@ -44,7 +45,9 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const error = usePremium(s => s.error);
   const requestCode = usePremium(s => s.requestCode);
   const verifyCode = usePremium(s => s.verifyCode);
-  const subscribe = usePremium(s => s.subscribe);
+  const subscription = usePremium(s => s.subscription);
+  const loadPlan = usePremium(s => s.loadPlan);
+  const pay = usePremium(s => s.pay);
   const startTrial = usePremium(s => s.startTrial);
   const logout = usePremium(s => s.logout);
   const clearError = usePremium(s => s.clearError);
@@ -155,14 +158,22 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     await verifyCode(emailInput, codeInput);
   };
 
-  const handleSubscribe = async (outcome: AccountOutcome) => {
-    await subscribe(outcome);
+  // «199.00» → «199 ₽»: копейки показываем только если они есть.
+  const formatPrice = (amount: string, currency: string): string => {
+    const value = Number(amount);
+    if (!Number.isFinite(value)) return amount;
+    const rounded = Number.isInteger(value) ? String(value) : value.toFixed(2);
+    return currency === 'RUB' ? `${rounded} ₽` : `${rounded} ${currency}`;
   };
 
   const handleChangeEmail = () => {
     clearError();
     setStep('email');
   };
+
+  useEffect(() => {
+    void loadPlan();
+  }, [loadPlan]);
 
   useEffect(() => {
     setSupportEmail(previous => previous || email || '');
@@ -285,25 +296,35 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                   })}
                 </p>
 
-                <p className={styles.hint}>{t('account.subscribeHint')}</p>
+                <p className={styles.hint}>
+                  {t('account.subscribeHint', {
+                    days: subscription?.days ?? 0,
+                  })}
+                </p>
                 <div className={styles.subscribeActions}>
                   <button
                     type="button"
                     className={styles.payButton}
-                    disabled={isLoading}
-                    onClick={() => handleSubscribe('success')}
+                    disabled={
+                      isLoading || !subscription || !subscription.configured
+                    }
+                    onClick={() => void pay()}
                   >
-                    {t('account.paySuccess')}
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.failButton}
-                    disabled={isLoading}
-                    onClick={() => handleSubscribe('failure')}
-                  >
-                    {t('account.payFailure')}
+                    {subscription
+                      ? t('account.payButton', {
+                          price: formatPrice(
+                            subscription.amount,
+                            subscription.currency,
+                          ),
+                        })
+                      : t('account.payLoading')}
                   </button>
                 </div>
+                {subscription && !subscription.configured && (
+                  <p className={styles.hint}>
+                    {t('account.paymentsUnavailable')}
+                  </p>
+                )}
               </div>
 
               {errorText && (

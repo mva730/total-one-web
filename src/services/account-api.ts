@@ -1,5 +1,3 @@
-export type AccountOutcome = 'success' | 'failure';
-
 export interface StatusResponse {
   paid?: boolean;
   signedIn?: boolean;
@@ -16,8 +14,29 @@ export interface BasicResponse {
   expires_at?: string;
 }
 
-export interface SubscribeResponse extends BasicResponse {
-  expires_at?: string;
+export interface PlanResponse {
+  ok?: boolean;
+  configured?: boolean;
+  amount?: string;
+  currency?: string;
+  days?: number;
+}
+
+export interface PaymentResponse extends BasicResponse {
+  payment_id?: string;
+  confirmation_url?: string | null;
+  amount?: { value: string; currency: string };
+  days?: number;
+}
+
+export type PaymentStatus = 'pending' | 'succeeded' | 'canceled';
+
+export interface PaymentSyncResponse {
+  ok?: boolean;
+  error?: string;
+  status?: PaymentStatus;
+  paid?: boolean;
+  expires_at?: string | null;
 }
 
 interface ApiResult<T> {
@@ -79,11 +98,22 @@ export const verifyLoginCode = (email: string, code: string) =>
     body: JSON.stringify({ email, code }),
   });
 
-export const subscribe = (outcome: AccountOutcome) =>
-  request<SubscribeResponse>('/subscription/subscribe', {
-    method: 'POST',
-    body: JSON.stringify({ outcome }),
-  });
+/** Цена и срок подписки — показываем их на кнопке оплаты. */
+export const getPlan = () => request<PlanResponse>('/subscription/plan');
+
+/** Создаёт платёж в ЮKassa и возвращает ссылку на страницу оплаты. */
+export const createPayment = () =>
+  request<PaymentResponse>('/subscription/payment', { method: 'POST' });
+
+/**
+ * Сверяет платёж после возврата со страницы оплаты. Сервер сам проверяет
+ * статус в API ЮKassa, поэтому вебхук не обязателен.
+ */
+export const syncPayment = (paymentId: string) =>
+  request<PaymentSyncResponse>(
+    `/subscription/payment/${encodeURIComponent(paymentId)}/sync`,
+    { method: 'POST' },
+  );
 
 export const startTrial = () =>
   request<BasicResponse>('/subscription/trial', { method: 'POST' });

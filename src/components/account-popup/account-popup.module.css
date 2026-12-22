@@ -367,28 +367,17 @@
   gap: 8px;
 }
 
-.payButton,
-.failButton {
+.payButton {
   flex: 1;
   padding: 10px 10px;
   border-radius: 8px;
   font-size: 12px;
   font-weight: 700;
-}
-
-.payButton {
   background: var(--c-warning);
   color: var(--c-gray-900);
 }
 
-.failButton {
-  border: 1px solid color-mix(in srgb, var(--c-red) 60%, var(--border));
-  background: transparent;
-  color: var(--c-red);
-}
-
-.payButton:disabled,
-.failButton:disabled {
+.payButton:disabled {
   opacity: 0.55;
 }
 

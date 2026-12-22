@@ -1,16 +1,56 @@
 import { create } from 'zustand';
 import type { Locale } from '../i18n/locales';
-import type { AccountOutcome } from '../services/account-api';
 import {
+  createPayment as createPaymentRequest,
   extractErrorCode,
+  getPlan,
   getStatus,
   logout as logoutRequest,
   pollStatus,
   requestLoginCode,
   startTrial as startTrialRequest,
-  subscribe as subscribeRequest,
+  syncPayment as syncPaymentRequest,
   verifyLoginCode,
 } from '../services/account-api';
+import type { PaymentStatus } from '../services/account-api';
+
+/** Цена и срок, которые показывает кнопка оплаты. */
+export interface SubscriptionPlan {
+  amount: string;
+  currency: string;
+  days: number;
+  configured: boolean;
+}
+
+/** Результат сверки платежа после возврата со страницы оплаты. */
+export type PaymentCheckResult =
+  | 'none'
+  | 'succeeded'
+  | 'pending'
+  | 'canceled'
+  | 'error';
+
+const PENDING_PAYMENT_KEY = 'totalone.pending-payment';
+
+const readPendingPayment = (): string | null => {
+  try {
+    return window.localStorage.getItem(PENDING_PAYMENT_KEY);
+  } catch {
+    return null;
+  }
+};
+
+const writePendingPayment = (paymentId: string | null): void => {
+  try {
+    if (paymentId) {
+      window.localStorage.setItem(PENDING_PAYMENT_KEY, paymentId);
+    } else {
+      window.localStorage.removeItem(PENDING_PAYMENT_KEY);
+    }
+  } catch {
+    /* привате-режим: обойдёмся без запоминания */
+  }
+};
 
 /**
  * Серверный статус подписки — единственный источник истины.
@@ -26,6 +66,8 @@ interface PremiumState {
   trialUsed: boolean;
   /** Текущий активный план: пробный или оплаченный. */
   plan: 'trial' | 'paid' | null;
+  /** Что продаём: цена и срок с сервера. */
+  subscription: SubscriptionPlan | null;
   isLoading: boolean;
   error: string | null;
 
@@ -33,7 +75,11 @@ interface PremiumState {
   poll: () => Promise<void>;
   requestCode: (email: string, locale: Locale) => Promise<boolean>;
   verifyCode: (email: string, code: string) => Promise<boolean>;
-  subscribe: (outcome: AccountOutcome) => Promise<boolean>;
+  loadPlan: () => Promise<void>;
+  /** Создаёт платёж и уводит на страницу оплаты ЮKassa. */
+  pay: () => Promise<boolean>;
+  /** Сверяет отложенный платёж после возврата с оплаты. */
+  syncPendingPayment: () => Promise<PaymentCheckResult>;
   startTrial: () => Promise<boolean>;
   logout: () => Promise<void>;
   clearError: () => void;
@@ -49,6 +95,7 @@ export const usePremium = create<PremiumState>(set => ({
   expiresAt: null,
   trialUsed: false,
   plan: null,
+  subscription: null,
   isLoading: false,
   error: null,
 
@@ -143,18 +190,63 @@ export const usePremium = create<PremiumState>(set => ({
     return true;
   },
 
-  subscribe: async (outcome: AccountOutcome) => {
-    set({ isLoading: true, error: null });
-    const result = await subscribeRequest(outcome);
+  loadPlan: async () => {
+    const result = await getPlan();
+    if (!result.ok || !result.data) return;
 
-    if (!result.ok) {
+    set({
+      subscription: {
+        amount: result.data.amount ?? '',
+        currency: result.data.currency ?? 'RUB',
+        days: result.data.days ?? 0,
+        configured: !!result.data.configured,
+      },
+    });
+  },
+
+  pay: async () => {
+    set({ isLoading: true, error: null });
+    const result = await createPaymentRequest();
+
+    if (!result.ok || !result.data?.confirmation_url) {
       set({ isLoading: false, error: extractErrorCode(result) });
       return false;
     }
 
-    set({ isLoading: false, isPremium: true });
-    void usePremium.getState().refreshStatus();
+    writePendingPayment(result.data.payment_id ?? null);
+    // Уходим на страницу оплаты ЮKassa; вернёмся по PAYMENT_RETURN_URL.
+    window.location.assign(result.data.confirmation_url);
     return true;
+  },
+
+  syncPendingPayment: async () => {
+    const paymentId = readPendingPayment();
+    if (!paymentId) return 'none';
+
+    const result = await syncPaymentRequest(paymentId);
+
+    if (!result.ok || !result.data) {
+      set({ error: extractErrorCode(result) });
+      return 'error';
+    }
+
+    const status: PaymentStatus = result.data.status ?? 'pending';
+    const paid = !!result.data.paid;
+
+    if (paid) {
+      writePendingPayment(null);
+      set({ isPremium: true, expiresAt: result.data.expires_at ?? null });
+      void usePremium.getState().refreshStatus();
+      return 'succeeded';
+    }
+
+    if (status === 'canceled') {
+      writePendingPayment(null);
+      return 'canceled';
+    }
+
+    // pending: платёж ещё не подтверждён, id оставляем для следующей проверки.
+    return 'pending';
   },
 
   startTrial: async () => {
