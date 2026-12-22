@@ -28,6 +28,25 @@ body {
   padding: 32px 20px 64px;
 }
 
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back:hover {
+  border-color: var(--accent);
+}
+
 .panel {
   padding: 28px 30px;
   border-radius: 12px;
