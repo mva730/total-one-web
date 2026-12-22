@@ -243,6 +243,8 @@ export const enMessages = {
     offer: 'Public Offer',
     about: 'About the app',
     legalConsentPrefix: 'By requesting a code you accept',
+    privacyConsent: 'the Privacy Policy',
+    offerConsent: 'the Public Offer',
     legalAnd: 'and',
     premiumBadge: 'Premium',
   },

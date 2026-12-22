@@ -245,6 +245,8 @@ export const ruMessages: Messages = {
     offer: 'Публичная оферта',
     about: 'О приложении',
     legalConsentPrefix: 'Нажимая «Получить код», вы принимаете',
+    privacyConsent: 'Политику конфиденциальности',
+    offerConsent: 'Публичную оферту',
     legalAnd: 'и',
     premiumBadge: 'Премиум',
   },

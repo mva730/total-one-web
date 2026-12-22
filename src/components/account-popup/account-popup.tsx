@@ -513,9 +513,9 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 )}
                 <p className={styles.legalNotice}>
                   {t('account.legalConsentPrefix')}{' '}
-                  <a href={privacyHref}>{t('account.privacy')}</a>{' '}
+                  <a href={privacyHref}>{t('account.privacyConsent')}</a>{' '}
                   {t('account.legalAnd')}{' '}
-                  <a href={offerHref}>{t('account.offer')}</a>
+                  <a href={offerHref}>{t('account.offerConsent')}</a>
                 </p>
                 <button
                   type="submit"
