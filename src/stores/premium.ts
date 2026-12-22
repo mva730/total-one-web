@@ -92,6 +92,12 @@ interface PremiumState {
 
 let refreshStatusInFlight: Promise<boolean> | null = null;
 
+/** Есть ли платёж, запущенный в этой сессии и ещё не подтверждённый. */
+export const hasPendingPayment = (): boolean => !!readPendingPayment();
+
+/** Забыть платёж: после того как он применён или отменён. */
+export const clearPendingPayment = (): void => writePendingPayment(null);
+
 export const usePremium = create<PremiumState>(set => ({
   isPremium: false,
   signedIn: false,

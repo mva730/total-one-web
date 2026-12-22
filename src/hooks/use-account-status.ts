@@ -1,7 +1,11 @@
 import { useEffect } from 'react';
 import { toastBus } from '../components/toast/toast-bus';
 import { useI18n } from '../i18n';
-import { usePremium } from '../stores/premium';
+import {
+  clearPendingPayment,
+  hasPendingPayment,
+  usePremium,
+} from '../stores/premium';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const POLL_MS = 60 * 1000;
@@ -37,6 +41,7 @@ export const useAccountStatus = () => {
   const signedIn = usePremium(s => s.signedIn);
   const syncPendingPayment = usePremium(s => s.syncPendingPayment);
   const loadPlan = usePremium(s => s.loadPlan);
+  const plan = usePremium(s => s.plan);
 
   useEffect(() => {
     // Первый статус нужен и гостю: так мы узнаём, есть ли уже client_secret.
@@ -84,6 +89,19 @@ export const useAccountStatus = () => {
     })();
     // t меняется вместе с языком, но параметр из URL уже удалён — повтор не страшен.
   }, [syncPendingPayment, t]);
+
+  // Оплата, применённая вебхуком, видна по статусу: если в этой сессии был
+  // запущен платёж и план стал платным — показываем тот же баннер.
+  useEffect(() => {
+    if (plan !== 'paid' || !hasPendingPayment()) return;
+
+    clearPendingPayment();
+
+    toastBus.show({
+      title: t('account.paymentToastTitle'),
+      detail: t('account.paymentSuccess'),
+    });
+  }, [plan, t]);
 
   useEffect(() => {
     const handleVisibility = () => {
