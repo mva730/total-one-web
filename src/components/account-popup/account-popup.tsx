@@ -377,27 +377,28 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
               <div className={styles.identity}>
                 <div className={styles.identityInfo}>
                   <div className={styles.email}>{email ?? '—'}</div>
-                  <span
-                    className={
-                      isPremium
-                        ? plan === 'trial'
-                          ? styles.badgeTrial
-                          : styles.badgePremium
-                        : styles.badgeFree
-                    }
-                  >
-                    {isPremium
-                      ? plan === 'trial'
-                        ? t('account.planTrial')
-                        : t('account.planPremium')
-                      : t('account.planFree')}
-                  </span>
-                  <p className={styles.daysLeft}>
-                    {t('account.daysLeft', {
-                      days: daysLeft,
-                      unit: daysUnit,
-                    })}
-                  </p>
+                  {/* У бесплатного аккаунта статуса и дней нет — только email. */}
+                  {isPremium && (
+                    <>
+                      <span
+                        className={
+                          plan === 'trial'
+                            ? styles.badgeTrial
+                            : styles.badgePremium
+                        }
+                      >
+                        {plan === 'trial'
+                          ? t('account.planTrial')
+                          : t('account.planPremium')}
+                      </span>
+                      <p className={styles.daysLeft}>
+                        {t('account.daysLeft', {
+                          days: daysLeft,
+                          unit: daysUnit,
+                        })}
+                      </p>
+                    </>
+                  )}
                 </div>
                 <button
                   type="button"
