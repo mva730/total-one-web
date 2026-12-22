@@ -280,9 +280,19 @@ export const useBoot = ({
           return;
         }
 
-        const result = await api.getFixturesByDates(
-          getAvailableDates(dateService.getToday(), 1),
+        // Стартовые дни + всё, что пользователь уже открыл: после оплаты
+        // перечитываем и их, чтобы везде были платные поля.
+        const loadedDates = Object.keys(matchesByDateRef.current ?? {}).filter(
+          date => matchesByDateRef.current?.[date]?.matches.size,
         );
+        const requestDates = Array.from(
+          new Set([
+            ...getAvailableDates(dateService.getToday(), 1),
+            ...loadedDates,
+          ]),
+        );
+
+        const result = await api.getFixturesByDates(requestDates);
 
         if (!result) {
           setError(
