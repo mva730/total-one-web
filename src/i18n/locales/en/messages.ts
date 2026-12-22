@@ -228,6 +228,11 @@ export const enMessages = {
     supportStatusDone: 'Done',
     supportStatusWontDo: "Won't do",
     supportReply: 'Support reply',
+    legalTitle: 'Legal documents',
+    privacy: 'Privacy Policy',
+    offer: 'Public Offer',
+    legalConsentPrefix: 'By requesting a code you accept',
+    legalAnd: 'and',
     premiumBadge: 'Premium',
   },
   toast: {

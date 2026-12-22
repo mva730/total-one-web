@@ -560,3 +560,27 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+.legalLinks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legalLinks a {
+  color: var(--c-warning);
+  font-size: 12px;
+  text-decoration: underline;
+}
+
+.legalNotice {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.legalNotice a {
+  color: var(--c-warning);
+  text-decoration: underline;
+}

@@ -230,6 +230,11 @@ export const ruMessages: Messages = {
     supportStatusDone: 'Решено',
     supportStatusWontDo: 'Отклонено',
     supportReply: 'Ответ поддержки',
+    legalTitle: 'Правовые документы',
+    privacy: 'Политика конфиденциальности',
+    offer: 'Публичная оферта',
+    legalConsentPrefix: 'Нажимая «Получить код», вы принимаете',
+    legalAnd: 'и',
     premiumBadge: 'Премиум',
   },
   toast: {

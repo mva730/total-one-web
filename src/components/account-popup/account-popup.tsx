@@ -332,6 +332,12 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     {errorText}
                   </p>
                 )}
+                <p className={styles.legalNotice}>
+                  {t('account.legalConsentPrefix')}{' '}
+                  <a href="/privacy">{t('account.privacy')}</a>{' '}
+                  {t('account.legalAnd')}{' '}
+                  <a href="/offer">{t('account.offer')}</a>
+                </p>
                 <button
                   type="submit"
                   className={styles.primary}
@@ -581,6 +587,16 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 </button>
               </form>
               </div>
+            </div>
+          </section>
+
+          <section className={styles.section}>
+            <h3 className={styles.sectionTitle}>
+              {t('account.legalTitle')}
+            </h3>
+            <div className={styles.legalLinks}>
+              <a href="/privacy">{t('account.privacy')}</a>
+              <a href="/offer">{t('account.offer')}</a>
             </div>
           </section>
         </div>
