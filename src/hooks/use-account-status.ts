@@ -1,15 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { toastBus } from '../components/toast/toast-bus';
 import { useI18n } from '../i18n';
-import { hasPendingPayment, usePremium } from '../stores/premium';
+import { usePremium } from '../stores/premium';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const POLL_MS = 60 * 1000;
-/** Пока оплата на стороне ЮKassa не завершена, статус смотрим чаще. */
-const PAYMENT_WAIT_POLL_MS = 10 * 1000;
-const PAYMENT_WAIT_LIMIT_MS = 15 * 60 * 1000;
-/** Не дублируем баннер, который только что показали на возврате с оплаты. */
-const RETURN_TOAST_GUARD_MS = 30 * 1000;
 
 /** Параметр, с которым ЮKassa возвращает пользователя после оплаты. */
 const PAYMENT_RETURN_PARAM = 'payment';
@@ -42,9 +37,6 @@ export const useAccountStatus = () => {
   const signedIn = usePremium(s => s.signedIn);
   const syncPendingPayment = usePremium(s => s.syncPendingPayment);
   const loadPlan = usePremium(s => s.loadPlan);
-  const paymentAppliedTick = usePremium(s => s.paymentAppliedTick);
-  /** Когда последний раз показывали баннер по возврату с оплаты. */
-  const returnToastAtRef = useRef(0);
 
   useEffect(() => {
     // Первый статус нужен и гостю: так мы узнаём, есть ли уже client_secret.
@@ -68,7 +60,6 @@ export const useAccountStatus = () => {
       const result = await syncPendingPayment();
 
       if (result === 'succeeded') {
-        returnToastAtRef.current = Date.now();
         toastBus.show({
           title: t('account.paymentToastTitle'),
           detail: t('account.paymentSuccess'),
@@ -93,38 +84,6 @@ export const useAccountStatus = () => {
     })();
     // t меняется вместе с языком, но параметр из URL уже удалён — повтор не страшен.
   }, [syncPendingPayment, t]);
-
-  useEffect(() => {
-    if (!paymentAppliedTick) return;
-    if (Date.now() - returnToastAtRef.current < RETURN_TOAST_GUARD_MS) return;
-
-    toastBus.show({
-      title: t('account.paymentToastTitle'),
-      detail: t('account.paymentSuccess'),
-    });
-  }, [paymentAppliedTick, t]);
-
-  // Пока в localStorage висит незавершённый платёж, опрашиваем статус чаще:
-  // так вебхук, применивший оплату, покажет баннер в течение ~10 секунд.
-  useEffect(() => {
-    if (!signedIn) return;
-
-    let waitingSince: number | null = null;
-
-    const timer = window.setInterval(() => {
-      if (!hasPendingPayment()) {
-        waitingSince = null;
-        return;
-      }
-
-      if (waitingSince === null) waitingSince = Date.now();
-      if (Date.now() - waitingSince > PAYMENT_WAIT_LIMIT_MS) return;
-
-      void poll();
-    }, PAYMENT_WAIT_POLL_MS);
-
-    return () => window.clearInterval(timer);
-  }, [signedIn, poll]);
 
   useEffect(() => {
     const handleVisibility = () => {
