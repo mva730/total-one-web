@@ -252,7 +252,9 @@ export const usePremium = create<PremiumState>(set => ({
     }
 
     writePendingPayment(result.data.payment_id ?? null);
-    // Уходим на страницу оплаты ЮKassa; вернёмся по PAYMENT_RETURN_URL.
+    // Снимаем загрузку до перехода: иначе состояние с isLoading=true попадёт
+    // в bfcache, и после «назад» со страницы оплаты кнопки останутся disabled.
+    set({ isLoading: false });
     window.location.assign(result.data.confirmation_url);
     return true;
   },

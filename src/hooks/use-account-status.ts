@@ -43,6 +43,19 @@ export const useAccountStatus = () => {
   const loadPlan = usePremium(s => s.loadPlan);
   const plan = usePremium(s => s.plan);
 
+  // Возврат из bfcache (например, «назад» со страницы оплаты): если в момент
+  // ухода что-то грузилось, состояние загрузки не должно блокировать кнопки.
+  useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        usePremium.setState({ isLoading: false });
+      }
+    };
+
+    window.addEventListener('pageshow', handlePageShow);
+    return () => window.removeEventListener('pageshow', handlePageShow);
+  }, []);
+
   useEffect(() => {
     // Первый статус нужен и гостю: так мы узнаём, есть ли уже client_secret.
     void refreshStatus();
