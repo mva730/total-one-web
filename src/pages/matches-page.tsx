@@ -636,7 +636,6 @@ export const MatchesPage = () => {
           onShowFavourites={handleShowFavourites}
           onShowAllMatches={handleShowSchedule}
           onShowAccuracy={() => void handleShowAccuracy()}
-          loading={isAppLoading}
         />
       )}
 

@@ -37,7 +37,6 @@ export const BottomControls = ({
   onShowAllMatches,
   onShowAccuracy,
   error = false,
-  loading = false,
 }: BottomControlsProps) => {
   const { t } = useI18n();
   const theme = useSettingsStore(s => s.theme);
@@ -118,7 +117,7 @@ export const BottomControls = ({
           key={type}
           type="button"
           className={`${styles.button} ${active ? styles.active : ''}`}
-          disabled={error || (loading && type !== 'expand')}
+          disabled={error}
           aria-current={active ? 'page' : undefined}
           onClick={onClick}
         >

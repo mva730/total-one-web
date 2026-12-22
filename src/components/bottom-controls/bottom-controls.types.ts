@@ -13,7 +13,6 @@ export interface BottomControlsProps {
   onShowAccuracy?: () => void;
 
   error?: boolean;
-  loading?: boolean;
 }
 
 export type BottomButtonType =
