@@ -223,6 +223,24 @@ a {
   z-index: 30;
   display: flex;
   flex-direction: column;
+  /* Тот же эффект, что у смены режимов нижними кнопками: экран матча
+   * проявляется плавно, а не появляется рывком. */
+  animation: overlayIn 0.4s ease-in-out;
+}
+
+@keyframes overlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-overlay {
+    animation: none;
+  }
 }
 
 .app-shell {
