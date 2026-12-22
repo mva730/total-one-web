@@ -9,10 +9,8 @@ import {
   pollStatus,
   requestLoginCode,
   startTrial as startTrialRequest,
-  syncPayment as syncPaymentRequest,
   verifyLoginCode,
 } from '../services/account-api';
-import type { PaymentStatus } from '../services/account-api';
 
 /** Цена и срок, которые показывает кнопка оплаты. */
 export interface SubscriptionPlan {
@@ -21,36 +19,6 @@ export interface SubscriptionPlan {
   days: number;
   configured: boolean;
 }
-
-/** Результат сверки платежа после возврата со страницы оплаты. */
-export type PaymentCheckResult =
-  | 'none'
-  | 'succeeded'
-  | 'pending'
-  | 'canceled'
-  | 'error';
-
-const PENDING_PAYMENT_KEY = 'totalone.pending-payment';
-
-const readPendingPayment = (): string | null => {
-  try {
-    return window.localStorage.getItem(PENDING_PAYMENT_KEY);
-  } catch {
-    return null;
-  }
-};
-
-const writePendingPayment = (paymentId: string | null): void => {
-  try {
-    if (paymentId) {
-      window.localStorage.setItem(PENDING_PAYMENT_KEY, paymentId);
-    } else {
-      window.localStorage.removeItem(PENDING_PAYMENT_KEY);
-    }
-  } catch {
-    /* привате-режим: обойдёмся без запоминания */
-  }
-};
 
 /**
  * Серверный статус подписки — единственный источник истины.
@@ -82,8 +50,6 @@ interface PremiumState {
   loadPlan: () => Promise<void>;
   /** Создаёт платёж на языке приложения и уводит на оплату ЮKassa. */
   pay: (locale: Locale) => Promise<boolean>;
-  /** Сверяет отложенный платёж после возврата с оплаты. */
-  syncPendingPayment: () => Promise<PaymentCheckResult>;
   startTrial: () => Promise<boolean>;
   logout: () => Promise<void>;
   clearError: () => void;
@@ -257,44 +223,11 @@ export const usePremium = create<PremiumState>(set => ({
       return false;
     }
 
-    writePendingPayment(result.data.payment_id ?? null);
     // Снимаем загрузку до перехода: иначе состояние с isLoading=true попадёт
     // в bfcache, и после «назад» со страницы оплаты кнопки останутся disabled.
     set({ isLoading: false });
     window.location.assign(result.data.confirmation_url);
     return true;
-  },
-
-  syncPendingPayment: async () => {
-    const paymentId = readPendingPayment();
-    if (!paymentId) return 'none';
-
-    const result = await syncPaymentRequest(paymentId);
-
-    if (!result.ok || !result.data) {
-      set({ error: extractErrorCode(result) });
-      return 'error';
-    }
-
-    // Решаем по статусу платежа, а не по активности подписки: при продлении
-    // подписка уже активна, но новый платёж может быть ещё не оплачен.
-    const status: PaymentStatus = result.data.status ?? 'pending';
-
-    if (status === 'succeeded') {
-      writePendingPayment(null);
-      set({ isPremium: true, expiresAt: result.data.expires_at ?? null });
-      void usePremium.getState().refreshStatus();
-      return 'succeeded';
-    }
-
-    if (status === 'canceled') {
-      writePendingPayment(null);
-      return 'canceled';
-    }
-
-    // pending: платёж ещё не подтверждён (например, карта не прошла),
-    // id оставляем для следующей проверки.
-    return 'pending';
   },
 
   startTrial: async () => {

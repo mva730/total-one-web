@@ -36,15 +36,6 @@ export interface PaymentResponse extends BasicResponse {
   days?: number;
 }
 
-export type PaymentStatus = 'pending' | 'succeeded' | 'canceled';
-
-export interface PaymentSyncResponse {
-  ok?: boolean;
-  error?: string;
-  status?: PaymentStatus;
-  paid?: boolean;
-  expires_at?: string | null;
-}
 
 interface ApiResult<T> {
   ok: boolean;
@@ -114,16 +105,6 @@ export const createPayment = (locale: string) =>
     method: 'POST',
     body: JSON.stringify({ locale }),
   });
-
-/**
- * Сверяет платёж после возврата со страницы оплаты. Сервер сам проверяет
- * статус в API ЮKassa, поэтому вебхук не обязателен.
- */
-export const syncPayment = (paymentId: string) =>
-  request<PaymentSyncResponse>(
-    `/subscription/payment/${encodeURIComponent(paymentId)}/sync`,
-    { method: 'POST' },
-  );
 
 export const startTrial = () =>
   request<BasicResponse>('/subscription/trial', { method: 'POST' });

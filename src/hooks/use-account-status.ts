@@ -4,23 +4,6 @@ import { usePremium } from '../stores/premium';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const POLL_MS = 60 * 1000;
 
-/** Параметр, с которым ЮKassa возвращает пользователя после оплаты. */
-const PAYMENT_RETURN_PARAM = 'payment';
-const PAYMENT_RETURN_VALUE = 'return';
-
-/** Убирает ?payment=return из адресной строки, не перезагружая страницу. */
-const stripPaymentReturnParam = (): void => {
-  const url = new URL(window.location.href);
-  if (!url.searchParams.has(PAYMENT_RETURN_PARAM)) return;
-  url.searchParams.delete(PAYMENT_RETURN_PARAM);
-  const search = url.searchParams.toString();
-  window.history.replaceState(
-    null,
-    '',
-    `${url.pathname}${search ? `?${search}` : ''}${url.hash}`,
-  );
-};
-
 /**
  * Держит серверный paid-статус актуальным:
  *  - при старте приложения;
@@ -32,7 +15,6 @@ export const useAccountStatus = () => {
   const refreshStatus = usePremium(s => s.refreshStatus);
   const poll = usePremium(s => s.poll);
   const signedIn = usePremium(s => s.signedIn);
-  const syncPendingPayment = usePremium(s => s.syncPendingPayment);
   const loadPlan = usePremium(s => s.loadPlan);
 
   // Возврат из bfcache (например, «назад» со страницы оплаты): если в момент
@@ -55,18 +37,6 @@ export const useAccountStatus = () => {
     // сразу с готовой кнопкой.
     void loadPlan();
   }, [refreshStatus, loadPlan]);
-
-  // Возврат со страницы оплаты: сверяем платёж, чтобы доступ открылся сразу.
-  // Параметр убираем сразу, чтобы повторная загрузка не сверяла его снова.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    if (url.searchParams.get(PAYMENT_RETURN_PARAM) !== PAYMENT_RETURN_VALUE) {
-      return;
-    }
-
-    stripPaymentReturnParam();
-    void syncPendingPayment();
-  }, [syncPendingPayment]);
 
   useEffect(() => {
     // visible приходит и на старте, когда страница была скрыта до подписки:
