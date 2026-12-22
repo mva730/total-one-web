@@ -25,6 +25,7 @@ import { useBootState } from '../hooks/use-boot-state';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useFilters } from '../hooks/use-filters';
 import { useMatchSelection } from '../hooks/use-match-selection';
+import { UnifiedMatchesCache } from '../services/unified-cache';
 import { usePremium } from '../stores/premium';
 import {
   FINISHED_STATUSES,
@@ -93,6 +94,7 @@ export const MatchesPage = () => {
     error,
     version,
     loadMatchesForDate,
+    reloadMatchesOnAppStart,
     connectionNotice,
     dismissConnectionNotice,
     sl,
@@ -107,16 +109,42 @@ export const MatchesPage = () => {
   const { today, selectedDate, availableDates, setSelectedDate } =
     useDateManagement();
 
-  // Если статус стал paid после загрузки списка, данные могли прийти без
-  // платных полей (entitlement выставляется в ответе /auth/status). Перезапрашиваем.
+  // Смена подписки: кэш мог быть собран без платных полей (оплата) или,
+  // наоборот, хранить их после отмены. Чистим и перезагружаем стартовые дни;
+  // остальные даты подгрузятся при нажатии (и останутся в памяти).
   const prevPremiumRef = useRef(isPremium);
   useEffect(() => {
+    if (isAppLoading) {
+      prevPremiumRef.current = isPremium;
+      return;
+    }
+
     const wasPremium = prevPremiumRef.current;
     prevPremiumRef.current = isPremium;
-    if (isPremium && !wasPremium) {
-      void loadMatchesForDate(selectedDate);
-    }
-  }, [isPremium, selectedDate, loadMatchesForDate]);
+    if (wasPremium === isPremium) return;
+
+    void (async () => {
+      const cache = UnifiedMatchesCache.getInstance();
+      await cache.clearMatchDetailsCache();
+      cache.clearSessionMatches();
+
+      // Оплата — показываем спиннер; отмена — тихо.
+      await reloadMatchesOnAppStart({ silent: !isPremium });
+
+      if (selectedDate === WEEKLY_REPORT_DAY) {
+        await loadWeeklyReportData();
+      } else {
+        await loadMatchesForDate(selectedDate);
+      }
+    })();
+  }, [
+    isPremium,
+    isAppLoading,
+    selectedDate,
+    loadMatchesForDate,
+    loadWeeklyReportData,
+    reloadMatchesOnAppStart,
+  ]);
 
   const sortOrder: SortOrder = useMemo(() => {
     switch (effectiveSortType) {

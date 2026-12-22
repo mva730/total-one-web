@@ -120,6 +120,17 @@ export const useBoot = ({
         return;
       }
 
+      // Снапшот мог остаться с платными полями от прошлой сессии, а подписки
+      // уже нет: выбрасываем его, чтобы данные не жили после отмены.
+      if (!usePremium.getState().isPremium) {
+        void UnifiedMatchesCache.getInstance().clearMatchDetailsCache();
+        UnifiedMatchesCache.getInstance().clearSessionMatches();
+        if (hydrated) {
+          matchesByDateRef.current = {};
+          bumpVersion();
+        }
+      }
+
       if (!hydrated) setAppLoading(true);
       const startedAt = performance.now();
 
