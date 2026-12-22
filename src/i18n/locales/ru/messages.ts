@@ -195,10 +195,10 @@ export const ruMessages: Messages = {
     attemptsLeft: 'Осталось попыток: {{count}}',
     changeEmail: 'Изменить email',
     signedInAs: 'Вы вошли как {{email}}',
-    planTrial: 'TRIAL',
+    planTrial: 'PREMIUM TRIAL',
     planPremium: 'PREMIUM',
     subscribeTitle: 'Подписка',
-    subTrial: 'Пробный период',
+    trialHint: 'Premium подписка на 1 день',
     subscribeHint:
       '{{price}} за {{days}} дней. Оплата через ЮKassa, автосписаний нет.',
     payBuy: 'Купить доступ на {{days}} дней',

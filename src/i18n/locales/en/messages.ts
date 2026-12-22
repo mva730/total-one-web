@@ -193,10 +193,10 @@ export const enMessages = {
     attemptsLeft: 'Attempts left: {{count}}',
     changeEmail: 'Change email',
     signedInAs: 'Signed in as {{email}}',
-    planTrial: 'TRIAL',
+    planTrial: 'PREMIUM TRIAL',
     planPremium: 'PREMIUM',
     subscribeTitle: 'Subscription',
-    subTrial: 'Trial',
+    trialHint: 'Premium subscription for 1 day',
     subscribeHint:
       '{{price}} for {{days}} days. Paid via YooKassa, no auto-renewals.',
     payBuy: 'Buy {{days}} days of access',

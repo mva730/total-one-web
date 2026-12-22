@@ -418,20 +418,22 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 {/* Триал показываем только тем, у кого нет активного премиума. */}
                 {!isPremium && (
                   <div className={styles.subSection}>
-                    <span className={styles.subSectionTitle}>
-                      {t('account.subTrial')}
-                    </span>
                     {trialUsed ? (
                       <p className={styles.hint}>{t('account.trialUsed')}</p>
                     ) : (
-                      <button
-                        type="button"
-                        className={styles.primary}
-                        disabled={isLoading}
-                        onClick={() => void startTrial()}
-                      >
-                        {t('account.trialStart')}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          className={styles.primary}
+                          disabled={isLoading}
+                          onClick={() => void startTrial()}
+                        >
+                          {t('account.trialStart')}
+                        </button>
+                        <p className={styles.hint}>
+                          {t('account.trialHint')}
+                        </p>
+                      </>
                     )}
                   </div>
                 )}
