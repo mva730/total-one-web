@@ -41,7 +41,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const codeCooldownUntil = usePremium(s => s.codeCooldownUntil);
   const codeAttemptsLeft = usePremium(s => s.codeAttemptsLeft);
   const plan = usePremium(s => s.plan);
-  const statusLoaded = usePremium(s => s.statusLoaded);
   const isLoading = usePremium(s => s.isLoading);
   const error = usePremium(s => s.error);
   const requestCode = usePremium(s => s.requestCode);
@@ -380,12 +379,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
         </header>
 
         <div className={styles.body}>
-          {!statusLoaded ? (
-            <section className={styles.section}>
-              <h3 className={styles.sectionTitle}>{t('account.title')}</h3>
-              <p className={styles.hint}>{t('common.processingData')}</p>
-            </section>
-          ) : signedIn ? (
+          {signedIn ? (
             <section className={styles.section}>
               <h3 className={styles.sectionTitle}>{t('account.title')}</h3>
               <div className={styles.identity}>
