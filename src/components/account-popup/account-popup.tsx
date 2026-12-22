@@ -33,12 +33,6 @@ const errorKeyByCode: Record<string, string> = {
 export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const { t, locale } = useI18n();
 
-  // Прямые ссылки /privacy и /offer ведут на русскую версию,
-  // английская живёт под /en/.
-  const legalPrefix = locale === 'ru' ? '' : '/en';
-  const privacyHref = `${legalPrefix}/privacy/`;
-  const offerHref = `${legalPrefix}/offer/`;
-  const aboutHref = `${legalPrefix}/about/`;
   const isPremium = usePremium(s => s.isPremium);
   const signedIn = usePremium(s => s.signedIn);
   const email = usePremium(s => s.email);
@@ -60,6 +54,15 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   const theme = useSettingsStore(s => s.theme);
   const setTheme = useSettingsStore(s => s.setTheme);
+
+  // Прямые ссылки /privacy и /offer ведут на русскую версию, английская —
+  // под /en/. Тему передаём параметром: страницы документов статические и
+  // не видят состояние приложения.
+  const legalPrefix = locale === 'ru' ? '' : '/en';
+  const themeQuery = `?theme=${theme}`;
+  const privacyHref = `${legalPrefix}/privacy/${themeQuery}`;
+  const offerHref = `${legalPrefix}/offer/${themeQuery}`;
+  const aboutHref = `${legalPrefix}/about/${themeQuery}`;
   const settingsLocale = useSettingsStore(s => s.locale);
   const setSettingsLocale = useSettingsStore(s => s.setLocale);
 
