@@ -329,14 +329,6 @@ export const MatchesPage = () => {
     setExpandedLeagues(liveIds);
   }, [filters.showLiveOnly, setLiveMode, setSelectedDate, getLiveMatches]);
 
-  const handleShowSchedule = useCallback(() => {
-    if (filters.showSchedule) return;
-    setScheduleMode();
-    setSelectedDate(today);
-    setIsAllExpanded(false);
-    setExpandedLeagues(new Set());
-  }, [filters.showSchedule, setScheduleMode, setSelectedDate, today]);
-
   const handleShowAccuracy = useCallback(async () => {
     if (filters.showAccuracy) return;
     const { success } = await loadWeeklyReportData();
@@ -376,6 +368,25 @@ export const MatchesPage = () => {
     },
     [loadMatchesForDate, loadWeeklyReportData, selectedDate, setSelectedDate],
   );
+
+  // Расписание: первое нажатие включает режим и открывает сегодня. Повторное
+  // нажатие в этом режиме возвращает к сегодняшнему дню, если ушли на другую дату.
+  const handleShowSchedule = useCallback(() => {
+    if (filters.showSchedule) {
+      void handleDateChange(today);
+      return;
+    }
+    setScheduleMode();
+    setSelectedDate(today);
+    setIsAllExpanded(false);
+    setExpandedLeagues(new Set());
+  }, [
+    filters.showSchedule,
+    handleDateChange,
+    setScheduleMode,
+    setSelectedDate,
+    today,
+  ]);
 
   // Возврат по прямой ссылке на матч: открываем список на дне матча.
   // Дату передаёт экран матча в router state; применяем один раз и сразу чистим
