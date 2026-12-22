@@ -216,7 +216,7 @@ export const enMessages = {
     dayMany: 'days',
     errorInvalidEmail: 'Enter a valid email',
     errorInvalidCode: 'Invalid or expired code',
-    errorCodeAttempts: 'No attempts left. Wait for the timer and request a new code.',
+    errorCodeAttempts: 'No attempts left. Request a new code.',
     errorRateLimited: 'Too many attempts. Try again later.',
     errorNetwork: 'Network error. Check your connection.',
     errorPaymentsUnavailable: 'Payments are temporarily unavailable',
