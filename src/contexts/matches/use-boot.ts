@@ -123,7 +123,6 @@ export const useBoot = ({
       // Снапшот мог остаться с платными полями от прошлой сессии, а подписки
       // уже нет: выбрасываем его, чтобы данные не жили после отмены.
       if (!usePremium.getState().isPremium) {
-        void UnifiedMatchesCache.getInstance().clearMatchDetailsCache();
         UnifiedMatchesCache.getInstance().clearSessionMatches();
         if (hydrated) {
           matchesByDateRef.current = {};

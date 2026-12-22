@@ -124,9 +124,9 @@ export const MatchesPage = () => {
     if (wasPremium === isPremium) return;
 
     void (async () => {
-      const cache = UnifiedMatchesCache.getInstance();
-      await cache.clearMatchDetailsCache();
-      cache.clearSessionMatches();
+      // Экран матча не показывает премиум-данные и оплатить с него нельзя,
+      // поэтому чистим только снапшот списка; остальное перезапишет reload.
+      UnifiedMatchesCache.getInstance().clearSessionMatches();
 
       // Оплата — показываем спиннер; отмена — тихо.
       await reloadMatchesOnAppStart({ silent: !isPremium });

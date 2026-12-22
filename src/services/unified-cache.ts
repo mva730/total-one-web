@@ -280,11 +280,6 @@ export class UnifiedMatchesCache {
     }
   }
 
-  /** Платные поля матча могли осесть в кэше — при смене подписки его чистим. */
-  async clearMatchDetailsCache(): Promise<void> {
-    await this.matchDetailsScreenCache.clear();
-  }
-
   clearSessionMatches(): void {
     try {
       sessionStorage.removeItem(SESSION_MATCHES_KEY);
