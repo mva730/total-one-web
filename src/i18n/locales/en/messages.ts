@@ -4,6 +4,7 @@ export const enMessages = {
     expand: 'expand',
     collapse: 'collapse',
     back: 'Back',
+    close: 'Close',
     tryAgain: 'Try again',
     ok: 'OK',
     reset: 'Reset',

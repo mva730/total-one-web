@@ -60,6 +60,15 @@ body {
   border-color: var(--accent);
 }
 
+.embed .back,
+.embed .footer-home {
+  display: none;
+}
+
+.embed .page {
+  padding-top: 8px;
+}
+
 .panel {
   padding: 28px 30px;
   border-radius: 12px;

@@ -12,6 +12,7 @@ import { useApplyTheme } from './common/apply-theme';
 import { markMatchLoadingShown, resetMatchLoadingAnchor } from './common/match-loading-anchor';
 import { hideSplashWhenReady } from './common/splash';
 import { DisclaimerPopup } from './components/disclaimer-popup/disclaimer-popup';
+import { LegalDoc } from './components/legal-doc/legal-doc';
 import { ToastHost } from './components/toast/toast';
 import { MatchesProvider, useMatchesContext } from './contexts/matches-context';
 import { TopLeaguesProvider } from './contexts/top-leagues-context';
@@ -114,6 +115,7 @@ const AppShell = () => {
       {!isKnownRoute && <Navigate to="/" replace />}
 
       <ToastHost />
+      <LegalDoc />
       <DisclaimerGate />
     </div>
   );
