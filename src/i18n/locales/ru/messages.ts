@@ -218,7 +218,7 @@ export const ruMessages: Messages = {
     dayMany: 'дней',
     errorInvalidEmail: 'Введите корректный email',
     errorInvalidCode: 'Неверный или истёкший код',
-    errorCodeAttempts: 'Попытки закончились. Запросите новый код.',
+    errorCodeAttempts: 'Попытки закончились. Дождитесь таймера и запросите код снова.',
     errorRateLimited: 'Слишком много попыток. Повторите позже.',
     errorNetwork: 'Ошибка сети. Проверьте соединение.',
     errorPaymentsUnavailable: 'Оплата временно недоступна',

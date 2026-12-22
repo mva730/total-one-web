@@ -195,12 +195,17 @@ export const usePremium = create<PremiumState>(set => ({
 
     if (!result.ok) {
       const left = result.data?.attempts_left;
+      const retryAfter = result.data?.retry_after;
+      const exhausted = left === 0;
       set({
         isLoading: false,
         // Попытки кончились — это не «слишком много запросов», а свой текст.
-        error:
-          left === 0 ? 'code_attempts_exhausted' : extractErrorCode(result),
+        error: exhausted ? 'code_attempts_exhausted' : extractErrorCode(result),
         codeAttemptsLeft: typeof left === 'number' ? left : null,
+        // Новый код доступен только после истечения текущего: показываем таймер.
+        ...(exhausted && typeof retryAfter === 'number' && retryAfter > 0
+          ? { codeCooldownUntil: Date.now() + retryAfter * 1000 }
+          : {}),
       });
       return false;
     }
