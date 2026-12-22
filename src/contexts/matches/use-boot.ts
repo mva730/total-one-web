@@ -105,7 +105,7 @@ export const useBoot = ({
 
       // Первый сетевой запрос — статус. Он же проверяет, что сервер и
       // интернет доступны, и успевает выставить subscription-cookie до фикстур.
-      const statusOk = await usePremium.getState().refreshStatus({ maxAgeMs: 2000 });
+      const statusOk = await usePremium.getState().refreshStatus();
       if (!statusOk) {
         if (!hydrated) {
           setError(
@@ -267,7 +267,7 @@ export const useBoot = ({
       const startedAt = performance.now();
 
       try {
-        const statusOk = await usePremium.getState().refreshStatus({ maxAgeMs: 2000 });
+        const statusOk = await usePremium.getState().refreshStatus();
         if (!statusOk) {
           setError(
             userFacingError(
