@@ -197,9 +197,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="account-title"
-      onClick={onClose}
     >
-      <div className={styles.dialog} onClick={e => e.stopPropagation()}>
+      <div className={styles.dialog}>
         <header className={styles.header}>
           <h2 id="account-title" className={styles.title}>
             {t('account.menuTitle')}
