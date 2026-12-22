@@ -46,7 +46,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const requestCode = usePremium(s => s.requestCode);
   const verifyCode = usePremium(s => s.verifyCode);
   const subscription = usePremium(s => s.subscription);
-  const loadPlan = usePremium(s => s.loadPlan);
   const pay = usePremium(s => s.pay);
   const startTrial = usePremium(s => s.startTrial);
   const logout = usePremium(s => s.logout);
@@ -316,10 +315,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     clearCode();
     setStep('email');
   };
-
-  useEffect(() => {
-    void loadPlan();
-  }, [loadPlan]);
 
   useEffect(() => {
     setSupportEmail(previous => previous || email || '');
