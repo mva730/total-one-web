@@ -78,6 +78,10 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   /** Секунды до возможности запросить новый код: считаем на клиенте. */
   const [cooldownLeft, setCooldownLeft] = useState(0);
 
+  /** Какое действие сейчас выполняется: гасим только свою кнопку. */
+  const [paying, setPaying] = useState(false);
+  const [startingTrial, setStartingTrial] = useState(false);
+
   const [supportOpen, setSupportOpen] = useState(false);
   const [supportEmail, setSupportEmail] = useState(email ?? '');
   const [supportMessage, setSupportMessage] = useState('');
@@ -305,6 +309,24 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     return currency === 'RUB' ? `${rounded} ₽` : `${rounded} ${currency}`;
   };
 
+  const handlePay = async () => {
+    setPaying(true);
+    try {
+      await pay(locale);
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  const handleStartTrial = async () => {
+    setStartingTrial(true);
+    try {
+      await startTrial();
+    } finally {
+      setStartingTrial(false);
+    }
+  };
+
   // После выхода возвращаемся к вводу email, а не к экрану кода.
   const handleLogout = async () => {
     await logout();
@@ -431,8 +453,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                         <button
                           type="button"
                           className={styles.primary}
-                          disabled={isLoading}
-                          onClick={() => void startTrial()}
+                          disabled={startingTrial}
+                          onClick={() => void handleStartTrial()}
                         >
                           {t('account.trialStart')}
                         </button>
@@ -450,9 +472,9 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                       type="button"
                       className={styles.payButton}
                       disabled={
-                        isLoading || !subscription || !subscription.configured
+                        paying || !subscription || !subscription.configured
                       }
-                      onClick={() => void pay(locale)}
+                      onClick={() => void handlePay()}
                     >
                       {subscription
                         ? isPremium
