@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { LOCALES, useI18n } from '../../i18n';
 import { createSupportTicket } from '../../services/account-api';
-import { useLegalDoc } from '../../stores/legal-doc';
 import { usePremium } from '../../stores/premium';
 import type { Theme } from '../../stores/settings-store';
 import { useSettingsStore } from '../../stores/settings-store';
@@ -42,7 +41,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const codeCooldownUntil = usePremium(s => s.codeCooldownUntil);
   const codeAttemptsLeft = usePremium(s => s.codeAttemptsLeft);
   const plan = usePremium(s => s.plan);
-  const openDoc = useLegalDoc(s => s.open);
   const isLoading = usePremium(s => s.isLoading);
   const error = usePremium(s => s.error);
   const requestCode = usePremium(s => s.requestCode);
@@ -305,12 +303,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     return currency === 'RUB' ? `${rounded} ₽` : `${rounded} ${currency}`;
   };
 
-  /** Документы открываем оверлеем: приложение не выгружается. */
-  const handleDocLink = (href: string) => (event: React.MouseEvent) => {
-    event.preventDefault();
-    openDoc(href);
-  };
-
   const handleChangeEmail = () => {
     clearError();
     clearCode();
@@ -507,9 +499,9 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 )}
                 <p className={styles.legalNotice}>
                   {t('account.legalConsentPrefix')}{' '}
-                  <a href={privacyHref} onClick={handleDocLink(privacyHref)}>{t('account.privacy')}</a>{' '}
+                  <a href={privacyHref}>{t('account.privacy')}</a>{' '}
                   {t('account.legalAnd')}{' '}
-                  <a href={offerHref} onClick={handleDocLink(offerHref)}>{t('account.offer')}</a>
+                  <a href={offerHref}>{t('account.offer')}</a>
                 </p>
                 <button
                   type="submit"
@@ -781,14 +773,14 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
               {t('account.legalTitle')}
             </h3>
             <div className={styles.legalLinks}>
-              <a href={privacyHref} onClick={handleDocLink(privacyHref)}>{t('account.privacy')}</a>
-              <a href={offerHref} onClick={handleDocLink(offerHref)}>{t('account.offer')}</a>
+              <a href={privacyHref}>{t('account.privacy')}</a>
+              <a href={offerHref}>{t('account.offer')}</a>
             </div>
           </section>
 
           <section className={styles.section}>
             <div className={styles.legalLinks}>
-              <a href={aboutHref} onClick={handleDocLink(aboutHref)}>{t('account.about')}</a>
+              <a href={aboutHref}>{t('account.about')}</a>
             </div>
           </section>
         </div>

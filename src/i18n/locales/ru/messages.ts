@@ -6,7 +6,6 @@ export const ruMessages: Messages = {
     expand: 'развернуть',
     collapse: 'свернуть',
     back: 'Назад',
-    close: 'Закрыть',
     tryAgain: 'Повторить',
     ok: 'ОК',
     reset: 'Сброс',

@@ -60,14 +60,4 @@
 
   document.documentElement.classList.add('theme-' + theme);
   document.documentElement.dataset.theme = theme;
-
-  // ?embed=1 — страница открыта оверлеем внутри приложения: своя кнопка
-  // «назад» и ссылка на главную не нужны, закрывает оверлей.
-  try {
-    if (new URLSearchParams(window.location.search).get('embed') === '1') {
-      document.documentElement.classList.add('embed');
-    }
-  } catch (error) {
-    /* ignore */
-  }
 })();
