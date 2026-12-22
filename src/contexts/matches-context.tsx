@@ -118,7 +118,12 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   });
 
   // Старт приложения, загрузка дат и автоповторы (online + раз в 20 с).
-  const { loadInitialData, loadMatchesForDate, reloadMatchesOnAppStart } = useBoot({
+  const {
+    loadInitialData,
+    loadMatchesForDate,
+    refreshLoadedMatches,
+    reloadMatchesOnAppStart,
+  } = useBoot({
     api: footballApi,
     matchesByDateRef,
     updateMatchesRefWithMatchesForDate,
@@ -164,6 +169,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
     toggleFavourite,
     isFavourite,
     reloadMatchesOnAppStart,
+    refreshLoadedMatches,
     loadMatchesForDate,
     loadMatchDetails,
     isInitialLoadComplete,
