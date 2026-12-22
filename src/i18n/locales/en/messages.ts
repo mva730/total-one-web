@@ -193,7 +193,7 @@ export const enMessages = {
     attemptsLeft: 'Attempts left: {{count}}',
     changeEmail: 'Change email',
     signedInAs: 'Signed in as {{email}}',
-    planFree: 'Free plan',
+    planFree: 'FREE',
     planTrial: 'TRIAL',
     planPremium: 'PREMIUM',
     subscribeTitle: 'Subscription',

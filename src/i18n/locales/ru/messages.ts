@@ -195,7 +195,7 @@ export const ruMessages: Messages = {
     attemptsLeft: 'Осталось попыток: {{count}}',
     changeEmail: 'Изменить email',
     signedInAs: 'Вы вошли как {{email}}',
-    planFree: 'Бесплатный режим',
+    planFree: 'FREE',
     planTrial: 'TRIAL',
     planPremium: 'PREMIUM',
     subscribeTitle: 'Подписка',
