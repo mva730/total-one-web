@@ -6,6 +6,19 @@
   --muted: #5f7280;
   --border: #d9e1e7;
   --accent: #0f6b8f;
+  --table-head: #eef3f6;
+}
+
+/* Тёмная тема приложения (theme-dark на <html> ставит legal-theme.js). */
+:root.theme-dark {
+  color-scheme: dark;
+  --bg: #00141f;
+  --panel: #00283c;
+  --text: #ffffff;
+  --muted: #dee2e6;
+  --border: #343a40;
+  --accent: #ffd500;
+  --table-head: #002034;
 }
 
 * {
@@ -128,7 +141,7 @@ td {
 }
 
 th {
-  background: #eef3f6;
+  background: var(--table-head);
 }
 
 @media (max-width: 640px) {
