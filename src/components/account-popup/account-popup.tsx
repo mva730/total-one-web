@@ -308,7 +308,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     disabled={
                       isLoading || !subscription || !subscription.configured
                     }
-                    onClick={() => void pay()}
+                    onClick={() => void pay(locale)}
                   >
                     {subscription
                       ? t('account.payButton', {

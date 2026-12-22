@@ -102,8 +102,11 @@ export const verifyLoginCode = (email: string, code: string) =>
 export const getPlan = () => request<PlanResponse>('/subscription/plan');
 
 /** Создаёт платёж в ЮKassa и возвращает ссылку на страницу оплаты. */
-export const createPayment = () =>
-  request<PaymentResponse>('/subscription/payment', { method: 'POST' });
+export const createPayment = (locale: string) =>
+  request<PaymentResponse>('/subscription/payment', {
+    method: 'POST',
+    body: JSON.stringify({ locale }),
+  });
 
 /**
  * Сверяет платёж после возврата со страницы оплаты. Сервер сам проверяет

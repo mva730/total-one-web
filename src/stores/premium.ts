@@ -76,8 +76,8 @@ interface PremiumState {
   requestCode: (email: string, locale: Locale) => Promise<boolean>;
   verifyCode: (email: string, code: string) => Promise<boolean>;
   loadPlan: () => Promise<void>;
-  /** Создаёт платёж и уводит на страницу оплаты ЮKassa. */
-  pay: () => Promise<boolean>;
+  /** Создаёт платёж на языке приложения и уводит на оплату ЮKassa. */
+  pay: (locale: Locale) => Promise<boolean>;
   /** Сверяет отложенный платёж после возврата с оплаты. */
   syncPendingPayment: () => Promise<PaymentCheckResult>;
   startTrial: () => Promise<boolean>;
@@ -204,9 +204,9 @@ export const usePremium = create<PremiumState>(set => ({
     });
   },
 
-  pay: async () => {
+  pay: async (locale: Locale) => {
     set({ isLoading: true, error: null });
-    const result = await createPaymentRequest();
+    const result = await createPaymentRequest(locale);
 
     if (!result.ok || !result.data?.confirmation_url) {
       set({ isLoading: false, error: extractErrorCode(result) });
