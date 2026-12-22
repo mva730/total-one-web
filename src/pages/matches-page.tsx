@@ -120,8 +120,25 @@ export const MatchesPage = () => {
 
     const wasPremium = prevPremiumRef.current;
     prevPremiumRef.current = isPremium;
-    if (!wasPremium && isPremium) void reloadMatchesOnAppStart();
-  }, [isPremium, isAppLoading, reloadMatchesOnAppStart]);
+    if (!wasPremium && isPremium) {
+      void (async () => {
+        await reloadMatchesOnAppStart();
+        // Открытая дата могла быть вне трёх стартовых дней — добираем её.
+        if (selectedDate === WEEKLY_REPORT_DAY) {
+          await loadWeeklyReportData();
+        } else {
+          await loadMatchesForDate(selectedDate);
+        }
+      })();
+    }
+  }, [
+    isPremium,
+    isAppLoading,
+    selectedDate,
+    loadMatchesForDate,
+    loadWeeklyReportData,
+    reloadMatchesOnAppStart,
+  ]);
 
   const sortOrder: SortOrder = useMemo(() => {
     switch (effectiveSortType) {
