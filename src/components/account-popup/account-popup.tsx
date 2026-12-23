@@ -4,6 +4,7 @@ import { createSupportTicket } from '../../services/account-api';
 import { usePremium } from '../../stores/premium';
 import type { Theme } from '../../stores/settings-store';
 import { useSettingsStore } from '../../stores/settings-store';
+import { Colors } from '../../styles/tokens';
 import { daysUntil } from '../../utils/days-left';
 import { ConfirmPopup } from '../confirm-popup/confirm-popup';
 import styles from './account-popup.module.css';
@@ -13,6 +14,26 @@ export type AccountPopupProps = {
 };
 
 type Step = 'email' | 'code';
+
+/** Цвет темы (--bg) как RGB: нужен для расчёта затемнённой панели iOS. */
+const parseRgb = (value: string): [number, number, number] => {
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim());
+  if (hex) {
+    const raw =
+      hex[1].length === 3
+        ? hex[1]
+            .split('')
+            .map(c => c + c)
+            .join('')
+        : hex[1];
+    return [
+      parseInt(raw.slice(0, 2), 16),
+      parseInt(raw.slice(2, 4), 16),
+      parseInt(raw.slice(4, 6), 16),
+    ];
+  }
+  return [0, 0, 0];
+};
 
 const CODE_LENGTH = 6;
 
@@ -30,6 +51,28 @@ const errorKeyByCode: Record<string, string> = {
   network_error: 'account.errorNetwork',
   unknown_error: 'account.errorUnknown',
 };
+
+/**
+ * Строка ошибки/успеха с зарезервированным местом: появление текста не
+ * сдвигает остальное меню.
+ */
+const StatusLine = ({
+  error,
+  success,
+}: {
+  error?: string | null;
+  success?: string | null;
+}) => (
+  <div className={styles.statusSlot} aria-live="polite">
+    {error ? (
+      <p className={styles.error} role="alert">
+        {error}
+      </p>
+    ) : success ? (
+      <p className={styles.success}>{success}</p>
+    ) : null}
+  </div>
+);
 
 export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const { t, locale } = useI18n();
@@ -116,6 +159,30 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   useEffect(() => {
     if (!subscription) void loadPlan();
   }, [subscription, loadPlan]);
+
+  // iOS красит статус-бар по meta[theme-color]. Пока открыто меню, панель
+  // должна быть затемнена так же, как фон под оверлеем (30% цвета темы).
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+
+    const base = parseRgb(theme === 'dark' ? Colors.primary : Colors.gray200);
+    const dimmed = `rgb(${base
+      .map(channel => Math.round(channel * 0.3))
+      .join(', ')})`;
+    const normal = theme === 'dark' ? Colors.primary : Colors.gray200;
+
+    // useApplyTheme тоже пишет theme-color при смене темы, и его эффект может
+    // выполниться после нашего. Ставим затемнение в следующем кадре.
+    const frame = requestAnimationFrame(() => {
+      meta.setAttribute('content', dimmed);
+    });
+
+    return () => {
+      cancelAnimationFrame(frame);
+      meta.setAttribute('content', normal);
+    };
+  }, [theme]);
 
   // Как только в поле 6 цифр — сразу проверяем код, без кнопки «Войти».
   // Ошибку покажем под полем; повторно тот же код не шлём (сброс — если
@@ -479,6 +546,19 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 )}
 
                 <div className={styles.subSection}>
+                  {/* Цена — над кнопкой. */}
+                  {subscription && (
+                    <p className={styles.hint}>
+                      {t('account.subscribeHint', {
+                        days: subscription.days,
+                        price: formatPrice(
+                          subscription.amount,
+                          subscription.currency,
+                        ),
+                      })}
+                    </p>
+                  )}
+
                   <div className={styles.subscribeActions}>
                     <button
                       type="button"
@@ -500,17 +580,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     </button>
                   </div>
 
-                  {subscription && (
-                    <p className={styles.hint}>
-                      {t('account.subscribeHint', {
-                        days: subscription.days,
-                        price: formatPrice(
-                          subscription.amount,
-                          subscription.currency,
-                        ),
-                      })}
-                    </p>
-                  )}
                   {subscription && !subscription.configured && (
                     <p className={styles.hint}>
                       {t('account.paymentsUnavailable')}
@@ -519,11 +588,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 </div>
               </div>
 
-              {errorText && (
-                <p className={styles.error} role="alert">
-                  {errorText}
-                </p>
-              )}
+              {/* Ошибка — под кнопкой оплаты. */}
+              <StatusLine error={errorText} />
             </section>
           ) : step === 'email' ? (
             <section className={styles.section}>
@@ -546,11 +612,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     required
                   />
                 </label>
-                {errorText && (
-                  <p className={styles.error} role="alert">
-                    {errorText}
-                  </p>
-                )}
+                <StatusLine error={errorText} />
                 <p className={styles.legalNotice}>
                   {t('account.legalConsentPrefix')}{' '}
                   <a href={privacyHref}>{t('account.privacyConsent')}</a>{' '}
@@ -618,11 +680,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     ))}
                   </div>
                 </div>
-                {errorText && (
-                  <p className={styles.error} role="alert">
-                    {errorText}
-                  </p>
-                )}
+                <StatusLine error={errorText} />
                 {typeof codeAttemptsLeft === 'number' && (
                   <p className={styles.hint}>
                     {t('account.attemptsLeft', {
@@ -792,16 +850,10 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 <div className={styles.counter}>
                   {supportMessage.length}/1000
                 </div>
-                {supportError && (
-                  <p className={styles.error} role="alert">
-                    {supportError}
-                  </p>
-                )}
-                {supportSent && (
-                  <p className={styles.success}>
-                    {t('account.supportSent')}
-                  </p>
-                )}
+                <StatusLine
+                  error={supportError}
+                  success={supportSent ? t('account.supportSent') : null}
+                />
                 <button
                   type="submit"
                   className={styles.primary}

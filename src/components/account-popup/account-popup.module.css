@@ -157,7 +157,7 @@
 }
 
 .sectionToggle:hover {
-  background: var(--filter-cell-bg);
+  background: var(--bg-hover);
 }
 
 /* Плавное раскрытие секций: grid анимирует высоту от 0 до содержимого.
@@ -406,7 +406,7 @@
 }
 
 .segment:hover {
-  background: var(--bg);
+  background: var(--bg-hover);
 }
 
 .segmentActive {
@@ -536,4 +536,151 @@
 .legalNotice a {
   color: var(--accent-blue-text);
   text-decoration: underline;
+}
+
+/* ---------- press feedback ---------- */
+
+.close,
+.sectionToggle,
+.primary,
+.secondary,
+.payButton,
+.logout,
+.segment,
+.segmentActive,
+.legalLinks a,
+.legalNotice a {
+  touch-action: manipulation;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    opacity 0.16s ease,
+    transform 0.12s ease,
+    filter 0.12s ease;
+}
+
+/* transform у крестика уже занят центрированием — добавляем масштаб к нему. */
+.close:active {
+  opacity: 0.55;
+  transform: translateY(-50%) scale(0.92);
+}
+
+/* Пункты меню и нейтральные кнопки: в тёмной теме пресс-фон заметно светлее
+   (общий --bg-hover слишком тусклый), в светлой — слегка темнее. */
+:global(html.theme-dark) .overlay {
+  --bg-hover: rgba(255, 255, 255, 0.12);
+}
+
+.sectionToggle:active,
+.secondary:active:not(:disabled),
+.logout:active:not(:disabled),
+.segment:active {
+  background: var(--bg-hover);
+  transform: scale(0.97);
+}
+
+/* Наведение в тёмной теме — тем же пресс-цветом (--bg-hover = 12% белого). */
+.secondary:hover:not(:disabled),
+.logout:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+/* Кнопки на цветном фоне (синие) осветляем, а не затемняем. */
+.primary:hover:not(:disabled),
+.payButton:hover:not(:disabled),
+.segmentActive:hover {
+  filter: brightness(1.12);
+}
+
+.primary:active:not(:disabled),
+.payButton:active:not(:disabled),
+.segmentActive:active {
+  filter: brightness(1.18);
+  transform: scale(0.97);
+}
+
+/* Ссылки: в тёмной теме делаем светлее, в светлой — чуть ярче. */
+.legalLinks a:hover,
+.legalNotice a:hover {
+  filter: brightness(1.2);
+}
+
+.legalLinks a:active,
+.legalNotice a:active {
+  filter: brightness(1.35);
+}
+
+/* ---------- появление меню ---------- */
+
+.overlay {
+  animation: accountOverlayIn 0.16s ease-out;
+}
+
+.dialog {
+  animation: accountDialogIn 0.18s ease-out;
+}
+
+@keyframes accountOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes accountDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- строка ошибки ---------- */
+
+/* Место под ошибку/успех зарезервировано: появление текста не сдвигает меню. */
+.statusSlot {
+  min-height: 17px;
+}
+
+.error,
+.success {
+  animation: accountStatusIn 0.16s ease-out;
+}
+
+@keyframes accountStatusIn {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .dialog,
+  .error,
+  .success {
+    animation: none;
+  }
+
+  .close,
+  .sectionToggle,
+  .primary,
+  .secondary,
+  .payButton,
+  .logout,
+  .segment,
+  .segmentActive,
+  .legalLinks a,
+  .legalNotice a {
+    transition: none;
+  }
 }

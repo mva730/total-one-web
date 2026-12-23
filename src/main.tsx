@@ -33,6 +33,11 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+// iOS Safari/PWA не рисует :active без обработчика touchstart на документе,
+// поэтому нажатия в меню выглядели «мёртвыми». Пустой passive-обработчик
+// включает системный press feedback, сами :active-стили заданы в CSS.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
