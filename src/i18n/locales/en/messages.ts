@@ -6,6 +6,8 @@ export const enMessages = {
     back: 'Back',
     tryAgain: 'Try again',
     ok: 'OK',
+    cancel: 'Cancel',
+    confirm: 'Confirm',
     reset: 'Reset',
     show: 'Show',
     hide: 'Hide',
@@ -205,6 +207,8 @@ export const enMessages = {
     paymentsUnavailable: 'Payments are temporarily unavailable',
     logout: 'Sign out',
     trialStart: 'Start free trial',
+    trialConfirm:
+      'Activate the free trial now? It is given once per account and cannot be restarted.',
     trialUsed: 'The free trial has already been used',
     daysLeft: 'Left: {{days}} {{unit}}',
     dayOne: 'day',

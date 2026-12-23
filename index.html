@@ -11,7 +11,63 @@
     />
     <meta name="theme-color" content="#e9ecef" />
     <title>TotalOne</title>
+    <script>
+      /*
+       * Тема и заставка до загрузки JS/CSS бандла.
+       *
+       * Заставка — только на холодном старте приложения: возврат из документов
+       * (/privacy, /offer, /about) и F5 перезагружают страницу в той же сессии
+       * (sessionStorage), но это не старт приложения.
+       */
+      (function () {
+        var SPLASH_KEY = 'totalone:splash-shown';
+        var SETTINGS_KEY = 'totalone:settings-storage';
+        var LEGACY_KEY = 'settings-storage';
+        var THEME_COLORS = { dark: '#00283c', light: '#e9ecef' };
+        var root = document.documentElement;
+
+        var theme = 'light';
+        try {
+          var raw =
+            window.localStorage.getItem(SETTINGS_KEY) ||
+            window.localStorage.getItem(LEGACY_KEY);
+          var saved = raw ? JSON.parse(raw) : null;
+          var stored = saved && saved.state && saved.state.theme;
+          if (stored === 'dark' || stored === 'light') theme = stored;
+        } catch (error) {
+          /* приватный режим */
+        }
+
+        root.classList.remove('theme-light', 'theme-dark');
+        root.classList.add('theme-' + theme);
+        root.dataset.theme = theme;
+
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', THEME_COLORS[theme]);
+
+        try {
+          if (window.sessionStorage.getItem(SPLASH_KEY) === '1') {
+            root.classList.add('app-splash-skip');
+          } else {
+            window.sessionStorage.setItem(SPLASH_KEY, '1');
+          }
+        } catch (error) {
+          /* приватный режим */
+        }
+      })();
+    </script>
     <style>
+      /* Фон до загрузки бандла: без него при пропущенной заставке белеет экран. */
+      html {
+        background: #dee2e6;
+      }
+      html.theme-dark {
+        background: #00141f;
+      }
+      /* Возврат в приложение в той же сессии — заставку не показываем. */
+      html.app-splash-skip .app-splash {
+        display: none;
+      }
       /* Inline so splash paints before JS/CSS bundles. Matches RN LaunchScreen. */
       .app-splash {
         position: fixed;

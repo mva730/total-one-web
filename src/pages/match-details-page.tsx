@@ -270,8 +270,10 @@ const HistoryRow = memo(({ match, focusTeamName, sl }: HistoryRowProps) => {
         <span className={styles.scoreFT}>{awayFTScore}</span>
       </div>
 
-      <div className={styles.historyResult}>
-        {result && (
+      {/* H2H идёт без фокусной команды: результата нет, поэтому колонку под
+       *  значок W/D/L не рендерим — иначе справа остаётся пустой отступ. */}
+      {result && (
+        <div className={styles.historyResult}>
           <span
             className={`${styles.formLetter} ${
               result === 'W'
@@ -283,8 +285,8 @@ const HistoryRow = memo(({ match, focusTeamName, sl }: HistoryRowProps) => {
           >
             {result}
           </span>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 });

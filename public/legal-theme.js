@@ -12,6 +12,8 @@
   var SETTINGS_KEY = 'totalone:settings-storage';
   var LEGACY_KEY = 'settings-storage';
   var SESSION_KEY = 'totalone:doc-theme';
+  /* Цвет системной панели iOS (часы/батарейка): под фон документа. */
+  var THEME_COLORS = { dark: '#00141f', light: '#f5f7f9' };
 
   function asTheme(value) {
     return value === 'dark' || value === 'light' ? value : null;
@@ -60,4 +62,7 @@
 
   document.documentElement.classList.add('theme-' + theme);
   document.documentElement.dataset.theme = theme;
+
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', THEME_COLORS[theme]);
 })();

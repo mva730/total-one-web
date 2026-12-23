@@ -8,6 +8,8 @@ export const ruMessages: Messages = {
     back: 'Назад',
     tryAgain: 'Повторить',
     ok: 'ОК',
+    cancel: 'Отмена',
+    confirm: 'Подтвердить',
     reset: 'Сброс',
     show: 'Показать',
     hide: 'Скрыть',
@@ -207,6 +209,8 @@ export const ruMessages: Messages = {
     paymentsUnavailable: 'Оплата временно недоступна',
     logout: 'Выйти',
     trialStart: 'Попробовать бесплатно',
+    trialConfirm:
+      'Активировать пробный период? Он даётся один раз на аккаунт, отменить его нельзя.',
     trialUsed: 'Пробный период уже использован',
     daysLeft: 'Осталось: {{days}} {{unit}}',
     dayOne: 'день',

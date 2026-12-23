@@ -5,6 +5,7 @@ import { usePremium } from '../../stores/premium';
 import type { Theme } from '../../stores/settings-store';
 import { useSettingsStore } from '../../stores/settings-store';
 import { daysUntil } from '../../utils/days-left';
+import { ConfirmPopup } from '../confirm-popup/confirm-popup';
 import styles from './account-popup.module.css';
 
 export type AccountPopupProps = {
@@ -81,6 +82,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   /** Какое действие сейчас выполняется: гасим только свою кнопку. */
   const [paying, setPaying] = useState(false);
   const [startingTrial, setStartingTrial] = useState(false);
+  /** Триал активируется один раз: всегда сначала спрашиваем подтверждение. */
+  const [trialConfirmOpen, setTrialConfirmOpen] = useState(false);
 
   const [supportOpen, setSupportOpen] = useState(false);
   const [supportEmail, setSupportEmail] = useState(email ?? '');
@@ -319,6 +322,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   };
 
   const handleStartTrial = async () => {
+    setTrialConfirmOpen(false);
     setStartingTrial(true);
     try {
       await startTrial();
@@ -454,7 +458,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                           type="button"
                           className={styles.primary}
                           disabled={startingTrial}
-                          onClick={() => void handleStartTrial()}
+                          onClick={() => setTrialConfirmOpen(true)}
                         >
                           {t('account.trialStart')}
                         </button>
@@ -825,6 +829,15 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
           </section>
         </div>
       </div>
+
+      {trialConfirmOpen && (
+        <ConfirmPopup
+          message={t('account.trialConfirm')}
+          confirmText={t('account.trialStart')}
+          onConfirm={() => void handleStartTrial()}
+          onCancel={() => setTrialConfirmOpen(false)}
+        />
+      )}
     </div>
   );
 };

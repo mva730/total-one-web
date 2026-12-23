@@ -76,11 +76,18 @@ export const useAccountStatus = () => {
     // Как только он вошёл — signedIn станет true, и таймеры запустятся.
     if (!signedIn) return;
 
+    // Пока приложение не видно (свёрнуто, другая вкладка, заблокирован экран),
+    // фоновые запросы не нужны: тики пропускаем. При возврате статус всё равно
+    // обновит visibilitychange, а не пропущенный тик.
+    const isVisible = () => document.visibilityState === 'visible';
+
     const dailyTimer = window.setInterval(() => {
+      if (!isVisible()) return;
       void refreshStatus();
     }, DAY_MS);
 
     const pollTimer = window.setInterval(() => {
+      if (!isVisible()) return;
       void poll();
     }, POLL_MS);
 
