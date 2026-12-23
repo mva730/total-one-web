@@ -36,6 +36,18 @@ const parseRgb = (value: string): [number, number, number] => {
   return [0, 0, 0];
 };
 
+/**
+ * Проверка до запроса: строгий email или тестовый логин без кода.
+ * Список логинов совпадает с серверным TEST_LOGIN_EMAILS
+ * (`110`, `yookassa`); без него тестовый вход не пройдёт клиентскую проверку.
+ */
+const TEST_LOGINS = new Set(['110', 'yookassa']);
+
+const isValidEmailOrLogin = (value: string): boolean => {
+  if (TEST_LOGINS.has(value)) return true;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+};
+
 const CODE_LENGTH = 6;
 
 const errorKeyByCode: Record<string, string> = {
@@ -87,7 +99,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const email = usePremium(s => s.email);
   const expiresAt = usePremium(s => s.expiresAt);
   const trialUsed = usePremium(s => s.trialUsed);
-  const codeCooldownUntil = usePremium(s => s.codeCooldownUntil);
   const codeAttemptsLeft = usePremium(s => s.codeAttemptsLeft);
   const plan = usePremium(s => s.plan);
   const isLoading = usePremium(s => s.isLoading);
@@ -125,8 +136,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   /** Код, который уже отправляли автоматически: не дублируем запрос. */
   const autoSubmittedRef = useRef<string | null>(null);
   const codeInputsRef = useRef<Array<HTMLInputElement | null>>([]);
-  /** Секунды до возможности запросить новый код: считаем на клиенте. */
-  const [cooldownLeft, setCooldownLeft] = useState(0);
 
   /** Какое действие сейчас выполняется: гасим только свою кнопку. */
   const [paying, setPaying] = useState(false);
@@ -241,7 +250,15 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     if (codeAttemptsLeft === 0) return;
 
     autoSubmittedRef.current = code;
-    void runWithSpinner(() => verifyCode(emailInput, code));
+    void (async () => {
+      const ok = await runWithSpinner(() => verifyCode(emailInput, code));
+      if (ok) return;
+      // Неверный код: стираем ввод и возвращаем фокус в первую ячейку.
+      if (usePremium.getState().error !== 'invalid_code') return;
+      autoSubmittedRef.current = null;
+      setCodeDigits(Array(CODE_LENGTH).fill(''));
+      requestAnimationFrame(() => codeInputsRef.current[0]?.focus());
+    })();
   }, [
     codeDigits,
     emailInput,
@@ -275,29 +292,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
-  // Отсчёт идёт в UI: сервер лишь сообщает, до какого момента ждать.
-  useEffect(() => {
-    if (!codeCooldownUntil) {
-      setCooldownLeft(0);
-      return;
-    }
-
-    const tick = () => {
-      const left = Math.ceil((codeCooldownUntil - Date.now()) / 1000);
-      setCooldownLeft(left > 0 ? left : 0);
-    };
-
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, [codeCooldownUntil]);
-
-  const cooldownLabel = () => {
-    const minutes = Math.floor(cooldownLeft / 60);
-    const seconds = cooldownLeft % 60;
-    return `${minutes}:${String(seconds).padStart(2, '0')}`;
-  };
-
   const errorText = error
     ? t(errorKeyByCode[error] ?? 'account.errorUnknown')
     : null;
@@ -319,9 +313,12 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   const handleRequestCode = async (event: React.FormEvent) => {
     event.preventDefault();
-    // Пока сервер просит подождать — не отправляем и не получаем 429.
-    if (cooldownLeft > 0) return;
     const normalized = emailInput.trim().toLowerCase();
+    // Заведомо неверный email не отправляем: ответ 400 не нужен.
+    if (!isValidEmailOrLogin(normalized)) {
+      usePremium.setState({ error: 'invalid_email' });
+      return;
+    }
     const ok = await runWithSpinner(() => requestCode(normalized, locale));
     if (!ok) return;
 
@@ -335,7 +332,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   // Новый код — новый счётчик попыток: введённые цифры старого кода сбрасываем.
   const handleResend = async () => {
-    if (cooldownLeft > 0) return;
     const ok = await runWithSpinner(() => requestCode(emailInput, locale));
     if (!ok) return;
     clearCode();
@@ -428,7 +424,14 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     if (code.length !== CODE_LENGTH) return;
     // Попытки кончились — без запроса к серверу.
     if (codeAttemptsLeft === 0) return;
-    await runWithSpinner(() => verifyCode(emailInput, code));
+
+    const ok = await runWithSpinner(() => verifyCode(emailInput, code));
+    if (ok) return;
+    // Неверный код: стираем ввод и возвращаем фокус в первую ячейку.
+    if (usePremium.getState().error === 'invalid_code') {
+      clearCode();
+      requestAnimationFrame(() => focusCodeCell(0));
+    }
   };
 
   // «199.00» → «199 ₽»: копейки показываем только если они есть.
@@ -695,13 +698,9 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 <button
                   type="submit"
                   className={styles.primary}
-                  disabled={
-                    isLoading || !emailInput.trim() || cooldownLeft > 0
-                  }
+                  disabled={isLoading}
                 >
-                  {cooldownLeft > 0
-                    ? t('account.resendIn', { time: cooldownLabel() })
-                    : t('account.sendCode')}
+                  {t('account.sendCode')}
                 </button>
               </form>
             </section>
@@ -785,12 +784,10 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                   <button
                     type="button"
                     className={styles.secondary}
-                    disabled={isLoading || cooldownLeft > 0}
+                    disabled={isLoading}
                     onClick={() => void handleResend()}
                   >
-                    {cooldownLeft > 0
-                      ? t('account.resendIn', { time: cooldownLabel() })
-                      : t('account.resend')}
+                    {t('account.resend')}
                   </button>
                   <button
                     type="button"
