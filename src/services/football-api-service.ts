@@ -2,6 +2,7 @@ import axios from 'axios';
 import type { IFixtureData, IInternalEnrichedFixture } from '../types';
 import { APP_VERSION } from '../shared/constants';
 import { CompressionUtils } from '../utils/compression-utils';
+import { networkState } from './network-state';
 
 /** Empty = same origin, so the API follows whatever origin serves the PWA. */
 const API_HOST = import.meta.env.VITE_API_HOST?.trim() || '';
@@ -32,31 +33,6 @@ export class FootballApiService {
         'X-TotalOne-Client': `web/${APP_VERSION}`,
       },
       // Do not set Accept-Encoding — browsers forbid it as an unsafe header.
-    });
-  }
-
-  /**
-   * Слушатели состояния сети по результатам запросов:
-   *   true  — сервер ответил (в том числе 4xx/5xx): связь есть;
-   *   false — ответа не было (сеть/таймаут), ошибка сетевая.
-   * Отменённые запросы сюда не попадают.
-   */
-  private networkListeners = new Set<(online: boolean) => void>();
-
-  subscribeNetworkState(listener: (online: boolean) => void): () => void {
-    this.networkListeners.add(listener);
-    return () => {
-      this.networkListeners.delete(listener);
-    };
-  }
-
-  private emitNetworkState(online: boolean) {
-    this.networkListeners.forEach(listener => {
-      try {
-        listener(online);
-      } catch {
-        /* слушатель не должен ломать запрос */
-      }
     });
   }
 
@@ -313,7 +289,7 @@ export class FootballApiService {
     try {
       const result = await requestFn();
       // Любой ответ сервера означает, что связь есть: баннер можно снимать.
-      this.emitNetworkState(true);
+      networkState.report(true);
       return result;
     } catch (error) {
       const duration = Date.now() - startTime;
@@ -336,7 +312,7 @@ export class FootballApiService {
       }
 
       // Отмена — не сетевой сбой. Ответ 4xx/5xx — связь есть (снимаем баннер).
-      if (!canceled) this.emitNetworkState(hasResponse);
+      if (!canceled) networkState.report(hasResponse);
 
       throw error;
     }

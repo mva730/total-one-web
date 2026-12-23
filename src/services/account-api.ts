@@ -1,3 +1,6 @@
+import axios from 'axios';
+import { networkState } from './network-state';
+
 export interface StatusResponse {
   paid?: boolean;
   signedIn?: boolean;
@@ -45,26 +48,48 @@ interface ApiResult<T> {
   data: T | null;
 }
 
+const client = axios.create({
+  withCredentials: true,
+  headers: { 'Content-Type': 'application/json' },
+  timeout: 15000,
+});
+
+interface RequestOptions {
+  method?: 'GET' | 'POST';
+  data?: unknown;
+}
+
 const request = async <T>(
   path: string,
-  init?: RequestInit,
+  options: RequestOptions = {},
 ): Promise<ApiResult<T>> => {
   try {
-    const res = await fetch(path, {
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      ...init,
+    const res = await client.request<T>({
+      url: path,
+      method: options.method ?? 'GET',
+      data: options.data,
     });
 
-    let data: T | null = null;
-    try {
-      data = (await res.json()) as T;
-    } catch {
-      data = null;
+    // Сервер ответил — связь есть.
+    networkState.report(true);
+    return { ok: true, status: res.status, data: res.data ?? null };
+  } catch (error) {
+    const response = (
+      error as { response?: { status: number; data?: T } }
+    ).response;
+
+    if (response) {
+      // Сервер ответил 4xx/5xx — связь есть, но запрос отклонён.
+      networkState.report(true);
+      return {
+        ok: false,
+        status: response.status,
+        data: response.data ?? null,
+      };
     }
 
-    return { ok: res.ok, status: res.status, data };
-  } catch {
+    // Ответа не было (сеть/таймаут).
+    networkState.report(false);
     return { ok: false, status: 0, data: null };
   }
 };
@@ -89,13 +114,13 @@ export const pollStatus = () =>
 export const requestLoginCode = (email: string, locale: string) =>
   request<BasicResponse>('/auth/request-code', {
     method: 'POST',
-    body: JSON.stringify({ email, locale }),
+    data: { email, locale },
   });
 
 export const verifyLoginCode = (email: string, code: string) =>
   request<BasicResponse>('/auth/verify-code', {
     method: 'POST',
-    body: JSON.stringify({ email, code }),
+    data: { email, code },
   });
 
 /** Цена и срок подписки — показываем их на кнопке оплаты. */
@@ -105,7 +130,7 @@ export const getPlan = () => request<PlanResponse>('/subscription/plan');
 export const createPayment = (locale: string) =>
   request<PaymentResponse>('/subscription/payment', {
     method: 'POST',
-    body: JSON.stringify({ locale }),
+    data: { locale },
   });
 
 export const startTrial = () =>
@@ -125,5 +150,5 @@ export const createSupportTicket = (
 ) =>
   request<SupportResponse>('/support/tickets', {
     method: 'POST',
-    body: JSON.stringify({ email, message, locale }),
+    data: { email, message, locale },
   });

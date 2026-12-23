@@ -7,6 +7,7 @@ import React, {
   useState,
 } from 'react';
 import { FootballApiService } from '../services/football-api-service';
+import { networkState } from '../services/network-state';
 import { getTranslator } from '../i18n';
 import type { IFixtureData } from '../types';
 import {
@@ -94,11 +95,11 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   const footballApi = FootballApiService.getInstance();
 
   // Баннер «Восстанавливаем подключение…» — производная от результата любого
-  // запроса к API: сбой без ответа (сеть/таймаут) его поднимает, любой ответ
-  // сервера снимает. Отменённые запросы состояние не меняют.
+  // запроса к API (axios и fetch из меню): сбой без ответа (сеть/таймаут) его
+  // поднимает, любой ответ сервера снимает. Отменённые запросы не учитываются.
   useEffect(
     () =>
-      footballApi.subscribeNetworkState(online => {
+      networkState.subscribe(online => {
         if (online) {
           setError(null);
           return;
@@ -112,7 +113,7 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
             },
         );
       }),
-    [footballApi],
+    [],
   );
 
   const { loadMatchDetails } = useMatchDetailsLoader({
