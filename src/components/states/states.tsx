@@ -21,6 +21,27 @@ export const LoadingState = ({
   </div>
 );
 
+/**
+ * Загрузка на стартовом экране: та же картинка, что у пустого списка, чтобы
+ * при переходе к ошибке/ожиданию она не появлялась «морганием».
+ */
+export const BootLoadingState = ({ label }: { label: string }) => (
+  <div className={styles.empty} role="status" aria-live="polite">
+    <img
+      className={styles.emptyImage}
+      src={emptyGoals}
+      alt=""
+      width={120}
+      height={120}
+      decoding="async"
+    />
+    <div className={styles.copy}>
+      <span className={styles.bootSpinner} aria-hidden="true" />
+      <p className={styles.message}>{label}</p>
+    </div>
+  </div>
+);
+
 export const EmptyState = ({
   message,
   reason,
