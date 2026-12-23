@@ -14,7 +14,13 @@ export const BootStateView = () => {
   const { phase, error } = useBootState();
 
   if (phase === 'waiting') {
-    return <EmptyState message={t('matches.waitingInternet')} />;
+    return (
+      <EmptyState
+        message={t('matches.waitingInternet')}
+        buttonText={t('common.tryAgain')}
+        onAction={() => void reloadMatchesOnAppStart()}
+      />
+    );
   }
 
   if (phase === 'error') {
