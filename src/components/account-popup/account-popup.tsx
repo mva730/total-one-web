@@ -681,7 +681,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     value={emailInput}
                     onChange={e => setEmailInput(e.target.value)}
                     disabled={isLoading}
-                    required
                   />
                 </label>
                 <p className={styles.legalNotice}>
