@@ -314,6 +314,11 @@
   border-top: 1px solid var(--border);
 }
 
+/* H2H без колонки W/D/L: справа оставляем в 1.5 раза больше воздуха. */
+.historyRowH2h {
+  padding-right: 18px;
+}
+
 .historyDate {
   flex: none;
   display: flex;

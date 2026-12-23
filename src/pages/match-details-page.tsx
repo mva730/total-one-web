@@ -206,10 +206,12 @@ const PredictionRow = ({
 interface HistoryRowProps {
   match: IFixtureData;
   focusTeamName?: string;
+  /** H2H идёт без колонки результата — ей нужен чуть больший отступ справа. */
+  isH2h?: boolean;
   sl: boolean;
 }
 
-const HistoryRow = memo(({ match, focusTeamName, sl }: HistoryRowProps) => {
+const HistoryRow = memo(({ match, focusTeamName, isH2h, sl }: HistoryRowProps) => {
   const { formatMatchDayMonth, matchStatus } = useI18n();
   const {
     shouldShow1HScore,
@@ -235,7 +237,9 @@ const HistoryRow = memo(({ match, focusTeamName, sl }: HistoryRowProps) => {
   }
 
   return (
-    <div className={styles.historyRow}>
+    <div
+      className={`${styles.historyRow} ${isH2h ? styles.historyRowH2h : ''}`}
+    >
       <div className={styles.historyDate}>
         <span>{formatMatchDayMonth(match.fixture.date)}</span>
         <small>{new Date(match.fixture.date).getFullYear()}</small>
@@ -505,6 +509,7 @@ const MatchDetailsView = ({
                 key={`${m.fixture.id}-${activeTab}`}
                 match={m}
                 focusTeamName={data.focusTeam}
+                isH2h={activeTab === 'h2h'}
                 sl={sl}
               />
             ))}
