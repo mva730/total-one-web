@@ -57,6 +57,8 @@ interface PremiumState {
 }
 
 let refreshStatusInFlight: Promise<boolean> | null = null;
+/** Один /subscription/plan на всех: StrictMode/visibility/online не дублируют. */
+let loadPlanInFlight: Promise<void> | null = null;
 
 export const usePremium = create<PremiumState>(set => ({
   isPremium: false,
@@ -208,18 +210,31 @@ export const usePremium = create<PremiumState>(set => ({
     return true;
   },
 
-  loadPlan: async () => {
-    const result = await getPlan();
-    if (!result.ok || !result.data) return;
+  loadPlan: () => {
+    if (loadPlanInFlight) return loadPlanInFlight;
 
-    set({
-      subscription: {
-        amount: result.data.amount ?? '',
-        currency: result.data.currency ?? 'RUB',
-        days: result.data.days ?? 0,
-        configured: !!result.data.configured,
-      },
+    const request = (async () => {
+      const result = await getPlan();
+      if (!result.ok || !result.data) return;
+
+      set({
+        subscription: {
+          amount: result.data.amount ?? '',
+          currency: result.data.currency ?? 'RUB',
+          days: result.data.days ?? 0,
+          configured: !!result.data.configured,
+        },
+      });
+    })();
+
+    const tracked = request.finally(() => {
+      if (loadPlanInFlight === tracked) {
+        loadPlanInFlight = null;
+      }
     });
+
+    loadPlanInFlight = tracked;
+    return tracked;
   },
 
   pay: async (locale: Locale) => {
