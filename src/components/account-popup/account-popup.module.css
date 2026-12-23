@@ -109,28 +109,22 @@
 }
 
 
-/* Панель аккаунта: на неё накладывается спиннер запроса. */
+/* Панель аккаунта: спиннер запроса показывается в заголовке. */
 .accountPanel {
   position: relative;
 }
 
-/* Спиннер на всю панель аккаунта, по центру. */
-.accountBusy {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
+/* Маленький спиннер справа от слова «Account». */
+.accountTitle {
   display: flex;
   align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--bg-row) 78%, transparent);
-  animation: accountBusyIn 0.12s ease-out;
+  gap: 8px;
 }
 
 .accountSpinner {
-  width: 30px;
-  height: 30px;
-  border: 3px solid var(--border);
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border);
   border-top-color: var(--text);
   border-radius: 50%;
   animation: accountSpin 0.8s linear infinite;
@@ -139,15 +133,6 @@
 @keyframes accountSpin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-@keyframes accountBusyIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
   }
 }
 
@@ -165,9 +150,10 @@
   border-top: none;
 }
 
-/* Последняя секция: нижний отступ даёт padding тела меню, иначе заголовок
-   «Поддержка» стоит ближе к линии сверху, чем к краю меню снизу. */
-.section:last-child {
+/* Последняя секция меню: нижний отступ даёт padding тела. Только прямые дети
+   body: секция Account живёт внутри .accountPanel и не должна считаться
+   последней (иначе кнопка прижимается к разделителю). */
+.body > .section:last-child {
   padding-bottom: 0;
 }
 
@@ -630,14 +616,15 @@
 
 /* ---------- появление меню ---------- */
 
-/* Панель iOS красится системой чуть плавнее обычного CSS-перехода, поэтому
-   оверлей и диалог держим на той же длительности — без рассинхрона. */
+/* Панель iOS перекрашивается системой с задержкой (позже фона), поэтому
+   затемнение фона стартует чуть позже — так они визуально совпадают.
+   backwards держит фон прозрачным до начала анимации. */
 .overlay {
-  animation: accountOverlayIn 0.28s ease-out;
+  animation: accountOverlayIn 0.28s ease-out 0.15s backwards;
 }
 
 .dialog {
-  animation: accountDialogIn 0.28s ease-out;
+  animation: accountDialogIn 0.28s ease-out 0.15s backwards;
 }
 
 @keyframes accountOverlayIn {
@@ -661,12 +648,6 @@
 }
 
 /* ---------- строка ошибки ---------- */
-
-/* Место под ошибку/успех зарезервировано на две строки: даже длинный текст
-   (или системный перенос на узком экране) не сдвигает меню. */
-.statusSlot {
-  min-height: 34px;
-}
 
 .error,
 .success {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LOCALES, useI18n } from '../../i18n';
 import { createSupportTicket } from '../../services/account-api';
+import { networkState } from '../../services/network-state';
 import { usePremium } from '../../stores/premium';
 import type { Theme } from '../../stores/settings-store';
 import { useSettingsStore } from '../../stores/settings-store';
@@ -36,8 +37,6 @@ const parseRgb = (value: string): [number, number, number] => {
 };
 
 const CODE_LENGTH = 6;
-/** Минимум, который спиннер держится на панели аккаунта (без мигания). */
-const MIN_BUSY_MS = 300;
 
 const errorKeyByCode: Record<string, string> = {
   invalid_email: 'account.errorInvalidEmail',
@@ -55,8 +54,8 @@ const errorKeyByCode: Record<string, string> = {
 };
 
 /**
- * Строка ошибки/успеха с зарезервированным местом: появление текста не
- * сдвигает остальное меню.
+ * Строка ошибки/успеха. Без текста не рендерится вовсе — не оставляет
+ * пустого места в меню.
  */
 const StatusLine = ({
   error,
@@ -64,17 +63,21 @@ const StatusLine = ({
 }: {
   error?: string | null;
   success?: string | null;
-}) => (
-  <div className={styles.statusSlot} aria-live="polite">
-    {error ? (
-      <p className={styles.error} role="alert">
-        {error}
-      </p>
-    ) : success ? (
-      <p className={styles.success}>{success}</p>
-    ) : null}
-  </div>
-);
+}) => {
+  if (!error && !success) return null;
+
+  return (
+    <div aria-live="polite">
+      {error ? (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      ) : (
+        <p className={styles.success}>{success}</p>
+      )}
+    </div>
+  );
+};
 
 export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const { t, locale } = useI18n();
@@ -128,21 +131,19 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   /** Какое действие сейчас выполняется: гасим только свою кнопку. */
   const [paying, setPaying] = useState(false);
   const [startingTrial, setStartingTrial] = useState(false);
-  /** Спиннер на панели аккаунта: минимум 300 мс, даже если ответ пришёл сразу. */
+  /** Какая кнопка подписки запустила запрос — под ней и покажем ошибку. */
+  const [subscriptionAction, setSubscriptionAction] = useState<
+    'trial' | 'pay' | null
+  >(null);
+  /** Спиннер справа от «Account», пока идёт запрос. */
   const [busy, setBusy] = useState(false);
-  const busyStartedAtRef = useRef(0);
 
   const runWithSpinner = useCallback(
     async <T,>(task: () => Promise<T>): Promise<T> => {
-      busyStartedAtRef.current = Date.now();
       setBusy(true);
       try {
         return await task();
       } finally {
-        const left = MIN_BUSY_MS - (Date.now() - busyStartedAtRef.current);
-        if (left > 0) {
-          await new Promise(resolve => setTimeout(resolve, left));
-        }
         setBusy(false);
       }
     },
@@ -174,6 +175,19 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     clearError();
     return () => clearError();
   }, [clearError]);
+
+  // Сетевая ошибка в меню должна исчезнуть, как только сеть вернулась
+  // (любой успешный запрос сообщает об этом через networkState).
+  useEffect(
+    () =>
+      networkState.subscribe(online => {
+        if (!online) return;
+        if (usePremium.getState().error === 'network_error') {
+          clearError();
+        }
+      }),
+    [clearError],
+  );
 
   // Цена могла не загрузиться, если приложение стартовало без сети: при
   // открытии меню пробуем ещё раз, чтобы кнопка оплаты не осталась навсегда
@@ -325,7 +339,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   /** Ввод в ячейку: одна цифра заменяет содержимое, пачка цифр — заполняет дальше. */
   const handleDigitChange = (index: number, value: string) => {
     const digits = value.replace(/\D/g, '');
-    if (error) clearError();
 
     if (!digits) {
       setCodeDigits(previous => {
@@ -359,7 +372,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   ) => {
     if (event.key === 'Backspace') {
       event.preventDefault();
-      if (error) clearError();
 
       if (codeDigits[index]) {
         setCodeDigits(previous => {
@@ -383,7 +395,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
     if (event.key === 'Delete') {
       event.preventDefault();
-      if (error) clearError();
       setCodeDigits(previous => {
         const next = [...previous];
         next[index] = '';
@@ -421,6 +432,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   };
 
   const handlePay = async () => {
+    setSubscriptionAction('pay');
     setPaying(true);
     try {
       await pay(locale);
@@ -430,6 +442,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   };
 
   const handleStartTrial = async () => {
+    setSubscriptionAction('trial');
     setTrialConfirmOpen(false);
     setStartingTrial(true);
     try {
@@ -473,15 +486,15 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     }
 
     setSupportLoading(true);
-    setSupportError(null);
-    setSupportSent(false);
 
     const result = await createSupportTicket(normalizedEmail, message, locale);
 
     if (result.ok) {
       setSupportMessage('');
+      setSupportError(null);
       setSupportSent(true);
     } else {
+      setSupportSent(false);
       setSupportError(t('account.supportError'));
     }
 
@@ -514,7 +527,12 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
           <div className={styles.accountPanel}>
             {signedIn ? (
             <section className={styles.section}>
-              <h3 className={styles.sectionTitle}>{t('account.title')}</h3>
+              <h3 className={`${styles.sectionTitle} ${styles.accountTitle}`}>
+                {t('account.title')}
+                {busy && (
+                  <span className={styles.accountSpinner} aria-hidden="true" />
+                )}
+              </h3>
               <div className={styles.identity}>
                 <div className={styles.identityInfo}>
                   <div className={styles.email}>{email ?? '—'}</div>
@@ -563,6 +581,9 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                       <p className={styles.hint}>{t('account.trialUsed')}</p>
                     ) : (
                       <>
+                        <p className={styles.hint}>
+                          {t('account.trialHint')}
+                        </p>
                         <button
                           type="button"
                           className={styles.primary}
@@ -571,9 +592,9 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                         >
                           {t('account.trialStart')}
                         </button>
-                        <p className={styles.hint}>
-                          {t('account.trialHint')}
-                        </p>
+                        {subscriptionAction === 'trial' && (
+                          <StatusLine error={errorText} />
+                        )}
                       </>
                     )}
                   </div>
@@ -614,6 +635,10 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     </button>
                   </div>
 
+                  {subscriptionAction === 'pay' && (
+                    <StatusLine error={errorText} />
+                  )}
+
                   {subscription && !subscription.configured && (
                     <p className={styles.hint}>
                       {t('account.paymentsUnavailable')}
@@ -621,13 +646,15 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                   )}
                 </div>
               </div>
-
-              {/* Ошибка — под кнопкой оплаты. */}
-              <StatusLine error={errorText} />
             </section>
           ) : step === 'email' ? (
             <section className={styles.section}>
-              <h3 className={styles.sectionTitle}>{t('account.title')}</h3>
+              <h3 className={`${styles.sectionTitle} ${styles.accountTitle}`}>
+                {t('account.title')}
+                {busy && (
+                  <span className={styles.accountSpinner} aria-hidden="true" />
+                )}
+              </h3>
               <form className={styles.form} onSubmit={handleRequestCode}>
                 <p className={styles.hint}>{t('account.signedOutHint')}</p>
                 <label className={styles.field}>
@@ -646,13 +673,17 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     required
                   />
                 </label>
-                <StatusLine error={errorText} />
                 <p className={styles.legalNotice}>
                   {t('account.legalConsentPrefix')}{' '}
                   <a href={privacyHref}>{t('account.privacyConsent')}</a>{' '}
                   {t('account.legalAnd')}{' '}
                   <a href={offerHref}>{t('account.offerConsent')}</a>
                 </p>
+                {errorText && (
+                  <p className={styles.error} role="alert">
+                    {errorText}
+                  </p>
+                )}
                 <button
                   type="submit"
                   className={styles.primary}
@@ -664,7 +695,12 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
             </section>
           ) : (
             <section className={styles.section}>
-              <h3 className={styles.sectionTitle}>{t('account.title')}</h3>
+              <h3 className={`${styles.sectionTitle} ${styles.accountTitle}`}>
+                {t('account.title')}
+                {busy && (
+                  <span className={styles.accountSpinner} aria-hidden="true" />
+                )}
+              </h3>
               <form className={styles.form} onSubmit={handleVerify}>
                 <p className={styles.hint}>
                   {t('account.codeSent', { email: lastSentTo ?? '' })}
@@ -714,7 +750,11 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                     ))}
                   </div>
                 </div>
-                <StatusLine error={errorText} />
+                {errorText && (
+                  <p className={styles.error} role="alert">
+                    {errorText}
+                  </p>
+                )}
                 {/* Место под «Осталось попыток» зарезервировано: строка
                     появляется после ответа сервера и не должна двигать меню. */}
                 <div className={styles.hintSlot}>
@@ -750,15 +790,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
             </section>
           )}
 
-          {busy && (
-            <div
-              className={styles.accountBusy}
-              role="status"
-              aria-live="polite"
-            >
-              <span className={styles.accountSpinner} aria-hidden="true" />
-            </div>
-          )}
           </div>
 
           <section className={styles.section}>
