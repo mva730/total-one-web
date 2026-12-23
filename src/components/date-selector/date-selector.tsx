@@ -1,5 +1,5 @@
 import { format, parseISO } from 'date-fns';
-import { useEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { formatWeekdayShortUpper, useI18n } from '../../i18n';
 import { TOTAL_ITEMS, WEEKLY_REPORT_DAY } from '../../shared/constants';
 import { ViewMode } from '../../shared/types';
@@ -18,6 +18,8 @@ export const DateSelector = ({
   const { t, locale } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef(new Map<string, HTMLButtonElement>());
+  /** Первое позиционирование — без анимации: открываемся сразу на «сегодня». */
+  const positionedRef = useRef(false);
 
   const formatLabel = (date: string): [string, string] => {
     if (date === WEEKLY_REPORT_DAY) {
@@ -36,7 +38,10 @@ export const DateSelector = ({
     return availableDates;
   }, [availableDates, currentMode]);
 
-  useEffect(() => {
+  // Первое позиционирование делаем до отрисовки и без анимации: при старте
+  // список дат сразу стоит на «сегодня», без видимого проезда слева направо.
+  // Плавная прокрутка остаётся для последующих переключений дат.
+  useLayoutEffect(() => {
     const container = containerRef.current;
     const el = itemRefs.current.get(selectedDate);
     if (!container || !el) return;
@@ -54,10 +59,19 @@ export const DateSelector = ({
     }
 
     const maxScroll = Math.max(0, dates.length * slotWidth - container.clientWidth);
+    const target = Math.max(0, Math.min(scrollToX, maxScroll));
+
+    // Уже стоим на месте (повторный эффект после догрузки дат): не дёргаем.
+    if (Math.abs(container.scrollLeft - target) < 1) {
+      positionedRef.current = true;
+      return;
+    }
+
     container.scrollTo({
-      left: Math.max(0, Math.min(scrollToX, maxScroll)),
-      behavior: 'smooth',
+      left: target,
+      behavior: positionedRef.current ? 'smooth' : 'auto',
     });
+    positionedRef.current = true;
   }, [selectedDate, dates]);
 
   return (
