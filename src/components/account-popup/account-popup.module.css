@@ -28,7 +28,8 @@
 .header {
   position: relative;
   flex: none;
-  padding: 14px 40px 14px 16px;
+  /* Справа резерв под крестик: 42px + отступ. */
+  padding: 14px 50px 14px 16px;
   background: var(--accent-blue);
   color: var(--c-white);
 }
@@ -42,9 +43,9 @@
   position: absolute;
   top: 6px;
   right: 6px;
-  width: 32px;
-  height: 32px;
-  font-size: 24px;
+  width: 42px;
+  height: 42px;
+  font-size: 31px;
   line-height: 1;
   color: rgba(255, 255, 255, 0.85);
 }
