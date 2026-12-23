@@ -36,6 +36,8 @@ const parseRgb = (value: string): [number, number, number] => {
 };
 
 const CODE_LENGTH = 6;
+/** Минимум, который спиннер держится на панели аккаунта (без мигания). */
+const MIN_BUSY_MS = 300;
 
 const errorKeyByCode: Record<string, string> = {
   invalid_email: 'account.errorInvalidEmail',
@@ -126,7 +128,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   /** Какое действие сейчас выполняется: гасим только свою кнопку. */
   const [paying, setPaying] = useState(false);
   const [startingTrial, setStartingTrial] = useState(false);
-  /** Спиннер на панели аккаунта: минимум 200 мс, даже если ответ пришёл сразу. */
+  /** Спиннер на панели аккаунта: минимум 300 мс, даже если ответ пришёл сразу. */
   const [busy, setBusy] = useState(false);
   const busyStartedAtRef = useRef(0);
 
@@ -137,7 +139,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
       try {
         return await task();
       } finally {
-        const left = 200 - (Date.now() - busyStartedAtRef.current);
+        const left = MIN_BUSY_MS - (Date.now() - busyStartedAtRef.current);
         if (left > 0) {
           await new Promise(resolve => setTimeout(resolve, left));
         }
@@ -713,13 +715,17 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                   </div>
                 </div>
                 <StatusLine error={errorText} />
-                {typeof codeAttemptsLeft === 'number' && (
-                  <p className={styles.hint}>
-                    {t('account.attemptsLeft', {
-                      count: codeAttemptsLeft,
-                    })}
-                  </p>
-                )}
+                {/* Место под «Осталось попыток» зарезервировано: строка
+                    появляется после ответа сервера и не должна двигать меню. */}
+                <div className={styles.hintSlot}>
+                  {typeof codeAttemptsLeft === 'number' && (
+                    <p className={styles.hint}>
+                      {t('account.attemptsLeft', {
+                        count: codeAttemptsLeft,
+                      })}
+                    </p>
+                  )}
+                </div>
                 <div className={styles.secondaryActions}>
                   <button
                     type="button"
