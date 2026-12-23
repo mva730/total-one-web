@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LOCALES, useI18n } from '../../i18n';
 import { createSupportTicket } from '../../services/account-api';
 import { usePremium } from '../../stores/premium';
@@ -162,7 +162,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   // iOS красит статус-бар по meta[theme-color]. Пока открыто меню, панель
   // должна быть затемнена так же, как фон под оверлеем (30% цвета темы).
-  useEffect(() => {
+  useLayoutEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) return;
 
@@ -172,8 +172,11 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
       .join(', ')})`;
     const normal = theme === 'dark' ? Colors.primary : Colors.gray200;
 
-    // useApplyTheme тоже пишет theme-color при смене темы, и его эффект может
-    // выполниться после нашего. Ставим затемнение в следующем кадре.
+    // Сразу — чтобы панель начала темнеть одновременно с оверлеем.
+    meta.setAttribute('content', dimmed);
+
+    // Повторно в следующем кадре: useApplyTheme пишет theme-color при смене
+    // темы и может выполниться уже после этого layout-эффекта.
     const frame = requestAnimationFrame(() => {
       meta.setAttribute('content', dimmed);
     });

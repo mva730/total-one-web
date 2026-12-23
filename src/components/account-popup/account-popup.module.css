@@ -56,10 +56,6 @@
   color: rgba(255, 255, 255, 0.85);
 }
 
-.close:hover {
-  color: var(--c-white);
-}
-
 .body {
   display: flex;
   flex-direction: column;
@@ -154,10 +150,6 @@
   font-size: 13px;
   font-weight: 700;
   text-align: left;
-}
-
-.sectionToggle:hover {
-  background: var(--bg-hover);
 }
 
 /* Плавное раскрытие секций: grid анимирует высоту от 0 до содержимого.
@@ -405,10 +397,6 @@
   color: var(--filter-cell-text);
 }
 
-.segment:hover {
-  background: var(--bg-hover);
-}
-
 .segmentActive {
   background: var(--accent-blue);
   color: var(--c-white);
@@ -579,30 +567,12 @@
   transform: scale(0.97);
 }
 
-/* Наведение в тёмной теме — тем же пресс-цветом (--bg-hover = 12% белого). */
-.secondary:hover:not(:disabled),
-.logout:hover:not(:disabled) {
-  background: var(--bg-hover);
-}
-
-/* Кнопки на цветном фоне (синие) осветляем, а не затемняем. */
-.primary:hover:not(:disabled),
-.payButton:hover:not(:disabled),
-.segmentActive:hover {
-  filter: brightness(1.12);
-}
-
+/* Наведение (только на устройствах с курсором) — в медиа-блоке ниже. */
 .primary:active:not(:disabled),
 .payButton:active:not(:disabled),
 .segmentActive:active {
   filter: brightness(1.18);
   transform: scale(0.97);
-}
-
-/* Ссылки: в тёмной теме делаем светлее, в светлой — чуть ярче. */
-.legalLinks a:hover,
-.legalNotice a:hover {
-  filter: brightness(1.2);
 }
 
 .legalLinks a:active,
@@ -612,12 +582,14 @@
 
 /* ---------- появление меню ---------- */
 
+/* Панель iOS красится системой чуть плавнее обычного CSS-перехода, поэтому
+   оверлей и диалог держим на той же длительности — без рассинхрона. */
 .overlay {
-  animation: accountOverlayIn 0.16s ease-out;
+  animation: accountOverlayIn 0.28s ease-out;
 }
 
 .dialog {
-  animation: accountDialogIn 0.18s ease-out;
+  animation: accountDialogIn 0.28s ease-out;
 }
 
 @keyframes accountOverlayIn {
@@ -682,5 +654,31 @@
   .legalLinks a,
   .legalNotice a {
     transition: none;
+  }
+}
+
+/* Hover только там, где есть настоящий курсор. На тач-экранах :hover
+   «залипает» после тапа, и пункт меню остаётся подсвеченным. */
+@media (hover: hover) and (pointer: fine) {
+  .close:hover {
+    color: var(--c-white);
+  }
+
+  .sectionToggle:hover,
+  .segment:hover,
+  .secondary:hover:not(:disabled),
+  .logout:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+
+  .primary:hover:not(:disabled),
+  .payButton:hover:not(:disabled),
+  .segmentActive:hover {
+    filter: brightness(1.12);
+  }
+
+  .legalLinks a:hover,
+  .legalNotice a:hover {
+    filter: brightness(1.2);
   }
 }
