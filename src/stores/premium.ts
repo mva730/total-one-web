@@ -148,9 +148,10 @@ export const usePremium = create<PremiumState>(set => ({
         isLoading: false,
         signedIn: true,
         email: result.data.email ?? null,
-        isPremium: !!result.data.paid,
       });
-      void usePremium.getState().refreshStatus();
+      // Premium-статус и срок приходят одним ответом /auth/status: бейдж
+      // PREMIUM и «Осталось дней» должны появиться вместе, а не по очереди.
+      await usePremium.getState().refreshStatus();
       return true;
     }
 
@@ -189,14 +190,14 @@ export const usePremium = create<PremiumState>(set => ({
 
     set({
       isLoading: false,
-      isPremium: !!result.data?.paid,
       signedIn: true,
       email: email.trim().toLowerCase(),
       codeAttemptsLeft: null,
     });
 
-    // Синхронизируем premium_* cookie и точный paid-статус.
-    void usePremium.getState().refreshStatus();
+    // Синхронизируем premium_* cookie и точный paid-статус. Ждём ответ:
+    // verify-code отдаёт только paid, а срок и план есть лишь в /auth/status.
+    await usePremium.getState().refreshStatus();
     return true;
   },
 
