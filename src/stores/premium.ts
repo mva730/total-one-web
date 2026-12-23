@@ -127,7 +127,8 @@ export const usePremium = create<PremiumState>(set => ({
   },
 
   requestCode: async (email: string, locale: Locale) => {
-    set({ isLoading: true, error: null });
+    // Старую ошибку не сбрасываем: она исчезнет только после успешного ответа.
+    set({ isLoading: true });
     const result = await requestLoginCode(email.trim().toLowerCase(), locale);
 
     if (!result.ok) {
@@ -148,6 +149,7 @@ export const usePremium = create<PremiumState>(set => ({
     if (result.data?.signed_in) {
       set({
         isLoading: false,
+        error: null,
         signedIn: true,
         email: result.data.email ?? null,
         isPremium: !!result.data.paid,
@@ -164,6 +166,7 @@ export const usePremium = create<PremiumState>(set => ({
     const retryAfter = result.data?.retry_after ?? 60;
     set({
       isLoading: false,
+      error: null,
       codeCooldownUntil: Date.now() + retryAfter * 1000,
       codeAttemptsLeft: result.data?.attempts_left ?? null,
     });
@@ -171,7 +174,8 @@ export const usePremium = create<PremiumState>(set => ({
   },
 
   verifyCode: async (email: string, code: string) => {
-    set({ isLoading: true, error: null });
+    // Старую ошибку не сбрасываем: она висит, пока код не станет верным.
+    set({ isLoading: true });
     const result = await verifyLoginCode(
       email.trim().toLowerCase(),
       code.trim(),
@@ -196,6 +200,7 @@ export const usePremium = create<PremiumState>(set => ({
 
     set({
       isLoading: false,
+      error: null,
       signedIn: true,
       email: email.trim().toLowerCase(),
       isPremium: !!result.data?.paid,
@@ -238,7 +243,8 @@ export const usePremium = create<PremiumState>(set => ({
   },
 
   pay: async (locale: Locale) => {
-    set({ isLoading: true, error: null });
+    // Старую ошибку не сбрасываем: она исчезнет только после успеха.
+    set({ isLoading: true });
     const result = await createPaymentRequest(locale);
 
     if (!result.ok || !result.data?.confirmation_url) {
@@ -248,13 +254,14 @@ export const usePremium = create<PremiumState>(set => ({
 
     // Снимаем загрузку до перехода: иначе состояние с isLoading=true попадёт
     // в bfcache, и после «назад» со страницы оплаты кнопки останутся disabled.
-    set({ isLoading: false });
+    set({ isLoading: false, error: null });
     window.location.assign(result.data.confirmation_url);
     return true;
   },
 
   startTrial: async () => {
-    set({ isLoading: true, error: null });
+    // Старую ошибку не сбрасываем: она исчезнет только после успеха.
+    set({ isLoading: true });
     const result = await startTrialRequest();
 
     if (!result.ok || !result.data) {
@@ -264,6 +271,7 @@ export const usePremium = create<PremiumState>(set => ({
 
     set({
       isLoading: false,
+      error: null,
       isPremium: true,
       trialUsed: true,
       plan: 'trial',
@@ -274,10 +282,11 @@ export const usePremium = create<PremiumState>(set => ({
   },
 
   logout: async () => {
-    set({ isLoading: true, error: null });
+    set({ isLoading: true });
     await logoutRequest();
     set({
       isLoading: false,
+      error: null,
       isPremium: false,
       signedIn: false,
       email: null,
