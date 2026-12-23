@@ -86,10 +86,14 @@ export const useBoot = ({
   const loadInitialData = useCallback(async () => {
     // F5 в той же сессии: показываем снапшот сразу, без запроса за даты.
     // Новый запуск PWA = пустой sessionStorage → обычная загрузка.
+    // Без сети снапшот не показываем: на рефреше должен быть boot-экран
+    // ожидания подключения, а не список с баннером.
     const sessionMatches = UnifiedMatchesCache.getInstance().getSessionMatches();
-    const hydrated = !!sessionMatches;
+    const hasNetwork =
+      typeof navigator === 'undefined' || navigator.onLine !== false;
+    const hydrated = !!sessionMatches && hasNetwork;
 
-    if (sessionMatches) {
+    if (hydrated && sessionMatches) {
       matchesByDateRef.current = {};
       Object.entries(sessionMatches).forEach(([date, matches]) => {
         updateMatchesRefWithMatchesForDate(date, matches);
