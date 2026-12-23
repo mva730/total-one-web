@@ -47,6 +47,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const requestCode = usePremium(s => s.requestCode);
   const verifyCode = usePremium(s => s.verifyCode);
   const subscription = usePremium(s => s.subscription);
+  const loadPlan = usePremium(s => s.loadPlan);
   const pay = usePremium(s => s.pay);
   const startTrial = usePremium(s => s.startTrial);
   const logout = usePremium(s => s.logout);
@@ -108,6 +109,13 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     clearError();
     return () => clearError();
   }, [clearError]);
+
+  // Цена могла не загрузиться, если приложение стартовало без сети: при
+  // открытии меню пробуем ещё раз, чтобы кнопка оплаты не осталась навсегда
+  // в состоянии «Загружаем цену…».
+  useEffect(() => {
+    if (!subscription) void loadPlan();
+  }, [subscription, loadPlan]);
 
   // Как только в поле 6 цифр — сразу проверяем код, без кнопки «Войти».
   // Ошибку покажем под полем; повторно тот же код не шлём (сброс — если

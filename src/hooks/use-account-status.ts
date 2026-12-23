@@ -52,12 +52,17 @@ export const useAccountStatus = () => {
       if (!wasHidden) return;
       wasHidden = false;
       void refreshStatus();
+      // Если цену не удалось получить на старте (например, не было сети),
+      // возврат в приложение — ещё одна возможность её догрузить.
+      if (!usePremium.getState().subscription) void loadPlan();
     };
 
     const handleOnline = () => {
       // Не ждём минутный поллинг: сразу проверяем статус и обновляем
-      // subscription-cookie, если сеть только что вернулась.
+      // subscription-cookie, если сеть только что вернулась. Цену тоже
+      // догружаем, если первая попытка пришлась на офлайн.
       void refreshStatus();
+      if (!usePremium.getState().subscription) void loadPlan();
     };
 
     // События дешёвые и нужны в том числе гостю: так находится сессия,
@@ -69,7 +74,7 @@ export const useAccountStatus = () => {
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('online', handleOnline);
     };
-  }, [refreshStatus]);
+  }, [refreshStatus, loadPlan]);
 
   useEffect(() => {
     // Гостя не поллим: у него нет client_secret, подписка сама не появится.
