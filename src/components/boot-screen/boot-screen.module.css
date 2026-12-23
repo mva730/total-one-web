@@ -8,14 +8,6 @@
   background: var(--bg);
 }
 
-/* Меню аккаунта (в нём же настройки) — единственный элемент шапки на стартовом экране. */
-.topBar {
-  flex: none;
-  display: flex;
-  justify-content: flex-end;
-  padding: 8px 12px;
-}
-
 .content {
   position: relative;
   flex: 1;
