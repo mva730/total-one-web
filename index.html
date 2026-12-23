@@ -26,7 +26,7 @@
         var THEME_COLORS = { dark: '#00283c', light: '#e9ecef' };
         var root = document.documentElement;
 
-        var theme = 'light';
+        var theme = null;
         try {
           var raw =
             window.localStorage.getItem(SETTINGS_KEY) ||
@@ -36,6 +36,15 @@
           if (stored === 'dark' || stored === 'light') theme = stored;
         } catch (error) {
           /* приватный режим */
+        }
+
+        // Пользователь ещё не выбирал тему — берём системную.
+        if (theme !== 'dark' && theme !== 'light') {
+          theme =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
         }
 
         root.classList.remove('theme-light', 'theme-dark');
