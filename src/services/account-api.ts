@@ -11,7 +11,9 @@ export interface BasicResponse {
   ok?: boolean;
   error?: string;
   paid?: boolean;
-  expires_at?: string;
+  expires_at?: string | null;
+  trial_used?: boolean;
+  plan?: 'trial' | 'paid' | null;
   /** Сервер уже открыл сессию (тестовый вход без кода). */
   signed_in?: boolean;
   email?: string;

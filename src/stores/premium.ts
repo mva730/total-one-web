@@ -148,10 +148,14 @@ export const usePremium = create<PremiumState>(set => ({
         isLoading: false,
         signedIn: true,
         email: result.data.email ?? null,
+        isPremium: !!result.data.paid,
+        expiresAt: result.data.expires_at ?? null,
+        trialUsed: !!result.data.trial_used,
+        plan: result.data.paid ? (result.data.plan ?? 'paid') : null,
       });
-      // Premium-статус и срок приходят одним ответом /auth/status: бейдж
-      // PREMIUM и «Осталось дней» должны появиться вместе, а не по очереди.
-      await usePremium.getState().refreshStatus();
+      // Сервер уже вернул срок и план: бейдж и «Осталось дней» появляются
+      // вместе. Фоновая сверка — только на случай рассинхронизации cookie.
+      void usePremium.getState().refreshStatus();
       return true;
     }
 
@@ -192,12 +196,15 @@ export const usePremium = create<PremiumState>(set => ({
       isLoading: false,
       signedIn: true,
       email: email.trim().toLowerCase(),
+      isPremium: !!result.data?.paid,
+      expiresAt: result.data?.expires_at ?? null,
+      trialUsed: !!result.data?.trial_used,
+      plan: result.data?.paid ? (result.data?.plan ?? 'paid') : null,
       codeAttemptsLeft: null,
     });
 
-    // Синхронизируем premium_* cookie и точный paid-статус. Ждём ответ:
-    // verify-code отдаёт только paid, а срок и план есть лишь в /auth/status.
-    await usePremium.getState().refreshStatus();
+    // Ответ verify-code уже содержит срок и план — ждать /auth/status не нужно.
+    void usePremium.getState().refreshStatus();
     return true;
   },
 
