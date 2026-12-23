@@ -306,6 +306,10 @@ export const MatchesPage = () => {
 
   // ---- mode switching ----
 
+  // Последняя дата, выбранная в «Расписании». Возврат из Accuracy/LIVE/My games
+  // открывает её, а не сегодняшний день.
+  const scheduleDateRef = useRef(today);
+
   const handleShowFavourites = useCallback(() => {
     if (filters.showFavourites) return;
     setFavouritesMode();
@@ -361,23 +365,32 @@ export const MatchesPage = () => {
           ? await loadWeeklyReportData()
           : await loadMatchesForDate(date);
       if (success) {
+        // Запоминаем дату именно расписания: на неё вернёмся из других режимов.
+        if (filters.showSchedule) scheduleDateRef.current = date;
         setExpandedLeagues(new Set());
         setIsAllExpanded(false);
         setSelectedDate(date);
       }
     },
-    [loadMatchesForDate, loadWeeklyReportData, selectedDate, setSelectedDate],
+    [
+      filters.showSchedule,
+      loadMatchesForDate,
+      loadWeeklyReportData,
+      selectedDate,
+      setSelectedDate,
+    ],
   );
 
-  // Расписание: первое нажатие включает режим и открывает сегодня. Повторное
-  // нажатие в этом режиме возвращает к сегодняшнему дню, если ушли на другую дату.
+  // Расписание: первое нажатие включает режим и открывает последнюю выбранную
+  // в нём дату (или сегодня, если дат ещё не выбирали). Повторное нажатие в
+  // этом режиме возвращает к сегодняшнему дню, если ушли на другую дату.
   const handleShowSchedule = useCallback(() => {
     if (filters.showSchedule) {
       void handleDateChange(today);
       return;
     }
     setScheduleMode();
-    setSelectedDate(today);
+    setSelectedDate(scheduleDateRef.current);
     setIsAllExpanded(false);
     setExpandedLeagues(new Set());
   }, [
