@@ -5,10 +5,14 @@ set -euo pipefail
 HOST="${1:-https://mva730.fvds.ru}"
 N="${2:-250}"
 
-# by-ids is proxy_no_cache in nginx — every hit reaches express apiLimiter.
-# (by-dates/light 200s are cached → node never sees them → no 429)
-# Unique &n= busts any accidental cache key too.
-echo "GET ${HOST}/fixtures/by-ids?ids=1&n=…  x$N"
+# /fixtures/light не кэшируется в nginx (локация /fixtures/ с proxy_cache_bypass 1),
+# поэтому каждый запрос доходит до express apiLimiter. by-dates кэшируется на
+# 15 секунд и для проверки лимитов не годится.
+# Дата валидная: цель — дойти до лимитера, а не получить 400 от валидации.
+TODAY="$(date -u +%Y-%m-%d)"
+URL="${HOST}/fixtures/light?date=${TODAY}"
+
+echo "GET ${URL}  x$N"
 echo "Expect 429 from nginx (~8r/s fixtures) or express (~200/2m per worker)"
 echo "After nginx limit_req deploy, burst dies fast — many 429 before express"
 
@@ -17,8 +21,7 @@ limited=0
 other=0
 
 for i in $(seq 1 "$N"); do
-  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 \
-    "${HOST}/fixtures/by-ids?ids=1&n=${i}" || echo "000")
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$URL" || echo "000")
   case "$code" in
     200) ok=$((ok + 1)) ;;
     429) limited=$((limited + 1)); echo "#$i → 429"; break ;;
