@@ -109,6 +109,48 @@
 }
 
 
+/* Панель аккаунта: на неё накладывается спиннер запроса. */
+.accountPanel {
+  position: relative;
+}
+
+/* Спиннер на всю панель аккаунта, по центру. */
+.accountBusy {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg-row) 78%, transparent);
+  animation: accountBusyIn 0.12s ease-out;
+}
+
+.accountSpinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--border);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  animation: accountSpin 0.8s linear infinite;
+}
+
+@keyframes accountSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes accountBusyIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .section {
   display: flex;
   flex-direction: column;

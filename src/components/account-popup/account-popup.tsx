@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LOCALES, useI18n } from '../../i18n';
 import { createSupportTicket } from '../../services/account-api';
 import { usePremium } from '../../stores/premium';
@@ -126,6 +126,26 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   /** Какое действие сейчас выполняется: гасим только свою кнопку. */
   const [paying, setPaying] = useState(false);
   const [startingTrial, setStartingTrial] = useState(false);
+  /** Спиннер на панели аккаунта: минимум 200 мс, даже если ответ пришёл сразу. */
+  const [busy, setBusy] = useState(false);
+  const busyStartedAtRef = useRef(0);
+
+  const runWithSpinner = useCallback(
+    async <T,>(task: () => Promise<T>): Promise<T> => {
+      busyStartedAtRef.current = Date.now();
+      setBusy(true);
+      try {
+        return await task();
+      } finally {
+        const left = 200 - (Date.now() - busyStartedAtRef.current);
+        if (left > 0) {
+          await new Promise(resolve => setTimeout(resolve, left));
+        }
+        setBusy(false);
+      }
+    },
+    [],
+  );
   /** Триал активируется один раз: всегда сначала спрашиваем подтверждение. */
   const [trialConfirmOpen, setTrialConfirmOpen] = useState(false);
 
@@ -203,8 +223,16 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     if (isLoading || autoSubmittedRef.current === code) return;
 
     autoSubmittedRef.current = code;
-    void verifyCode(emailInput, code);
-  }, [codeDigits, emailInput, isLoading, signedIn, step, verifyCode]);
+    void runWithSpinner(() => verifyCode(emailInput, code));
+  }, [
+    codeDigits,
+    emailInput,
+    isLoading,
+    signedIn,
+    step,
+    verifyCode,
+    runWithSpinner,
+  ]);
 
   /** Фокус в конкретную ячейку и выделение цифры — ввод заменит её. */
   const focusCodeCell = (index: number) => {
@@ -273,7 +301,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const handleRequestCode = async (event: React.FormEvent) => {
     event.preventDefault();
     const normalized = emailInput.trim().toLowerCase();
-    const ok = await requestCode(normalized, locale);
+    const ok = await runWithSpinner(() => requestCode(normalized, locale));
     if (!ok) return;
 
     // Тестовый вход без кода: сервер уже открыл сессию, экран кода не нужен.
@@ -286,7 +314,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   // Новый код — новый счётчик попыток: введённые цифры старого кода сбрасываем.
   const handleResend = async () => {
-    const ok = await requestCode(emailInput, locale);
+    const ok = await runWithSpinner(() => requestCode(emailInput, locale));
     if (!ok) return;
     clearCode();
     focusCodeCell(0);
@@ -379,7 +407,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     const code = codeDigits.join('');
     // Неполный код не отправляем: проверка идёт только после 6 цифр.
     if (code.length !== CODE_LENGTH) return;
-    await verifyCode(emailInput, code);
+    await runWithSpinner(() => verifyCode(emailInput, code));
   };
 
   // «199.00» → «199 ₽»: копейки показываем только если они есть.
@@ -481,7 +509,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
         </header>
 
         <div className={styles.body}>
-          {signedIn ? (
+          <div className={styles.accountPanel}>
+            {signedIn ? (
             <section className={styles.section}>
               <h3 className={styles.sectionTitle}>{t('account.title')}</h3>
               <div className={styles.identity}>
@@ -714,6 +743,17 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
               </form>
             </section>
           )}
+
+          {busy && (
+            <div
+              className={styles.accountBusy}
+              role="status"
+              aria-live="polite"
+            >
+              <span className={styles.accountSpinner} aria-hidden="true" />
+            </div>
+          )}
+          </div>
 
           <section className={styles.section}>
             <button
