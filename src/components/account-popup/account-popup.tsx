@@ -237,6 +237,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     }
 
     if (isLoading || autoSubmittedRef.current === code) return;
+    // Попытки кончились — новые запросы к серверу не отправляем.
+    if (codeAttemptsLeft === 0) return;
 
     autoSubmittedRef.current = code;
     void runWithSpinner(() => verifyCode(emailInput, code));
@@ -248,6 +250,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     step,
     verifyCode,
     runWithSpinner,
+    codeAttemptsLeft,
   ]);
 
   /** Фокус в конкретную ячейку и выделение цифры — ввод заменит её. */
@@ -316,6 +319,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   const handleRequestCode = async (event: React.FormEvent) => {
     event.preventDefault();
+    // Пока сервер просит подождать — не отправляем и не получаем 429.
+    if (cooldownLeft > 0) return;
     const normalized = emailInput.trim().toLowerCase();
     const ok = await runWithSpinner(() => requestCode(normalized, locale));
     if (!ok) return;
@@ -330,6 +335,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   // Новый код — новый счётчик попыток: введённые цифры старого кода сбрасываем.
   const handleResend = async () => {
+    if (cooldownLeft > 0) return;
     const ok = await runWithSpinner(() => requestCode(emailInput, locale));
     if (!ok) return;
     clearCode();
@@ -420,6 +426,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     const code = codeDigits.join('');
     // Неполный код не отправляем: проверка идёт только после 6 цифр.
     if (code.length !== CODE_LENGTH) return;
+    // Попытки кончились — без запроса к серверу.
+    if (codeAttemptsLeft === 0) return;
     await runWithSpinner(() => verifyCode(emailInput, code));
   };
 
@@ -687,9 +695,13 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 <button
                   type="submit"
                   className={styles.primary}
-                  disabled={isLoading || !emailInput.trim()}
+                  disabled={
+                    isLoading || !emailInput.trim() || cooldownLeft > 0
+                  }
                 >
-                  {t('account.sendCode')}
+                  {cooldownLeft > 0
+                    ? t('account.resendIn', { time: cooldownLabel() })
+                    : t('account.sendCode')}
                 </button>
               </form>
             </section>
@@ -745,18 +757,21 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                             text,
                           );
                         }}
+                        disabled={isLoading || codeAttemptsLeft === 0}
                         aria-label={`${t('account.code')} ${index + 1}`}
                       />
                     ))}
                   </div>
                 </div>
-                {errorText && (
+                {codeAttemptsLeft === 0 ? (
+                  <p className={styles.error} role="alert">
+                    {t('account.errorCodeAttempts')}
+                  </p>
+                ) : errorText ? (
                   <p className={styles.error} role="alert">
                     {errorText}
                   </p>
-                )}
-                {/* Место под «Осталось попыток» зарезервировано: строка
-                    появляется после ответа сервера и не должна двигать меню. */}
+                ) : null}
                 <div className={styles.hintSlot}>
                   {typeof codeAttemptsLeft === 'number' && (
                     <p className={styles.hint}>
