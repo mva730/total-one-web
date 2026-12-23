@@ -7,6 +7,7 @@ import React, {
   useState,
 } from 'react';
 import { FootballApiService } from '../services/football-api-service';
+import { getTranslator } from '../i18n';
 import type { IFixtureData } from '../types';
 import {
   ErrorSource,
@@ -91,6 +92,28 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
   } = useFavourites();
 
   const footballApi = FootballApiService.getInstance();
+
+  // Баннер «Восстанавливаем подключение…» — производная от результата любого
+  // запроса к API: сбой без ответа (сеть/таймаут) его поднимает, любой ответ
+  // сервера снимает. Отменённые запросы состояние не меняют.
+  useEffect(
+    () =>
+      footballApi.subscribeNetworkState(online => {
+        if (online) {
+          setError(null);
+          return;
+        }
+        setError(
+          prev =>
+            prev ?? {
+              type: MatchesErrorType.INTERNET_CONNECTION,
+              message: getTranslator().t('matches.checkInternet'),
+              offline: true,
+            },
+        );
+      }),
+    [footballApi],
+  );
 
   const { loadMatchDetails } = useMatchDetailsLoader({
     api: footballApi,

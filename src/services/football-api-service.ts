@@ -35,6 +35,31 @@ export class FootballApiService {
     });
   }
 
+  /**
+   * Слушатели состояния сети по результатам запросов:
+   *   true  — сервер ответил (в том числе 4xx/5xx): связь есть;
+   *   false — ответа не было (сеть/таймаут), ошибка сетевая.
+   * Отменённые запросы сюда не попадают.
+   */
+  private networkListeners = new Set<(online: boolean) => void>();
+
+  subscribeNetworkState(listener: (online: boolean) => void): () => void {
+    this.networkListeners.add(listener);
+    return () => {
+      this.networkListeners.delete(listener);
+    };
+  }
+
+  private emitNetworkState(online: boolean) {
+    this.networkListeners.forEach(listener => {
+      try {
+        listener(online);
+      } catch {
+        /* слушатель не должен ломать запрос */
+      }
+    });
+  }
+
   // ✅ Генерируем уникальный ключ для запроса на основе эндпоинта и параметров
   private generateRequestKey(
     endpoint: string,
@@ -286,7 +311,10 @@ export class FootballApiService {
     const fullUrl = this.buildFullUrlWithParams(endpoint, params);
 
     try {
-      return await requestFn();
+      const result = await requestFn();
+      // Любой ответ сервера означает, что связь есть: баннер можно снимать.
+      this.emitNetworkState(true);
+      return result;
     } catch (error) {
       const duration = Date.now() - startTime;
       const code = (error as { code?: string }).code;
@@ -297,6 +325,7 @@ export class FootballApiService {
         !timedOut &&
         ((error instanceof Error && error.name === 'AbortError') ||
           code === 'ERR_CANCELED');
+      const hasResponse = Boolean((error as { response?: unknown }).response);
 
       if (timedOut) {
         console.error(`⏱️ [TIMEOUT-${requestId}] ${fullUrl} - ${duration}ms`);
@@ -305,6 +334,10 @@ export class FootballApiService {
       } else {
         console.error(`❌ [ERROR-${requestId}] ${fullUrl} - ${duration}ms`, message);
       }
+
+      // Отмена — не сетевой сбой. Ответ 4xx/5xx — связь есть (снимаем баннер).
+      if (!canceled) this.emitNetworkState(hasResponse);
+
       throw error;
     }
   }
