@@ -180,6 +180,61 @@ export const enMessages = {
       'This app does not facilitate, promote, or encourage real or simulated gambling, betting, or wagering of any kind.',
     agree: 'Understand and Agree',
   },
+  onboarding: {
+    aria: 'App tour',
+    skip: 'Skip',
+    next: 'Next',
+    finish: 'Done',
+    dotAria: 'Screen {{n}} of {{total}}',
+    step1Title: 'Welcome to TotalOne!',
+    step1Text:
+      'A professional tool that estimates the probability of the following events in football matches:',
+    step1Item1: 'Over 0.5 goals in the first half',
+    step1Item2: 'Over 1.5 goals in the match',
+    step1Item3: 'Over 2.5 goals in the match (premium users)',
+    step2Title: 'Probability filters',
+    step2Text1:
+      'Filters help you quickly find the outcomes with the highest probability: 70, 80 and 90 % thresholds. The higher the threshold, the fewer matches in the selection, but the more accurate the prediction.',
+    step2Text2:
+      'For live matches there is a quick search for games where the score is still 0:0, with a filter by half.',
+    step3Title: 'How a match is analysed',
+    step3Text:
+      'The model analyses the match history of the teams across five dimensions:',
+    step3Item1: 'Head-to-head meetings (H2H)',
+    step3Item2: "The home team's home games",
+    step3Item3: "The away team's away games",
+    step3Item4: 'Recent games of the home team',
+    step3Item5: 'Recent games of the away team',
+    step3Outro:
+      'On average more than 30 past games of each team are involved in the analysis. You can see them on the match screen.',
+    step4Title: 'Match screen',
+    step4Text:
+      'The match screen also shows the team form and the key metrics that matter for the probability analysis:',
+    step4Item1:
+      'Average goals scored in the first half and in the match',
+    step4Item2:
+      'Average goals conceded in the first half and in the match',
+    step4Item3:
+      'The metrics are calculated for home, away and head-to-head games, as well as recent games',
+    step4Item4:
+      'The last 5 and 10 games are compared to reveal a trend: for example, a team has started conceding more',
+    step5Title: 'Accuracy report',
+    step5Text1:
+      'To help you review your decisions and check how reliable the model metrics are, an accuracy report is published every day.',
+    step5Text2:
+      'For each filter threshold (70, 80 and 90) it shows the number of successful outcomes and the number of misses. It also shows the minimum odds above which the profit zone starts.',
+    step6Title: 'Premium mode',
+    step6Text: 'Premium users get:',
+    step6Item1: 'Probability of over 2.5 goals in the match',
+    step6Item2:
+      'Handicap mode — matches with clear favourites from different leagues (cups, friendlies)',
+    step6Item3: 'Premium Trial mode — 1 day free',
+    step7Title: 'More features',
+    step7Item1: 'The app is available in two languages: Russian and English',
+    step7Item2: 'Two themes: light and dark',
+    step7Item3:
+      'You can always write to support with your ideas, wishes or suggestions, or tell us about a problem you found',
+  },
   account: {
     menuTitle: 'Menu',
     title: 'Account',
@@ -241,7 +296,7 @@ export const enMessages = {
     legalTitle: 'Legal documents',
     privacy: 'Privacy Policy',
     offer: 'Public Offer',
-    about: 'About the app',
+    startOnboarding: 'Start the tour',
     legalConsentPrefix: 'By requesting a code you accept',
     privacyConsent: 'the Privacy Policy',
     offerConsent: 'the Public Offer',

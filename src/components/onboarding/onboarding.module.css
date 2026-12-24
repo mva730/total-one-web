@@ -1,0 +1,215 @@
+/* Онбординг — модальный слой приложения: перекрывает список матчей, экран
+ * матча и меню (z-index выше disclaimer 100, меню 110 и notice 120). */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  justify-content: center;
+  background: var(--overlay);
+  animation: overlayIn 0.24s ease;
+}
+
+.frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--app-max-width);
+  height: 100%;
+  height: 100dvh;
+  padding: calc(var(--safe-top) + 10px) 12px calc(var(--safe-bottom) + 8px);
+  outline: none;
+}
+
+/* Карусель: все шаги в одном ряду, активный выводится сдвигом трека. */
+.viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.38s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+
+.slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+}
+
+.slideActive .card {
+  animation: cardIn 0.38s ease;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  /* Сверху место под «Пропустить», он лежит в правом верхнем углу карточки. */
+  padding: 44px 14px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+.title {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.text {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+/* Картинка занимает всё оставшееся место и масштабируется по пропорциям. */
+.figure {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.image {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  user-select: none;
+}
+
+/* Точки экранов: активная растянута в «пилюлю». */
+.dots {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 0 2px;
+}
+
+.dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  touch-action: manipulation;
+}
+
+.dotMark,
+.dotMarkActive {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-white);
+  opacity: 0.35;
+  transition:
+    width 0.24s ease,
+    border-radius 0.24s ease,
+    opacity 0.24s ease;
+}
+
+.dotMarkActive {
+  width: 18px;
+  border-radius: 4px;
+  opacity: 1;
+}
+
+.skip {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--safe-top) + 20px);
+  right: 24px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  touch-action: manipulation;
+  transition:
+    color 0.16s ease,
+    opacity 0.16s ease;
+}
+
+.skip:active {
+  opacity: 0.6;
+}
+
+/* Прозрачные зоны навигации: левая половина — назад, правая — вперёд. */
+.zone {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  cursor: pointer;
+}
+
+.zonePrev {
+  left: 0;
+}
+
+.zoneNext {
+  right: 0;
+}
+
+@keyframes overlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0.4;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .slideActive .card {
+    animation: none;
+  }
+
+  .track,
+  .dotMark,
+  .dotMarkActive {
+    transition: none;
+  }
+}

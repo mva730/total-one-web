@@ -57,7 +57,9 @@ export default defineConfig({
       },
       injectManifest: {
         minify: true,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
+        // jpg — скриншоты онбординга: без них офлайн-первый запуск показывал бы
+        // пустые карточки.
+        globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,webmanifest}'],
       },
       devOptions: {
         enabled: false,

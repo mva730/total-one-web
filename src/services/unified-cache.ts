@@ -20,7 +20,8 @@ interface TopLeaguesCache extends CacheableData {
 
 // ✅ УПРОЩЕННЫЙ ИНТЕРФЕЙС ДЛЯ НАСТРОЕК
 export interface UserSettingsCache extends CacheableData {
-  hasSeenDisclaimer: boolean; // Только одно поле достаточно
+  hasSeenDisclaimer?: boolean;
+  hasSeenOnboarding?: boolean;
 }
 
 interface CacheableData {
@@ -194,6 +195,23 @@ export class UnifiedMatchesCache {
   async setHasSeenDisclaimer(hasSeen: boolean): Promise<void> {
     await this.userSettingsCache.set('disclaimer', {
       hasSeenDisclaimer: hasSeen,
+    });
+  }
+
+  // ✅ МЕТОДЫ ДЛЯ ОНБОРДИНГА
+  async getHasSeenOnboarding(): Promise<boolean> {
+    try {
+      const cached = await this.userSettingsCache.getOrRestore('onboarding');
+      return cached?.hasSeenOnboarding || false;
+    } catch (error) {
+      console.error('❌ Error getting onboarding status:', error);
+      return false;
+    }
+  }
+
+  async setHasSeenOnboarding(hasSeen: boolean): Promise<void> {
+    await this.userSettingsCache.set('onboarding', {
+      hasSeenOnboarding: hasSeen,
     });
   }
 

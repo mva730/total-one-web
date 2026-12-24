@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { LOCALES, useI18n } from '../../i18n';
 import { createSupportTicket } from '../../services/account-api';
 import { networkState } from '../../services/network-state';
+import { useOnboardingStore } from '../../stores/onboarding';
 import { usePremium } from '../../stores/premium';
 import type { Theme } from '../../stores/settings-store';
 import { useSettingsStore } from '../../stores/settings-store';
@@ -117,6 +118,13 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const theme = useSettingsStore(s => s.theme);
   const setTheme = useSettingsStore(s => s.setTheme);
 
+  /** Онбординг поднимается поверх любого экрана, поэтому меню сразу закрываем. */
+  const openOnboarding = useOnboardingStore(s => s.open);
+  const handleStartOnboarding = () => {
+    onClose();
+    openOnboarding();
+  };
+
   // Прямые ссылки /privacy и /offer ведут на русскую версию, английская —
   // под /en/. Тему передаём параметром: страницы документов статические и
   // не видят состояние приложения.
@@ -124,7 +132,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const themeQuery = `?theme=${theme}`;
   const privacyHref = `${legalPrefix}/privacy/${themeQuery}`;
   const offerHref = `${legalPrefix}/offer/${themeQuery}`;
-  const aboutHref = `${legalPrefix}/about/${themeQuery}`;
   const settingsLocale = useSettingsStore(s => s.locale);
   const setSettingsLocale = useSettingsStore(s => s.setLocale);
 
@@ -1006,18 +1013,22 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
           </section>
 
           <section className={styles.section}>
+            <button
+              type="button"
+              className={styles.primary}
+              onClick={handleStartOnboarding}
+            >
+              {t('account.startOnboarding')}
+            </button>
+          </section>
+
+          <section className={styles.section}>
             <h3 className={styles.sectionTitle}>
               {t('account.legalTitle')}
             </h3>
             <div className={styles.legalLinks}>
               <a href={privacyHref}>{t('account.privacy')}</a>
               <a href={offerHref}>{t('account.offer')}</a>
-            </div>
-          </section>
-
-          <section className={styles.section}>
-            <div className={styles.legalLinks}>
-              <a href={aboutHref}>{t('account.about')}</a>
             </div>
           </section>
         </div>
