@@ -620,10 +620,23 @@
 
 /* ---------- появление меню ---------- */
 
-/* Фон затемняем мгновенно: цвет панели iOS меняется системно, подгонять
-   анимации бессмысленно. Диалог появляется коротко и плавно. */
+/* Фон затемняем мгновенно, но стартуем на 0.1 с позже: примерно столько
+   iOS применяет новый theme-color к статус-бару. */
+.overlay {
+  animation: accountOverlayIn 0.01s linear 0.1s backwards;
+}
+
 .dialog {
-  animation: accountDialogIn 0.18s ease-out;
+  animation: accountDialogIn 0.18s ease-out 0.1s backwards;
+}
+
+@keyframes accountOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes accountDialogIn {
