@@ -620,14 +620,14 @@
 
 /* ---------- появление меню ---------- */
 
-/* Фон затемняем мгновенно, но стартуем на 0.1 с позже: примерно столько
-   iOS применяет новый theme-color к статус-бару. */
+/* Фон затемняем мгновенно, но стартуем чуть позже: iOS применяет новый
+   theme-color к статус-бару с небольшой системной задержкой. */
 .overlay {
-  animation: accountOverlayIn 0.01s linear 0.1s backwards;
+  animation: accountOverlayIn 0.01s linear 0.05s backwards;
 }
 
 .dialog {
-  animation: accountDialogIn 0.18s ease-out 0.1s backwards;
+  animation: accountDialogIn 0.18s ease-out 0.05s backwards;
 }
 
 @keyframes accountOverlayIn {
