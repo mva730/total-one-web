@@ -100,6 +100,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const expiresAt = usePremium(s => s.expiresAt);
   const trialUsed = usePremium(s => s.trialUsed);
   const codeCooldownUntil = usePremium(s => s.codeCooldownUntil);
+  const codeCooldownEmail = usePremium(s => s.codeCooldownEmail);
   const codeAttemptsLeft = usePremium(s => s.codeAttemptsLeft);
   const plan = usePremium(s => s.plan);
   const isLoading = usePremium(s => s.isLoading);
@@ -318,6 +319,11 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     return `${minutes}:${String(seconds).padStart(2, '0')}`;
   };
 
+  /** Пауза действует только для того email, на который отправляли код. */
+  const cooldownActive =
+    cooldownLeft > 0 &&
+    codeCooldownEmail === emailInput.trim().toLowerCase();
+
   const errorText = error
     ? t(errorKeyByCode[error] ?? 'account.errorUnknown')
     : null;
@@ -340,7 +346,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const handleRequestCode = async (event: React.FormEvent) => {
     event.preventDefault();
     // Пауза после отправки/429: не долбим сервер повторными запросами.
-    if (cooldownLeft > 0) {
+    if (cooldownActive) {
       usePremium.setState({ error: 'rate_limited' });
       return;
     }
@@ -363,7 +369,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   // Новый код — новый счётчик попыток: введённые цифры старого кода сбрасываем.
   const handleResend = async () => {
-    if (cooldownLeft > 0) return;
+    if (cooldownActive) return;
     const ok = await runWithSpinner(() => requestCode(emailInput, locale));
     if (!ok) return;
     clearCode();
@@ -729,9 +735,11 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                 <button
                   type="submit"
                   className={styles.primary}
-                  disabled={isLoading}
+                  disabled={isLoading || cooldownActive}
                 >
-                  {t('account.sendCode')}
+                  {cooldownActive
+                    ? t('account.resendIn', { time: cooldownLabel() })
+                    : t('account.sendCode')}
                 </button>
               </form>
             </section>
@@ -815,10 +823,10 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                   <button
                     type="button"
                     className={styles.secondary}
-                    disabled={isLoading || cooldownLeft > 0}
+                    disabled={isLoading || cooldownActive}
                     onClick={() => void handleResend()}
                   >
-                    {cooldownLeft > 0
+                    {cooldownActive
                       ? t('account.resendIn', { time: cooldownLabel() })
                       : t('account.resend')}
                   </button>

@@ -38,6 +38,8 @@ interface PremiumState {
   subscription: SubscriptionPlan | null;
   /** До какого момента нельзя запросить новый код (epoch ms). */
   codeCooldownUntil: number | null;
+  /** Email, к которому относится пауза: смена адреса не должна блокироваться. */
+  codeCooldownEmail: string | null;
   /** Сколько попыток ввода осталось по текущему коду. */
   codeAttemptsLeft: number | null;
   isLoading: boolean;
@@ -69,6 +71,7 @@ export const usePremium = create<PremiumState>(set => ({
   plan: null,
   subscription: null,
   codeCooldownUntil: null,
+  codeCooldownEmail: null,
   codeAttemptsLeft: null,
   isLoading: false,
   error: null,
@@ -141,6 +144,10 @@ export const usePremium = create<PremiumState>(set => ({
           typeof retryAfter === 'number' && retryAfter > 0
             ? Date.now() + retryAfter * 1000
             : null,
+        codeCooldownEmail:
+          typeof retryAfter === 'number' && retryAfter > 0
+            ? email.trim().toLowerCase()
+            : null,
       });
       return false;
     }
@@ -168,6 +175,7 @@ export const usePremium = create<PremiumState>(set => ({
       isLoading: false,
       error: null,
       codeCooldownUntil: Date.now() + retryAfter * 1000,
+      codeCooldownEmail: email.trim().toLowerCase(),
       codeAttemptsLeft: result.data?.attempts_left ?? null,
     });
     return true;
@@ -192,7 +200,10 @@ export const usePremium = create<PremiumState>(set => ({
         codeAttemptsLeft: typeof left === 'number' ? left : null,
         // Новый код доступен только после истечения текущего: показываем таймер.
         ...(exhausted && typeof retryAfter === 'number' && retryAfter > 0
-          ? { codeCooldownUntil: Date.now() + retryAfter * 1000 }
+          ? {
+              codeCooldownUntil: Date.now() + retryAfter * 1000,
+              codeCooldownEmail: email.trim().toLowerCase(),
+            }
           : {}),
       });
       return false;
@@ -295,6 +306,7 @@ export const usePremium = create<PremiumState>(set => ({
       plan: null,
       // Счётчики кода относятся к прошлой сессии.
       codeCooldownUntil: null,
+      codeCooldownEmail: null,
       codeAttemptsLeft: null,
     });
   },
