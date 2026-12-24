@@ -62,26 +62,26 @@
 }
 
 .title {
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 800;
   line-height: 1.25;
 }
 
 .text {
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   margin: 0;
   padding-left: 18px;
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
 }
 
 /* Картинка занимает всё оставшееся место и масштабируется по пропорциям. */
