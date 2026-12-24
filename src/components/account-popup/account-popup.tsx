@@ -49,8 +49,6 @@ const isValidEmailOrLogin = (value: string): boolean => {
 };
 
 const CODE_LENGTH = 6;
-/** Системная задержка перекраски статус-бара iOS: синхронизируем закрытие. */
-const PANEL_SYNC_MS = 68;
 
 const errorKeyByCode: Record<string, string> = {
   invalid_email: 'account.errorInvalidEmail',
@@ -175,22 +173,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const [supportSent, setSupportSent] = useState(false);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
-
-  const restoreThemeColor = useCallback(() => {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (!meta) return;
-    meta.setAttribute(
-      'content',
-      theme === 'dark' ? Colors.primary : Colors.gray200,
-    );
-  }, [theme]);
-
-  const handleClose = useCallback(() => {
-    // Панель iOS перекрашивается с системной задержкой: сначала возвращаем
-    // цвет, а фон убираем через ту же паузу — чтобы вернулись одновременно.
-    restoreThemeColor();
-    window.setTimeout(onClose, PANEL_SYNC_MS);
-  }, [onClose, restoreThemeColor]);
 
   const themes: { id: Theme; label: string }[] = [
     { id: 'light', label: t('settings.themeLight') },
@@ -583,7 +565,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
           <button
             type="button"
             className={styles.close}
-            onClick={handleClose}
+            onClick={onClose}
             aria-label={t('account.closeAria')}
           >
             ×
