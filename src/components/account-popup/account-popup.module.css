@@ -343,13 +343,17 @@
 
 .secondary {
   flex: 1;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--filter-cell-bg);
-  color: var(--text);
+  border: 0;
+  background: var(--accent-blue);
+  color: var(--c-white);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.secondary:disabled {
+  opacity: 0.55;
 }
 
 .subscribeActions {
@@ -594,7 +598,6 @@
 }
 
 .sectionToggle:active,
-.secondary:active:not(:disabled),
 .logout:active:not(:disabled),
 .segment:active {
   background: var(--bg-hover);
@@ -603,6 +606,7 @@
 
 /* Наведение (только на устройствах с курсором) — в медиа-блоке ниже. */
 .primary:active:not(:disabled),
+.secondary:active:not(:disabled),
 .payButton:active:not(:disabled),
 .segmentActive:active {
   filter: brightness(1.18);
@@ -696,12 +700,12 @@
 
   .sectionToggle:hover,
   .segment:hover,
-  .secondary:hover:not(:disabled),
   .logout:hover:not(:disabled) {
     background: var(--bg-hover);
   }
 
   .primary:hover:not(:disabled),
+  .secondary:hover:not(:disabled),
   .payButton:hover:not(:disabled),
   .segmentActive:hover {
     filter: brightness(1.12);

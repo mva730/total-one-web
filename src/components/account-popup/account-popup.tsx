@@ -99,6 +99,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   const email = usePremium(s => s.email);
   const expiresAt = usePremium(s => s.expiresAt);
   const trialUsed = usePremium(s => s.trialUsed);
+  const codeCooldownUntil = usePremium(s => s.codeCooldownUntil);
   const codeAttemptsLeft = usePremium(s => s.codeAttemptsLeft);
   const plan = usePremium(s => s.plan);
   const isLoading = usePremium(s => s.isLoading);
@@ -136,6 +137,8 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
   /** Код, который уже отправляли автоматически: не дублируем запрос. */
   const autoSubmittedRef = useRef<string | null>(null);
   const codeInputsRef = useRef<Array<HTMLInputElement | null>>([]);
+  /** Секунды до возможности запросить новый код: считаем на клиенте. */
+  const [cooldownLeft, setCooldownLeft] = useState(0);
 
   /** Какое действие сейчас выполняется: гасим только свою кнопку. */
   const [paying, setPaying] = useState(false);
@@ -292,6 +295,29 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
+  // Отсчёт идёт в UI: сервер лишь сообщает, до какого момента ждать.
+  useEffect(() => {
+    if (!codeCooldownUntil) {
+      setCooldownLeft(0);
+      return;
+    }
+
+    const tick = () => {
+      const left = Math.ceil((codeCooldownUntil - Date.now()) / 1000);
+      setCooldownLeft(left > 0 ? left : 0);
+    };
+
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [codeCooldownUntil]);
+
+  const cooldownLabel = () => {
+    const minutes = Math.floor(cooldownLeft / 60);
+    const seconds = cooldownLeft % 60;
+    return `${minutes}:${String(seconds).padStart(2, '0')}`;
+  };
+
   const errorText = error
     ? t(errorKeyByCode[error] ?? 'account.errorUnknown')
     : null;
@@ -313,6 +339,11 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   const handleRequestCode = async (event: React.FormEvent) => {
     event.preventDefault();
+    // Пауза после отправки/429: не долбим сервер повторными запросами.
+    if (cooldownLeft > 0) {
+      usePremium.setState({ error: 'rate_limited' });
+      return;
+    }
     const normalized = emailInput.trim().toLowerCase();
     // Заведомо неверный email не отправляем: ответ 400 не нужен.
     if (!isValidEmailOrLogin(normalized)) {
@@ -332,6 +363,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   // Новый код — новый счётчик попыток: введённые цифры старого кода сбрасываем.
   const handleResend = async () => {
+    if (cooldownLeft > 0) return;
     const ok = await runWithSpinner(() => requestCode(emailInput, locale));
     if (!ok) return;
     clearCode();
@@ -783,10 +815,12 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
                   <button
                     type="button"
                     className={styles.secondary}
-                    disabled={isLoading}
+                    disabled={isLoading || cooldownLeft > 0}
                     onClick={() => void handleResend()}
                   >
-                    {t('account.resend')}
+                    {cooldownLeft > 0
+                      ? t('account.resendIn', { time: cooldownLabel() })
+                      : t('account.resend')}
                   </button>
                   <button
                     type="button"
