@@ -50,7 +50,7 @@ const isValidEmailOrLogin = (value: string): boolean => {
 
 const CODE_LENGTH = 6;
 /** Системная задержка перекраски статус-бара iOS: синхронизируем закрытие. */
-const PANEL_SYNC_MS = 67;
+const PANEL_SYNC_MS = 68;
 
 const errorKeyByCode: Record<string, string> = {
   invalid_email: 'account.errorInvalidEmail',
