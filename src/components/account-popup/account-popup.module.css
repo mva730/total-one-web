@@ -623,11 +623,11 @@
 /* Фон затемняем мгновенно, но стартуем чуть позже: iOS применяет новый
    theme-color к статус-бару с небольшой системной задержкой. */
 .overlay {
-  animation: accountOverlayIn 0.01s linear 0.07s backwards;
+  animation: accountOverlayIn 0.01s linear 0.067s backwards;
 }
 
 .dialog {
-  animation: accountDialogIn 0.18s ease-out 0.07s backwards;
+  animation: accountDialogIn 0.18s ease-out 0.067s backwards;
 }
 
 @keyframes accountOverlayIn {
