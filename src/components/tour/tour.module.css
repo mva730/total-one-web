@@ -1,0 +1,116 @@
+/* Нижняя панель управления шагами: счётчик и кнопки. Висит над нижним меню
+ * приложения и всегда доступна — можно продолжить или вернуться. */
+.bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--tip-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  animation: barIn 0.18s ease;
+}
+
+.badge {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.back {
+  padding: 7px 8px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  touch-action: manipulation;
+  transition: opacity 0.16s ease;
+}
+
+.back:active {
+  opacity: 0.6;
+}
+
+/* Крестик выхода — как в меню приложения: крупный глиф, слева от шагов. */
+.close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  margin-right: 2px;
+  /* Глиф «×» сидит ниже центра строки: приподнимаем его оптически. */
+  padding-bottom: 6px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 31px;
+  line-height: 1;
+  touch-action: manipulation;
+  transition: opacity 0.16s ease;
+}
+
+.close:active {
+  opacity: 0.6;
+}
+
+/* «Пройду позже» внутри карточки первого шага. */
+.later {
+  padding: 9px 18px;
+  border-radius: 8px;
+  background: var(--chip-bg);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  touch-action: manipulation;
+  transition: opacity 0.16s ease;
+}
+
+.later:active {
+  opacity: 0.7;
+}
+
+.next {
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--accent-blue);
+  color: var(--c-white);
+  font-size: 13px;
+  font-weight: 700;
+  touch-action: manipulation;
+  transition: opacity 0.16s ease;
+}
+
+.next:active {
+  opacity: 0.8;
+}
+
+@keyframes barIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+  }
+}

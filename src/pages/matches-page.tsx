@@ -26,6 +26,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useFilters } from '../hooks/use-filters';
 import { useMatchSelection } from '../hooks/use-match-selection';
 import { usePremium } from '../stores/premium';
+import { useTourStore, type TourActions } from '../stores/tour';
+import {
+  MAIN_COUNTRIES_LEAGUES,
+  MAIN_WORLD_LEAGUES,
+} from '../shared/football-config';
 import {
   FINISHED_STATUSES,
   NO_DAY,
@@ -421,6 +426,87 @@ export const MatchesPage = () => {
     [toggleFavourite],
   );
 
+  // ---- сценарный онбординг ----
+  // Тур живёт в сторе и вызывает действия страницы; ниже они регистрируются
+  // один раз, а замыкания обновляются после каждой отрисовки — так шаги
+  // всегда видят актуальные фильтры, дату и список.
+  const registerTourActions = useTourStore(s => s.registerActions);
+  const requestFiltersExpand = useTourStore(s => s.requestFiltersExpand);
+  const requestFiltersCollapse = useTourStore(
+    s => s.requestFiltersCollapse,
+  );
+  const filtersExpand = useTourStore(s => s.filtersExpand);
+  const filtersCollapse = useTourStore(s => s.filtersCollapse);
+
+  const tourActionsRef = useRef<TourActions | null>(null);
+
+  useEffect(() => {
+    tourActionsRef.current = {
+      // Старт тура всегда с сегодняшнего дня: расписание, чистые фильтры,
+      // раскрытые лиги — чтобы строка с вероятностями была на экране.
+      goToToday: async () => {
+        setPredictionFilter(null);
+        resetFilters();
+        setExpandedLeagues(new Set());
+        setIsAllExpanded(false);
+        setScheduleMode();
+        const { success } = await loadMatchesForDate(today);
+        if (!success) return;
+        setSelectedDate(today);
+        setIsAllExpanded(true);
+        setExpandedLeagues(leagueIdsOf(getMatchesByDate(today)));
+      },
+      // Возврат назад с шагов матча/точности: режим расписания на сегодня,
+      // без повторной загрузки — данные уже есть.
+      ensureSchedule: () => {
+        if (!filters.showSchedule) setScheduleMode();
+        if (selectedDate !== today) setSelectedDate(today);
+      },
+      openFilters: () => requestFiltersExpand(),
+      closeFilters: () => requestFiltersCollapse(),
+      // Показательный матч для шагов «как анализируется» и «форма»: избранная
+      // игра, иначе — по порядку групп списка (избранные турниры, мировые и
+      // топовые лиги, крупные лиги и кубки стран), иначе первый в списке.
+      openExampleMatch: async () => {
+        // Берём расписание на сегодня напрямую из контекста: так выбор не
+        // зависит от текущего режима (точность/лайв) и от порядка отрисовки.
+        const list = getMatchesByDate(today);
+        const favouriteIds = new Set(
+          getFavouriteMatches().map(m => m.fixture.id),
+        );
+        const match =
+          list.find(m => favouriteIds.has(m.fixture.id)) ??
+          list.find(m => topLeagueIds.includes(m.league.id)) ??
+          list.find(m => MAIN_WORLD_LEAGUES.includes(m.league.id)) ??
+          list.find(m => MAIN_COUNTRIES_LEAGUES.includes(m.league.id)) ??
+          list[0];
+        if (!match) return;
+        // Уже на этом матче (шаг «назад» между вкладками и показателями) —
+        // не пушим историю повторно.
+        if (location.pathname === `/match/${match.fixture.id}`) return;
+        await handleSelectMatch(match);
+      },
+      backToList: () => {
+        if (location.pathname !== '/') navigate('/');
+      },
+      openAccuracy: async () => {
+        await handleShowAccuracy();
+      },
+    };
+  });
+
+  useEffect(() => {
+    registerTourActions({
+      goToToday: () => tourActionsRef.current?.goToToday(),
+      ensureSchedule: () => tourActionsRef.current?.ensureSchedule(),
+      openFilters: () => tourActionsRef.current?.openFilters(),
+      closeFilters: () => tourActionsRef.current?.closeFilters(),
+      openExampleMatch: () => tourActionsRef.current?.openExampleMatch(),
+      backToList: () => tourActionsRef.current?.backToList(),
+      openAccuracy: () => tourActionsRef.current?.openAccuracy(),
+    });
+  }, [registerTourActions]);
+
   const renderMatchRow = (match: IFixtureData) => (
     <MatchRow
       key={`match_${match.fixture.id}`}
@@ -608,6 +694,8 @@ export const MatchesPage = () => {
               onSetSortWithOrder={setSortWithOrder}
               onResetFilters={resetFilters}
               loading={isAppLoading}
+              expandSignal={filtersExpand}
+              collapseSignal={filtersCollapse}
             />
           )}
 

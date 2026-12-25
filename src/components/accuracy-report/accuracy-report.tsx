@@ -146,7 +146,7 @@ export const AccuracyReport = memo(
     };
 
     return (
-      <section className={styles.container}>
+      <section className={styles.container} data-tour="accuracy-report">
         <button
           type="button"
           className={styles.header}

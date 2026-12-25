@@ -28,6 +28,10 @@ export interface TopControlsProps {
   onResetFilters: () => void;
 
   loading?: boolean;
+  /** Сигнал из тура: развернуть панель фильтров (счётчик). */
+  expandSignal?: number;
+  /** Сигнал из тура: свернуть панель фильтров (счётчик). */
+  collapseSignal?: number;
 }
 
 export const TOP_CONTROL_THRESHOLDS = [90, 80, 70] as const;

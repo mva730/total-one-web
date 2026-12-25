@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { usePremium } from '../../stores/premium';
 import type { SortOrder, SortType } from '../../shared/types';
@@ -105,8 +105,20 @@ const TopControlsComponent = ({
   onSetSortWithOrder,
   onResetFilters,
   loading,
+  expandSignal,
+  collapseSignal,
 }: TopControlsProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
+
+  // Тур просит развернуть панель: сигнал приходит счётчиком, чтобы повторный
+  // запуск снова раскрывал её, даже если человек её свернул.
+  useEffect(() => {
+    if (expandSignal) setIsExpanded(true);
+  }, [expandSignal]);
+
+  useEffect(() => {
+    if (collapseSignal) setIsExpanded(false);
+  }, [collapseSignal]);
   const { t } = useI18n();
   const isPremium = usePremium(s => s.isPremium);
 
@@ -198,7 +210,9 @@ const TopControlsComponent = ({
   };
 
   return (
-    <section className={styles.container}>
+    // data-tour — якорь шага «фильтры»: подсвечиваем блок целиком вместе с
+    // шапкой, где написано «Фильтры» и активные чипы.
+    <section className={styles.container} data-tour="filter-thresholds">
       <button
         type="button"
         className={styles.header}

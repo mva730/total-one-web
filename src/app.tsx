@@ -13,12 +13,14 @@ import { markMatchLoadingShown, resetMatchLoadingAnchor } from './common/match-l
 import { hideSplashWhenReady } from './common/splash';
 import { DisclaimerPopup } from './components/disclaimer-popup/disclaimer-popup';
 import { ToastHost } from './components/toast/toast';
+import { Tour } from './components/tour/tour';
 import { MatchesProvider, useMatchesContext } from './contexts/matches-context';
 import { TopLeaguesProvider } from './contexts/top-leagues-context';
 import { MatchesPage } from './pages/matches-page';
 import { MatchDetailsPage } from './pages/match-details-page';
 import { useAccountStatus } from './hooks/use-account-status';
 import { UnifiedMatchesCache } from './services/unified-cache';
+import { useTourStore } from './stores/tour';
 
 
 const MATCH_ROUTE = '/match/:id';
@@ -32,7 +34,21 @@ const BASENAME = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
  *  интерактивный тур (см. components/onboarding). */
 const DisclaimerGate = () => {
   const { isInitialLoadComplete } = useMatchesContext();
+  const startTour = useTourStore(s => s.start);
   const [visible, setVisible] = useState(false);
+
+  /** Сценарный онбординг — только на самом первом запуске приложения.
+   *  Дальше его можно открыть из меню «Запустить онбординг». */
+  const startTourOnce = useCallback(async () => {
+    const cache = UnifiedMatchesCache.getInstance();
+    const hasSeen = await cache.getHasSeenOnboarding().catch(() => false);
+    if (hasSeen) return;
+
+    void cache.setHasSeenOnboarding(true).catch(() => {
+      /* ignore storage errors */
+    });
+    startTour();
+  }, [startTour]);
 
   useEffect(() => {
     if (!isInitialLoadComplete) return;
@@ -40,7 +56,9 @@ const DisclaimerGate = () => {
     void UnifiedMatchesCache.getInstance()
       .getHasSeenDisclaimer()
       .then(hasSeen => {
-        if (!cancelled && !hasSeen) setVisible(true);
+        if (cancelled) return;
+        if (hasSeen) void startTourOnce();
+        else setVisible(true);
       })
       .catch(() => {
         /* ignore storage errors */
@@ -48,7 +66,7 @@ const DisclaimerGate = () => {
     return () => {
       cancelled = true;
     };
-  }, [isInitialLoadComplete]);
+  }, [isInitialLoadComplete, startTourOnce]);
 
   const handleClose = useCallback(() => {
     setVisible(false);
@@ -57,7 +75,8 @@ const DisclaimerGate = () => {
       .catch(() => {
         /* ignore storage errors */
       });
-  }, []);
+    void startTourOnce();
+  }, [startTourOnce]);
 
   return visible ? <DisclaimerPopup onClose={handleClose} /> : null;
 };
@@ -120,6 +139,7 @@ const AppShell = () => {
       {!isKnownRoute && <Navigate to="/" replace />}
 
       <ToastHost />
+      <Tour />
       <DisclaimerGate />
     </div>
   );

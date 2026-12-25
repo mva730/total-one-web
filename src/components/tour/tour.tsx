@@ -1,0 +1,402 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useI18n } from '../../i18n';
+import { useTourStore } from '../../stores/tour';
+import { CoachTip } from '../coach-tip/coach-tip';
+import styles from './tour.module.css';
+import { TOUR_STEPS } from './tour-steps';
+
+/** Сколько ждём появления цели шага, прежде чем тихо его пропустить. */
+const TARGET_TIMEOUT = 4000;
+/**
+ * Единая пауза-фолбэк: ждём события (scrollend, transitionend, ResizeObserver),
+ * а если их не случилось — показываем подпись через это время.
+ */
+const SETTLE_DELAY = 300;
+/** Верхняя и нижняя «мёртвые зоны»: подпись не должна уезжать под шапку и панель. */
+const TOP_SAFE = 96;
+const BOTTOM_SAFE = 96;
+
+/**
+ * Сценарий-онбординг: сам переводит приложение на нужный экран и подсвечивает
+ * элемент подписью. Управление — в нижней панели (шаг, «Назад», «Далее»,
+ * «Пропустить»); интерфейс не блокируется, поэтому всё можно потрогать.
+ */
+export const Tour = () => {
+  const { t } = useI18n();
+
+  const status = useTourStore(s => s.status);
+  const index = useTourStore(s => s.index);
+  const actions = useTourStore(s => s.actions);
+  const next = useTourStore(s => s.next);
+  const prev = useTourStore(s => s.prev);
+  const stop = useTourStore(s => s.stop);
+
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  /** Центрированный шаг показываем сразу после подготовки, без якоря. */
+  const [ready, setReady] = useState(false);
+  /** Растёт после скролла/нажатия: заставляет карточку пересчитать позицию. */
+  const [revision, setRevision] = useState(0);
+
+  // Выход из тура (Готово, Пропустить, Esc) всегда возвращает в расписание
+  // на сегодня: после шагов можно оказаться на матче или в режиме точности.
+  const finish = useCallback(() => {
+    actions?.backToList();
+    actions?.closeFilters();
+    actions?.ensureSchedule();
+    stop();
+  }, [actions, stop]);
+
+  const step = status === 'running' ? TOUR_STEPS[index] : undefined;
+  const isLast = index === TOUR_STEPS.length - 1;
+
+  /**
+   * Текущий якорь шага. Для «динамических» шагов (проценты) это первый видимый
+   * по порядку элемент: при прокрутке подпись сама переезжает на следующий
+   * матч, а не висит над пустотой.
+   */
+  const resolveAnchor = useCallback((): HTMLElement | null => {
+    const target = step?.target;
+    if (!target) return null;
+    const vh = window.innerHeight;
+
+    if (step.dynamic === 'firstVisible') {
+      const nodes = Array.from(
+        document.querySelectorAll<HTMLElement>(target),
+      );
+
+      for (const node of nodes) {
+        // Проверяем строку матча целиком: подпись не должна цепляться к
+        // строке, которая видна наполовину или зажата под залипшим заголовком.
+        const row = node.closest<HTMLElement>('[role="button"]') ?? node;
+        const rect = row.getBoundingClientRect();
+        if (rect.height < 40) continue;
+        if (rect.top < TOP_SAFE) continue;
+        if (rect.bottom > vh - BOTTOM_SAFE) continue;
+
+        const cx = rect.left + rect.width / 2;
+        const probes = [
+          document.elementFromPoint(cx, rect.top + 3),
+          document.elementFromPoint(cx, rect.bottom - 3),
+        ];
+        const fullyVisible = probes.every(
+          probe => !!probe && (row === probe || row.contains(probe)),
+        );
+        if (!fullyVisible) continue;
+
+        return node;
+      }
+      return null;
+    }
+
+    const element = document.querySelector<HTMLElement>(target);
+    if (!element) return null;
+
+    const rect = element.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return null;
+    if (rect.bottom < 0 || rect.top > vh) return null;
+
+    // Проверяем, что элемент реально виден: под открытым экраном матча строка
+    // списка остаётся смонтированной.
+    const probe = document.elementFromPoint(
+      rect.left + rect.width / 2,
+      rect.top + rect.height / 2,
+    );
+    return probe && (element === probe || element.contains(probe))
+      ? element
+      : null;
+  }, [step]);
+
+  // Шаг: сначала действия страницы, затем ждём, пока цель появится в DOM.
+  useEffect(() => {
+    if (!step || !actions) return;
+
+    let cancelled = false;
+    let timer: number | undefined;
+    let settleTimer: number | undefined;
+    setAnchor(null);
+    setReady(false);
+
+    // Показываем якорь и один раз пересчитываем его после анимаций вёрстки
+    // (например, сворачивание фильтров при возврате на шаг назад) — иначе
+    // рамки остаются на старых местах.
+    const showAnchor = () => {
+      setAnchor(resolveAnchor());
+      if (settleTimer) window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        if (!cancelled) setRevision(value => value + 1);
+      }, 350);
+    };
+
+    const skipStep = () => {
+      if (isLast) finish();
+      else next();
+    };
+
+    // Панели раскрываются/сворачиваются анимацией высоты: пока она идёт,
+    // координаты «плывут», поэтому ждём её окончания.
+    const panelAnimating = () =>
+      document.getAnimations().some(animation => {
+        const property = (animation as CSSTransition).transitionProperty;
+        return property === 'grid-template-rows';
+      });
+
+    const waitForTarget = () => {
+      const target = step.target;
+      if (!target) return;
+      const startedAt = performance.now();
+
+      const poll = () => {
+        if (cancelled) return;
+
+        if (panelAnimating()) {
+          timer = window.setTimeout(poll, 100);
+          return;
+        }
+
+        const element = document.querySelector<HTMLElement>(target);
+        // Ждём не только появления, но и раскрытия (панель фильтров
+        // анимируется высотой), иначе подпись встанет по нулевому прямоугольнику.
+        if (element && element.getBoundingClientRect().height > 1) {
+          const collapsed = element.querySelector<HTMLButtonElement>(
+            '[aria-expanded="false"]',
+          );
+          if (!collapsed) {
+            showAnchor();
+            return;
+          }
+
+          // Панель могут раскрыть сами действия шага (сигнал из тура) —
+          // даём кадр-два и проверяем ещё раз, чтобы не закрыть её кликом.
+          window.setTimeout(() => {
+            if (cancelled || !element.isConnected) return;
+            const stillCollapsed = element.querySelector<HTMLButtonElement>(
+              '[aria-expanded="false"]',
+            );
+            if (!stillCollapsed) {
+              showAnchor();
+              return;
+            }
+            stillCollapsed.click();
+            window.setTimeout(() => {
+              if (!cancelled) showAnchor();
+            }, 380);
+          }, 260);
+          return;
+        }
+
+        // Цель не появилась (нет матчей, нет сети, нет данных) — шаг не
+        // показываем, идём дальше.
+        if (performance.now() - startedAt > TARGET_TIMEOUT) {
+          skipStep();
+          return;
+        }
+        timer = window.setTimeout(poll, 120);
+      };
+
+      poll();
+    };
+
+    void (async () => {
+      for (const action of step.prepare ?? []) {
+        await actions[action]();
+        if (cancelled) return;
+      }
+
+      // Центрированная карточка ни к чему не привязана — показываем сразу.
+      if (step.centered) {
+        setReady(true);
+        return;
+      }
+
+      // Один раз подводим цель к экрану, если она вне «рабочей» полосы.
+      // Дальше подпись за прокруткой не гоняется — иначе откатывала бы её.
+      const target = step.target
+        ? document.querySelector<HTMLElement>(step.target)
+        : null;
+      if (target) {
+        const rect = target.getBoundingClientRect();
+        if (rect.bottom < TOP_SAFE || rect.top > window.innerHeight - BOTTOM_SAFE) {
+          target.scrollIntoView({ block: 'center' });
+        }
+      }
+
+      waitForTarget();
+    })();
+
+    return () => {
+      cancelled = true;
+      if (timer) window.clearTimeout(timer);
+      if (settleTimer) window.clearTimeout(settleTimer);
+    };
+  }, [step, actions, index, isLast, next, finish, resolveAnchor]);
+
+  // Прокрутка и нажатия: подпись сразу убираем, а показываем снова, когда
+  // вёрстка устоялась. Ждём реальные события (scrollend, transitionend,
+  // изменение размера списка), 300 мс — только фолбэк.
+  useEffect(() => {
+    // Центрированный шаг не прячем и не пересчитываем — он всегда на экране.
+    if (!step || step.centered) return;
+
+    let timer: number | undefined;
+    const scroller = document.querySelector('.list-scroll');
+
+    // Пересчёт по факту: якорь мог смениться, а вёрстка — съехать.
+    const show = () => {
+      setAnchor(previous => {
+        const nextAnchor = resolveAnchor();
+        return previous === nextAnchor ? previous : nextAnchor;
+      });
+      setRevision(value => value + 1);
+    };
+
+    const scheduleShow = (delay: number) => {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(show, delay);
+    };
+
+    const hideNow = () => {
+      setAnchor(previous => (previous === null ? previous : null));
+    };
+
+    // Пользователь начал двигать список — прячем, 300 мс это только фолбэк
+    // на случай, если события «всё устоялось» не будет.
+    const handleScroll = () => {
+      hideNow();
+      scheduleShow(SETTLE_DELAY);
+    };
+
+    // Нажатие: прячем всегда, когда оно само меняет вёрстку — по клику на
+    // сворачиваемый заголовок (фильтры, таблица показателей): иначе рамки
+    // «плывут» вместе с анимацией. Остальные клики на шагах 2–3 (пороги,
+    // вкладки) подпись не убирают.
+    const handleClick = (event: Event) => {
+      const target = event.target;
+      const isCollapseToggle =
+        target instanceof Element && !!target.closest('[aria-expanded]');
+      if (!step.keepOnClick || isCollapseToggle) hideNow();
+      scheduleShow(SETTLE_DELAY);
+    };
+
+    // Событие «всё устоялось»: показываем сразу, фолбэк отменяем.
+    const handleSettled = () => {
+      if (timer) window.clearTimeout(timer);
+      show();
+    };
+
+    // transitionend ловим только от раскрытия панелей (grid-template-rows),
+    // иначе его дёргают микро-анимации кнопок.
+    const handleTransitionEnd = (event: TransitionEvent) => {
+      if (event.propertyName !== 'grid-template-rows') return;
+      handleSettled();
+    };
+
+    // Размер списка изменился (раскрылась панель, пришли данные) — сразу
+    // пересчитываем рамки, иначе они остаются на старых координатах.
+    const handleListResize = () => {
+      setRevision(value => value + 1);
+      scheduleShow(SETTLE_DELAY);
+    };
+
+    // Ресайз окна — тоже меняет вёрстку, прячем.
+    const handleWindowResize = () => {
+      hideNow();
+      scheduleShow(SETTLE_DELAY);
+    };
+
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('click', handleClick, true);
+    window.addEventListener('resize', handleWindowResize);
+    // scrollend есть не везде — это ускоритель, фолбэк остаётся выше.
+    window.addEventListener('scrollend' as string, handleSettled);
+    scroller?.addEventListener('scrollend' as string, handleSettled);
+    window.addEventListener('transitionend', handleTransitionEnd, true);
+
+    const observer = scroller ? new ResizeObserver(handleListResize) : null;
+    if (scroller && observer) observer.observe(scroller);
+
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      observer?.disconnect();
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('click', handleClick, true);
+      window.removeEventListener('resize', handleWindowResize);
+      window.removeEventListener('scrollend' as string, handleSettled);
+      scroller?.removeEventListener('scrollend' as string, handleSettled);
+      window.removeEventListener('transitionend', handleTransitionEnd, true);
+    };
+  }, [step, resolveAnchor]);
+
+  useEffect(() => {
+    if (!step) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') finish();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [step, finish]);
+
+  if (!step) return null;
+
+  return (
+    <>
+      {(step.centered ? ready : !!anchor) && (
+        <CoachTip
+          anchor={anchor}
+          centered={step.centered}
+          title={t(step.title)}
+          text={t(step.text)}
+          ringSelector={step.ring}
+          revision={revision}
+          action={
+            step.centered ? (
+              // На первом шаге — явная возможность отложить знакомство.
+              <button type="button" className={styles.later} onClick={finish}>
+                {t('tour.later')}
+              </button>
+            ) : undefined
+          }
+        />
+      )}
+
+      <div
+        className={styles.bar}
+        // Всегда на одном месте: 59 px нижнего меню плюс воздух. На экране
+        // матча меню нет, но иначе панель «прыгает» вниз при переходе.
+        style={{ bottom: 'calc(var(--safe-bottom) + 72px)' }}
+      >
+        {/* Выход — крестиком слева, чтобы не путался с навигацией по шагам. */}
+        <button
+          type="button"
+          className={styles.close}
+          onClick={finish}
+          aria-label={t('tour.skip')}
+        >
+          ×
+        </button>
+
+        <span className={styles.badge}>
+          {t('tour.step', { n: index + 1, total: TOUR_STEPS.length })}
+        </span>
+
+        <div className={styles.actions}>
+          {index > 0 && (
+            <button type="button" className={styles.back} onClick={prev}>
+              {t('tour.back')}
+            </button>
+          )}
+
+          <button
+            type="button"
+            className={styles.next}
+            onClick={() => {
+              if (isLast) finish();
+              else next();
+            }}
+          >
+            {isLast ? t('tour.done') : t('tour.next')}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+};

@@ -68,6 +68,9 @@
   --dimmed-bg: var(--c-gray-800);
   --dimmed-text: var(--c-gray-700);
   --overlay: rgba(0, 0, 0, 0.7);
+  /* Подсказки онбординга: фон заметно отличается от --bg, иначе карточка
+     сливается с экраном. */
+  --tip-bg: #0d4a68;
   --live: var(--c-red);
   --scrollbar-thumb: var(--c-gray-400);
   --scrollbar-track: var(--c-gray-800);
@@ -106,6 +109,8 @@
   /* Darker thumb so it stays visible on light rows (iPhone light theme). */
   --scrollbar-thumb: var(--c-gray-700);
   --scrollbar-track: var(--c-gray-300);
+  /* На светлой теме — белая карточка поверх серого приложения. */
+  --tip-bg: var(--c-white);
 
   color-scheme: light;
 }

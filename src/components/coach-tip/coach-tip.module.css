@@ -1,0 +1,93 @@
+/* Подсветка якоря и подпись к нему. Фон не затемняем и клики не
+ * перехватываем: интерфейс остаётся живым, а управление шагами — в нижней
+ * панели тура. */
+
+/* «Дырка» подсветки: рамка идёт внутрь элемента (inset), иначе у блоков во всю
+ * ширину приложения боковые границы обрезались бы по краям .app-shell.
+ * z-index выше внутренних слоёв списка (нижнее меню живёт на 10). */
+.hole {
+  position: absolute;
+  z-index: 59;
+  border-radius: 6px;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 2px var(--accent-blue),
+    0 0 10px 1px rgba(47, 128, 237, 0.6);
+}
+
+.tip {
+  position: absolute;
+  z-index: 60;
+  /* Во всю ширину приложения минус небольшие поля (containing block — .app-shell). */
+  width: calc(100% - 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--tip-bg);
+  color: var(--text);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  animation: tipIn 0.18s ease;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.text {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  /* Текст шагов многострочный: сохраняем переводы строк и списки. */
+  white-space: pre-line;
+}
+
+/* Кнопка внизу карточки (например, «Пройду позже»). */
+.action {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+/* Стрелка — повёрнутый квадрат: видна только внешняя половина. */
+.arrow {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--tip-bg);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+/* Подпись над якорем: стрелка торчит из нижней кромки. */
+.arrowDown {
+  top: 100%;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Подпись под якорем: стрелка из верхней кромки. */
+.arrowUp {
+  top: 0;
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+
+@keyframes tipIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tip {
+    animation: none;
+  }
+}

@@ -73,7 +73,15 @@ export const AppHeader = ({
       {leading && <div className={styles.leading}>{leading}</div>}
       <div className={styles.text}>
         <h1 className={styles.title}>{heading}</h1>
-        {sub && <p className={styles.subtitle}>{sub}</p>}
+        {sub && (
+          <p className={styles.subtitle}>
+            {/* Якорь шага «фильтры»: спан, чтобы рамка облегала текст,
+                а не растягивалась на всю ширину шапки. */}
+            <span className={styles.subtitleText} data-tour="match-count">
+              {sub}
+            </span>
+          </p>
+        )}
       </div>
       <div className={styles.right}>
         {trailing && <div className={styles.trailing}>{trailing}</div>}

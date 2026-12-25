@@ -3,6 +3,7 @@ import { LOCALES, useI18n } from '../../i18n';
 import { createSupportTicket } from '../../services/account-api';
 import { networkState } from '../../services/network-state';
 import { usePremium } from '../../stores/premium';
+import { useTourStore } from '../../stores/tour';
 import type { Theme } from '../../stores/settings-store';
 import { useSettingsStore } from '../../stores/settings-store';
 import { Colors } from '../../styles/tokens';
@@ -116,6 +117,13 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   const theme = useSettingsStore(s => s.theme);
   const setTheme = useSettingsStore(s => s.setTheme);
+
+  /** Онбординг поднимается поверх любого экрана, поэтому меню сразу закрываем. */
+  const startTour = useTourStore(s => s.start);
+  const handleStartTour = () => {
+    onClose();
+    startTour();
+  };
 
   // Прямые ссылки /privacy и /offer ведут на русскую версию, английская —
   // под /en/. Тему передаём параметром: страницы документов статические и
@@ -1002,6 +1010,16 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
               </form>
               </div>
             </div>
+          </section>
+
+          <section className={styles.section}>
+            <button
+              type="button"
+              className={styles.primary}
+              onClick={handleStartTour}
+            >
+              {t('account.startOnboarding')}
+            </button>
           </section>
 
           <section className={styles.section}>

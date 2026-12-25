@@ -1,0 +1,263 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import styles from './coach-tip.module.css';
+
+/** Отступы карточки от краёв — как у панели шагов (12 px). */
+const PAD = 12;
+/** Промежуток между якорем и карточкой. */
+const GAP = 12;
+/** Ниже этой линии карточку не поднимаем: там шапка, даты и фильтры. */
+const HEADER_SAFE = 150;
+/** Сколько места внизу занимает панель шагов: под неё карточка не заходит. */
+const BAR_RESERVE = 140;
+
+
+type Rect = { top: number; left: number; width: number; height: number };
+
+type Layout = {
+  top: number;
+  left: number;
+  /** Смещение стрелки от левого края карточки. */
+  arrowX: number;
+  /** Карточка над якорем (стрелка вниз) или под ним (стрелка вверх). */
+  above: boolean;
+  /** Рамки подсветки: одна или все видимые элементы по селектору. */
+  rings: Rect[];
+};
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), max);
+
+/** Та же геометрия — не дёргаем React лишний раз на каждом тике. */
+const isSameLayout = (a: Layout | null, b: Layout): boolean => {
+  if (!a) return false;
+  if (
+    a.top !== b.top ||
+    a.left !== b.left ||
+    a.above !== b.above ||
+    a.arrowX !== b.arrowX ||
+    a.rings.length !== b.rings.length
+  ) {
+    return false;
+  }
+  return a.rings.every(
+    (ring, index) =>
+      ring.top === b.rings[index].top &&
+      ring.left === b.rings[index].left &&
+      ring.width === b.rings[index].width &&
+      ring.height === b.rings[index].height,
+  );
+};
+
+type CoachTipProps = {
+  /** Элемент, над которым висит подпись. */
+  anchor?: HTMLElement | null;
+  /** По центру экрана, без привязки к элементу и без стрелки. */
+  centered?: boolean;
+  title: string;
+  text: string;
+  /** Подсветить все видимые элементы по селектору, а не только якорь. */
+  ringSelector?: string | false;
+  /** Счётчик от тура: меняется — пересчитываем позицию (после скролла/нажатий). */
+  revision?: number;
+  /** Кнопка внизу карточки (например, «Пройду позже»). */
+  action?: ReactNode;
+};
+
+/**
+ * Подпись к элементу: рамки подсветки, карточка со стрелкой и текст.
+ * Кнопки шага живут в нижней панели тура, поэтому карточка ничего не
+ * перехватывает и не мешает трогать интерфейс.
+ */
+export const CoachTip = ({
+  anchor,
+  centered = false,
+  title,
+  text,
+  ringSelector,
+  revision = 0,
+  action,
+}: CoachTipProps) => {
+  const tipRef = useRef<HTMLDivElement>(null);
+  const [layout, setLayout] = useState<Layout | null>(null);
+  /** Локальный пересчёт: счётчик изменился — сразу перерисовываем рамки. */
+  const [localRevision, setLocalRevision] = useState(0);
+
+  // Счётчик матчей меняется от фильтров — подсвечиваем сам текст вспышкой.
+  // Рамку не анимируем: её ширина зависит от длины строки («85 матчей» →
+  // «21 матч») и пульс выглядел рваным.
+  useEffect(() => {
+    const count = document.querySelector<HTMLElement>(
+      '[data-tour="match-count"]',
+    );
+    if (!count) return;
+
+    let previous = count.textContent;
+    const observer = new MutationObserver(() => {
+      const next = count.textContent;
+      if (next === previous) return;
+      previous = next;
+
+      // Сначала перерисовываем рамку под новую длину строки, и только
+      // следующим кадром включаем подсветку — иначе она «обрезает» текст.
+      setLocalRevision(value => value + 1);
+      requestAnimationFrame(() => {
+        count.animate(
+          [
+            { backgroundColor: 'rgba(47, 128, 237, 0.5)' },
+            { backgroundColor: 'rgba(47, 128, 237, 0)' },
+          ],
+          { duration: 700, easing: 'ease-out' },
+        );
+      });
+    });
+    observer.observe(count, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+
+    return () => observer.disconnect();
+  }, [ringSelector]);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const hostEl = document.querySelector('.app-shell');
+      if (!hostEl) return;
+      if (!centered && (!anchor || !anchor.isConnected)) return;
+
+      const host = hostEl.getBoundingClientRect();
+      const width = tipRef.current?.offsetWidth ?? 0;
+      const height = tipRef.current?.offsetHeight ?? 0;
+      const toLocal = (rect: DOMRect): Rect => ({
+        top: rect.top - host.top,
+        left: rect.left - host.left,
+        width: rect.width,
+        height: rect.height,
+      });
+
+      const nodes =
+        ringSelector === false || !anchor
+          ? []
+          : ringSelector
+            ? Array.from(document.querySelectorAll<HTMLElement>(ringSelector))
+            : [anchor];
+
+      // Рамку рисуем, только если центр элемента не перекрыт (залипший
+      // заголовок лиги, панель тура). Кромки не проверяем: у инлайн-элементов
+      // вроде счётчика матчей они заходят на соседние строки шапки.
+      const isFree = (node: HTMLElement, rect: DOMRect) => {
+        const probe = document.elementFromPoint(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        );
+        return !!probe && (node === probe || node.contains(probe));
+      };
+
+      const rings = nodes
+        .filter(node => {
+          const rect = node.getBoundingClientRect();
+          if (rect.height < 2) return false;
+          // Дешёвый отсев по вьюпорту; перекрытие (залипший заголовок,
+          // панель тура, шапка) отсекает isFree.
+          if (rect.bottom <= 0 || rect.top >= window.innerHeight) return false;
+          return isFree(node, rect);
+        })
+        .map(node => toLocal(node.getBoundingClientRect()));
+
+      // Центрированный режим: карточка просто по центру, без стрелки.
+      if (centered) {
+        const layout: Layout = {
+          top: clamp(
+            (host.height - height) / 2,
+            PAD,
+            Math.max(PAD, host.height - height - BAR_RESERVE),
+          ),
+          left: clamp(
+            (host.width - width) / 2,
+            PAD,
+            Math.max(PAD, host.width - width - PAD),
+          ),
+          arrowX: 0,
+          above: true,
+          rings,
+        };
+        setLayout(previous =>
+          isSameLayout(previous, layout) ? previous : layout,
+        );
+        return;
+      }
+
+      const anchorRect = (anchor as HTMLElement).getBoundingClientRect();
+      // Карточка теперь во всю ширину: стоит по тем же полям, что и панель
+      // шагов, а на нужный элемент указывает стрелка.
+      const centerX = anchorRect.left - host.left + anchorRect.width / 2;
+      const left = PAD;
+      // Сверху карточку ставим только если она не залезет под шапку.
+      const aboveTop = anchorRect.top - host.top - GAP - height;
+      const above = aboveTop >= HEADER_SAFE;
+
+      // Длинная карточка не должна уезжать под панель шагов и за край экрана.
+      const rawTop = above ? aboveTop : anchorRect.bottom - host.top + GAP;
+      const maxTop = Math.max(PAD, host.height - height - BAR_RESERVE);
+      const nextLayout: Layout = {
+        top: clamp(rawTop, PAD, maxTop),
+        left,
+        arrowX: clamp(centerX - left, 16, width - 16),
+        above,
+        rings,
+      };
+      setLayout(previous =>
+        isSameLayout(previous, nextLayout) ? previous : nextLayout,
+      );
+    };
+
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [anchor, centered, ringSelector, revision, localRevision]);
+
+  return (
+    <>
+      {layout?.rings.map((ring, index) => (
+        <div
+          // Рамки однотипные и пересчитываются при показе — ключ по порядку.
+          key={index}
+          className={styles.hole}
+          style={{
+            top: ring.top,
+            left: ring.left,
+            width: ring.width,
+            height: ring.height,
+          }}
+          aria-hidden="true"
+        />
+      ))}
+
+      <div
+        ref={tipRef}
+        className={styles.tip}
+        style={{
+          top: layout ? layout.top : -9999,
+          left: layout ? layout.left : 0,
+          visibility: layout ? 'visible' : 'hidden',
+        }}
+        role="note"
+        aria-label={title}
+      >
+        {!centered && (
+          <span
+            className={`${styles.arrow} ${
+              layout?.above ? styles.arrowDown : styles.arrowUp
+            }`}
+            style={{ left: layout?.arrowX }}
+            aria-hidden="true"
+          />
+        )}
+        <h3 className={styles.title}>{title}</h3>
+        <p className={styles.text}>{text}</p>
+        {action && <div className={styles.action}>{action}</div>}
+      </div>
+    </>
+  );
+};

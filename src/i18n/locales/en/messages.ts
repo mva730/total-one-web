@@ -180,6 +180,35 @@ export const enMessages = {
       'This app does not facilitate, promote, or encourage real or simulated gambling, betting, or wagering of any kind.',
     agree: 'Understand and Agree',
   },
+  tour: {
+    step: 'Step {{n}} of {{total}}',
+    next: 'Next',
+    back: 'Back',
+    skip: 'Exit',
+    later: "I'll do it later",
+    done: 'Done',
+    welcomeTitle: 'Welcome to TotalOne!',
+    welcomeText:
+      'A tool that estimates the probability of the following events in football matches:\n\n• Over 0.5 goals in the first half (1 or more goals scored)\n• Over 1.5 goals in the match (2 or more goals scored)\n• Over 2.5 goals in the match (3+ goals, premium users only)\n\nThe tour will explain how the model estimates the probabilities and show you how to use the app.',
+    probTitle: 'Probabilities are calculated for every match',
+    probText:
+      '0.5 is the chance of a goal in the first half, 1.5 is for the match. The calculation is based on the match history of both teams. These probabilities do not guarantee the outcome. For example, “0.5: 80%” means that in 1 out of 5 games no goal will be scored in the first half.',
+    filtersTitle: 'Finding high-scoring matches',
+    filtersText:
+      'The 70, 80 and 90 filters cut off matches with low probability: the higher the threshold, the more matches are filtered out, but the more accurate the prediction. For live games where the score is still 0:0 there is a “0:0” filter and filtering by half.',
+    matchTabsTitle: 'How a match is analysed',
+    matchTabsText:
+      'The model looks at five statistical datasets: head-to-head meetings (H2H), the home team’s home games, the away team’s away games and the recent games of each team. Goal probabilities for a particular match are calculated from the results of those meetings.',
+    matchStatsTitle: 'Form and metrics',
+    matchStatsText:
+      'For each of the five datasets the following metrics are calculated: average goals scored and conceded in the first half and in the match over the last 5 and 10 games. They show the team’s form — for example, whether a team has started conceding more in the first half.',
+    accuracyTitle: 'Probability accuracy report',
+    accuracyText:
+      'An accuracy report is published every day. It shows how many predictions hit and how many missed for each filter threshold, plus the minimum odds above which the profit zone starts.',
+    menuTitle: 'User menu',
+    menuText:
+      'The user menu contains the language (RU, EN) and theme (dark, light) settings, as well as the option to pay for premium or use it free for 1 day. Premium unlocks the “over 2.5 goals in the match” probability and the “Handicap” filter for finding matches with a clear favourite or a dominant team.',
+  },
   onboarding: {
     aria: 'App tour',
     skip: 'Skip',
@@ -296,6 +325,7 @@ export const enMessages = {
     legalTitle: 'Legal documents',
     privacy: 'Privacy Policy',
     offer: 'Public Offer',
+    startOnboarding: 'Start the tour',
     legalConsentPrefix: 'By requesting a code you accept',
     privacyConsent: 'the Privacy Policy',
     offerConsent: 'the Public Offer',

@@ -443,7 +443,8 @@ const MatchDetailsView = ({
         </div>
       )}
 
-      <div className={styles.tabs} role="tablist">
+      {/* data-tour — якорь шага «как анализируется матч». */}
+      <div className={styles.tabs} role="tablist" data-tour="match-tabs">
         {tabs.map(t => (
           <button
             key={t.id}
@@ -473,33 +474,37 @@ const MatchDetailsView = ({
         />
       ) : data.matches.length > 0 ? (
         <>
-          <button
-            type="button"
-            className={styles.tableToggle}
-            aria-expanded={showStats}
-            onClick={() => setShowStats(v => !v)}
-          >
-            <span className={styles.tableTitle}>{tableTitle}</span>
-            <span className={styles.tableAction}>
-              {showStats ? t('common.collapse') : t('common.expand')}
-            </span>
-          </button>
+          {/* data-tour — якорь шага «форма и показатели»: подсвечиваем блок
+              целиком вместе с раскрытой таблицей, а не одну строку заголовка. */}
+          <div className={styles.statsBlock} data-tour="match-stats">
+            <button
+              type="button"
+              className={styles.tableToggle}
+              aria-expanded={showStats}
+              onClick={() => setShowStats(v => !v)}
+            >
+              <span className={styles.tableTitle}>{tableTitle}</span>
+              <span className={styles.tableAction}>
+                {showStats ? t('common.collapse') : t('common.expand')}
+              </span>
+            </button>
 
-          <div
-            className={`${styles.panel} ${showStats ? styles.panelOpen : ''}`}
-            aria-hidden={!showStats}
-            inert={!showStats ? true : undefined}
-          >
-            <div className={styles.panelInner}>
-              <CombinedStatsTable
-                type={data.type}
-                stats5={data.stats5}
-                stats10={data.stats10}
-                homeTeamName={homeName}
-                awayTeamName={awayName}
-                prediction={prediction}
-                actualMatchCount={data.statsCount}
-              />
+            <div
+              className={`${styles.panel} ${showStats ? styles.panelOpen : ''}`}
+              aria-hidden={!showStats}
+              inert={!showStats ? true : undefined}
+            >
+              <div className={styles.panelInner}>
+                <CombinedStatsTable
+                  type={data.type}
+                  stats5={data.stats5}
+                  stats10={data.stats10}
+                  homeTeamName={homeName}
+                  awayTeamName={awayName}
+                  prediction={prediction}
+                  actualMatchCount={data.statsCount}
+                />
+              </div>
             </div>
           </div>
 

@@ -17,6 +17,7 @@ export const AccountButton = () => {
         className={`${styles.accountButton} ${
           isPremium ? styles.accountButtonPremium : ''
         }`}
+        data-tour="account-button"
         onClick={() => setIsOpen(true)}
         aria-label={t('account.menuTitle')}
         aria-haspopup="dialog"

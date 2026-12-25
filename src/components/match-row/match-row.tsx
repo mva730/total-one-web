@@ -37,6 +37,7 @@ const ProbCell = ({
   const color = colorFn(rawValue);
   return (
     <div
+      data-tour="prob-cell"
       className={`${styles.prob} ${compact ? styles.probCompact : ''} ${
         dimmed ? styles.probDimmed : ''
       }`}
@@ -208,7 +209,8 @@ const MatchRowComponent = ({
         )}
       </div>
 
-      <div className={styles.probs}>
+      {/* data-tour — якорь шага онбординга «что показывают проценты». */}
+      <div className={styles.probs} data-tour="prob-column">
         {evaluation && (
           <>
             <ProbCell
