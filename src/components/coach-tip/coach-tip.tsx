@@ -237,6 +237,7 @@ export const CoachTip = ({
       <div
         ref={tipRef}
         className={styles.tip}
+        data-tour-ui="card"
         style={{
           top: layout ? layout.top : -9999,
           left: layout ? layout.left : 0,

@@ -271,6 +271,9 @@ export const Tour = () => {
     // вкладки) подпись не убирают.
     const handleClick = (event: Event) => {
       const target = event.target;
+      // Клики по самому туру (карточка, панель) ничего не прячут.
+      if (target instanceof Element && target.closest('[data-tour-ui]')) return;
+
       const isCollapseToggle =
         target instanceof Element && !!target.closest('[aria-expanded]');
       if (!step.keepOnClick || isCollapseToggle) hideNow();
@@ -360,6 +363,7 @@ export const Tour = () => {
 
       <div
         className={styles.bar}
+        data-tour-ui="bar"
         // Всегда на одном месте: 59 px нижнего меню плюс воздух. На экране
         // матча меню нет, но иначе панель «прыгает» вниз при переходе.
         style={{ bottom: 'calc(var(--safe-bottom) + 72px)' }}

@@ -207,7 +207,7 @@ export const enMessages = {
       'An accuracy report is published every day. It shows how many predictions hit and how many missed for each filter threshold, plus the minimum odds above which the profit zone starts.',
     menuTitle: 'User menu',
     menuText:
-      'The user menu contains the language (RU, EN) and theme (dark, light) settings, as well as the option to pay for premium or use it free for 1 day. Premium unlocks the “over 2.5 goals in the match” probability and the “Handicap” filter for finding matches with a clear favourite or a dominant team.',
+      'The user menu contains the language (RU, EN) and theme (dark, light) settings, as well as the option to pay for premium or use it free for 1 day. Premium unlocks the “over 2.5 goals in the match” probability and the “Handicap” filter for finding matches with a clear favourite or a dominant team.\n\nThe tour can always be found in the menu and taken again.',
   },
   onboarding: {
     aria: 'App tour',
