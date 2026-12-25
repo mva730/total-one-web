@@ -300,7 +300,6 @@ export const ruMessages: Messages = {
     legalTitle: 'Правовые документы',
     privacy: 'Политика конфиденциальности',
     offer: 'Публичная оферта',
-    startOnboarding: 'Запустить онбординг',
     legalConsentPrefix: 'Нажимая «Получить код», вы принимаете',
     privacyConsent: 'Политику конфиденциальности',
     offerConsent: 'Публичную оферту',

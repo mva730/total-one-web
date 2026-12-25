@@ -296,7 +296,6 @@ export const enMessages = {
     legalTitle: 'Legal documents',
     privacy: 'Privacy Policy',
     offer: 'Public Offer',
-    startOnboarding: 'Start the tour',
     legalConsentPrefix: 'By requesting a code you accept',
     privacyConsent: 'the Privacy Policy',
     offerConsent: 'the Public Offer',

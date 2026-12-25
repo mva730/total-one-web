@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { LOCALES, useI18n } from '../../i18n';
 import { createSupportTicket } from '../../services/account-api';
 import { networkState } from '../../services/network-state';
-import { useOnboardingStore } from '../../stores/onboarding';
 import { usePremium } from '../../stores/premium';
 import type { Theme } from '../../stores/settings-store';
 import { useSettingsStore } from '../../stores/settings-store';
@@ -117,13 +116,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
   const theme = useSettingsStore(s => s.theme);
   const setTheme = useSettingsStore(s => s.setTheme);
-
-  /** Онбординг поднимается поверх любого экрана, поэтому меню сразу закрываем. */
-  const openOnboarding = useOnboardingStore(s => s.open);
-  const handleStartOnboarding = () => {
-    onClose();
-    openOnboarding();
-  };
 
   // Прямые ссылки /privacy и /offer ведут на русскую версию, английская —
   // под /en/. Тему передаём параметром: страницы документов статические и
@@ -1010,16 +1002,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
               </form>
               </div>
             </div>
-          </section>
-
-          <section className={styles.section}>
-            <button
-              type="button"
-              className={styles.primary}
-              onClick={handleStartOnboarding}
-            >
-              {t('account.startOnboarding')}
-            </button>
           </section>
 
           <section className={styles.section}>
