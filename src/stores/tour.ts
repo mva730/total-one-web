@@ -6,9 +6,12 @@ import { create } from 'zustand';
  * Регистрирует MatchesPage — она владеет этим состоянием.
  */
 export type TourActions = {
-  goToToday: () => void | Promise<void>;
-  /** Быстро вернуть режим расписания на сегодня (без перезагрузки данных). */
+  /** Привести список к дню онбординга: ближайшая суббота, чистые фильтры. */
+  goToTourDay: () => void | Promise<void>;
+  /** Вернуть режим расписания, не меняя дату. */
   ensureSchedule: () => void;
+  /** Выход из тура: расписание на сегодня. */
+  goToToday: () => void;
   openFilters: () => void;
   /** Свернуть панель фильтров — «закрываем за собой» при уходе с шага. */
   closeFilters: () => void;

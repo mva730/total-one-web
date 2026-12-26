@@ -51,6 +51,14 @@ const isFinished = (m: IFixtureData) =>
 const leagueIdsOf = (matches: IFixtureData[]) =>
   new Set(matches.map(m => m.league.id));
 
+/** Ближайшая суббота (включая сегодняшний день): в субботу всегда много матчей. */
+const nearestSaturday = (from: string): string => {
+  const date = new Date(`${from}T00:00:00`);
+  const shift = (6 - date.getDay() + 7) % 7;
+  date.setDate(date.getDate() + shift);
+  return date.toLocaleDateString('en-CA');
+};
+
 export const MatchesPage = () => {
   const { t, formatDisplayDate } = useI18n();
   const { topLeagueIds } = useTopLeaguesContext();
@@ -452,23 +460,30 @@ export const MatchesPage = () => {
 
   useEffect(() => {
     tourActionsRef.current = {
-      // Старт тура всегда с сегодняшнего дня: расписание, чистые фильтры,
-      // раскрытые лиги — чтобы строка с вероятностями была на экране.
-      goToToday: async () => {
+      // Старт тура — ближайшая суббота (там всегда много матчей), чистые
+      // фильтры и раскрытые лиги, чтобы строка с вероятностями была на экране.
+      goToTourDay: async () => {
         setPredictionFilter(null);
         resetFilters();
         setExpandedLeagues(new Set());
         setIsAllExpanded(false);
         setScheduleMode();
-        const { success } = await loadMatchesForDate(today);
+
+        const tourDate = nearestSaturday(today);
+        const { success } = await loadMatchesForDate(tourDate);
         if (!success) return;
-        setSelectedDate(today);
+
+        setSelectedDate(tourDate);
         setIsAllExpanded(true);
-        setExpandedLeagues(leagueIdsOf(getMatchesByDate(today)));
+        setExpandedLeagues(leagueIdsOf(getMatchesByDate(tourDate)));
       },
-      // Возврат назад с шагов матча/точности: режим расписания на сегодня,
-      // без повторной загрузки — данные уже есть.
+      // Возврат назад с шагов матча/точности: только режим расписания, дату
+      // тура (субботу) не трогаем — данные уже есть.
       ensureSchedule: () => {
+        if (!filters.showSchedule) setScheduleMode();
+      },
+      // Выход из тура: расписание на сегодня.
+      goToToday: () => {
         if (!filters.showSchedule) setScheduleMode();
         if (selectedDate !== today) setSelectedDate(today);
       },
@@ -507,8 +522,9 @@ export const MatchesPage = () => {
 
   useEffect(() => {
     registerTourActions({
-      goToToday: () => tourActionsRef.current?.goToToday(),
+      goToTourDay: () => tourActionsRef.current?.goToTourDay(),
       ensureSchedule: () => tourActionsRef.current?.ensureSchedule(),
+      goToToday: () => tourActionsRef.current?.goToToday(),
       openFilters: () => tourActionsRef.current?.openFilters(),
       closeFilters: () => tourActionsRef.current?.closeFilters(),
       openExampleMatch: () => tourActionsRef.current?.openExampleMatch(),

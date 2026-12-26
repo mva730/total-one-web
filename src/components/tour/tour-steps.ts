@@ -43,7 +43,7 @@ export const TOUR_STEPS: TourStep[] = [
     // не прячется при прокрутке и нажатиях.
     centered: true,
     ring: false,
-    prepare: ['backToList', 'closeFilters', 'goToToday'],
+    prepare: ['backToList', 'closeFilters', 'goToTourDay'],
   },
   {
     id: 'prob',
@@ -103,7 +103,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: '[data-tour="account-button"]',
     title: 'tour.menuTitle',
     text: 'tour.menuText',
-    // Отчёт точности закрываем: меню ищем на обычном расписании.
-    prepare: ['backToList', 'ensureSchedule'],
+    // Отчёт точности закрываем: меню ищем на обычном расписании дня тура.
+    prepare: ['backToList', 'goToTourDay'],
   },
 ];

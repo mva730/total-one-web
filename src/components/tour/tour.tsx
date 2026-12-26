@@ -43,7 +43,7 @@ export const Tour = () => {
   const finish = useCallback(() => {
     actions?.backToList();
     actions?.closeFilters();
-    actions?.ensureSchedule();
+    actions?.goToToday();
     stop();
   }, [actions, stop]);
 
