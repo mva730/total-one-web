@@ -1,39 +1,8 @@
 /* Кнопки шага живут в самой карточке (см. coach-tip.module.css) — здесь только
- * их цвета: карточка синяя, подписи белые. */
+ * их цвета: карточка синяя, все три кнопки одинаковые — белые с синим текстом. */
 
-.back {
-  /* «Назад» — рядом с «Далее», тоже кнопкой. */
-  padding: 7px 12px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.18);
-  color: var(--c-white);
-  font-size: 12px;
-  font-weight: 700;
-  touch-action: manipulation;
-  transition: opacity 0.16s ease;
-}
-
-.back:active {
-  opacity: 0.6;
-}
-
-/* Выход из онбординга — обычная кнопка с подложкой, прижата влево. */
-.exit {
-  margin-right: auto;
-  padding: 7px 12px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.18);
-  color: var(--c-white);
-  font-size: 12px;
-  font-weight: 700;
-  touch-action: manipulation;
-  transition: opacity 0.16s ease;
-}
-
-.exit:active {
-  opacity: 0.6;
-}
-
+.back,
+.exit,
 .next {
   padding: 8px 14px;
   border-radius: 8px;
@@ -45,6 +14,13 @@
   transition: opacity 0.16s ease;
 }
 
+/* Выход прижат влево, «Назад» и «Далее» стоят рядом справа. */
+.exit {
+  margin-right: auto;
+}
+
+.back:active,
+.exit:active,
 .next:active {
   opacity: 0.8;
 }
