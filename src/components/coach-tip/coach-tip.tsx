@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { guardScroll } from '../tour/scroll-guard';
 import styles from './coach-tip.module.css';
 
 /** Отступы карточки от краёв — как у панели шагов (12 px). */
@@ -56,12 +55,10 @@ type CoachTipProps = {
   text: string;
   /** Подсветить все видимые элементы по селектору, а не только якорь. */
   ringSelector?: string | false;
-  /** Одна рамка вокруг всех найденных элементов (общий прямоугольник). */
-  ringUnion?: boolean;
-  /** Круглая подсветка вместо прямоугольной (круглые кнопки). */
-  ringCircle?: boolean;
-  /** Где ставить карточку относительно якоря (по умолчанию — где больше места). */
-  place?: 'above' | 'below';
+  /** Форма подсветки: прямоугольник, круг или общий прямоугольник. */
+  outline?: 'rect' | 'circle' | 'union';
+  /** Где поставить карточку относительно якоря (по умолчанию — где больше места). */
+  placement?: 'auto' | 'above' | 'below';
   /** Счётчик от тура: меняется — пересчитываем позицию (после скролла/нажатий). */
   revision?: number;
   /** Счётчик шага над заголовком. */
@@ -81,16 +78,13 @@ export const CoachTip = ({
   title,
   text,
   ringSelector,
-  ringUnion = false,
-  ringCircle = false,
-  place,
+  outline = 'rect',
+  placement = 'auto',
   revision = 0,
   badge,
   footer,
 }: CoachTipProps) => {
   const tipRef = useRef<HTMLDivElement>(null);
-  /** Якорь, под который уже прокручивали экран: второй раз не дёргаем. */
-  const scrolledForRef = useRef<HTMLElement | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
   /** Локальный пересчёт: счётчик изменился — сразу перерисовываем рамки. */
   const [localRevision, setLocalRevision] = useState(0);
@@ -179,7 +173,7 @@ export const CoachTip = ({
       });
 
       // Общая рамка: один прямоугольник вокруг всех найденных элементов.
-      const rings = ringUnion
+      const rings = outline === 'union'
         ? (() => {
             if (visible.length === 0) return [];
             const rects = visible.map(node => node.getBoundingClientRect());
@@ -231,27 +225,12 @@ export const CoachTip = ({
       const bottomLimit = host.height - BAR_RESERVE;
       const spaceAbove = anchorRect.top - host.top - GAP - HEADER_SAFE;
       const spaceBelow = bottomLimit - (anchorRect.bottom - host.top) - GAP;
-      const available = Math.max(spaceAbove, spaceBelow, 140);
-
-      // Не влезает рядом с подсвеченным — подводим подсветку к верху экрана
-      // и пересчитываем. Один раз на якорь, чтобы не было цикла. Если сторона
-      // задана шагом (шаг 2), не двигаем список вовсе: иначе прокрутка
-      // зацикливалась бы со сменой якоря.
-      if (!place && height > available && scrolledForRef.current !== anchor) {
-        scrolledForRef.current = anchor ?? null;
-        const first = ringUnion ? visible[0] : anchor;
-        if (first) {
-          guardScroll();
-          first.scrollIntoView({ block: 'start' });
-          requestAnimationFrame(measure);
-          return;
-        }
-      }
-
+      // Якорь к экрану подводит тур (один раз, до показа карточки) — здесь
+      // только раскладка: карточка встаёт туда, где ей хватит места.
       const above =
-        place === 'above'
+        placement === 'above'
           ? true
-          : place === 'below'
+          : placement === 'below'
             ? false
             : spaceAbove > spaceBelow;
       // Карточка всегда по содержимому: не ужимаем её ни при каких
@@ -276,7 +255,7 @@ export const CoachTip = ({
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [anchor, centered, ringSelector, ringUnion, place, revision, localRevision]);
+  }, [anchor, centered, ringSelector, outline, placement, revision, localRevision]);
 
   return (
     <>
@@ -284,7 +263,9 @@ export const CoachTip = ({
         <div
           // Рамки однотипные и пересчитываются при показе — ключ по порядку.
           key={index}
-          className={`${styles.hole} ${ringCircle ? styles.holeCircle : ''}`}
+          className={`${styles.hole} ${
+            outline === 'circle' ? styles.holeCircle : ''
+          }`}
           style={{
             top: ring.top,
             left: ring.left,

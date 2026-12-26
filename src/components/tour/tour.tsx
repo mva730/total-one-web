@@ -3,7 +3,6 @@ import { useI18n } from '../../i18n';
 import { useTourStore } from '../../stores/tour';
 import { CoachTip } from '../coach-tip/coach-tip';
 import styles from './tour.module.css';
-import { isScrollGuarded } from './scroll-guard';
 import { TOUR_STEPS } from './tour-steps';
 
 /** Сколько ждём появления цели шага, прежде чем тихо его пропустить. */
@@ -54,6 +53,8 @@ export const Tour = () => {
   }, [actions, stop]);
 
   const step = status === 'running' ? TOUR_STEPS[index] : undefined;
+  /** Шаг без цели: карточка по центру, якоря нет. */
+  const centered = !step?.target;
   const isLast = index === TOUR_STEPS.length - 1;
 
   /**
@@ -69,7 +70,7 @@ export const Tour = () => {
 
     // Шаг про вероятности: якорь — третий сверху матч, который виден на
     // экране. Карточка встаёт над ним и показывает, что именно считает модель.
-    if (step.dynamic === 'thirdVisible') {
+    if (step.anchor === 'thirdVisible') {
       const nodes = Array.from(document.querySelectorAll<HTMLElement>(target));
       const visible: HTMLElement[] = [];
 
@@ -143,7 +144,7 @@ export const Tour = () => {
     const state = useTourStore.getState();
     if (state.status !== 'running') return;
 
-    if (TOUR_STEPS[state.index]?.centered) {
+    if (!TOUR_STEPS[state.index]?.target) {
       setReady(true);
       stopWaitingRef.current?.();
       return;
@@ -220,7 +221,7 @@ export const Tour = () => {
       // Вёрстка ещё едет — дождёмся события об окончании.
       if (layoutAnimating()) return;
 
-      if (step.centered) {
+      if (centered) {
         setReady(true);
         stopWaiting();
         return;
@@ -306,7 +307,7 @@ export const Tour = () => {
       // сети): шаг пропускаем. Один таймер, без опроса. Взводим до отрисовки —
       // если карточка покажется, её показ таймер и погасит. Центрированному
       // шагу цель не нужна, страховка ему не нужна тоже.
-      if (!step.centered) {
+      if (!centered) {
         failSafeRef.current = window.setTimeout(() => {
           failSafeRef.current = undefined;
           if (cancelled) return;
@@ -349,7 +350,7 @@ export const Tour = () => {
         if (useTourStore.getState().busy) return;
 
         // Центрированная карточка не привязана к элементу — просто показываем.
-        if (step.centered) {
+        if (centered) {
           setReady(true);
           return;
         }
@@ -381,9 +382,7 @@ export const Tour = () => {
     // на случай, если события «всё устоялось» не будет.
     const handleScroll = () => {
       // Карточку-приветствие прокрутка не прячет.
-      if (step.centered) return;
-      // Прокрутка, которую сделала сама карточка, — не действие пользователя.
-      if (isScrollGuarded()) return;
+      if (centered) return;
       // Сброс прокрутки пришедшим списком — не пользовательский скролл.
       if (performance.now() < ignoreScrollUntil.current) return;
       hideNow();
@@ -473,21 +472,20 @@ export const Tour = () => {
 
   // Навигация на время тура заблокирована, поэтому экран шага не теряется:
   // показываем карточку, как только экран не грузится.
-  const cardVisible = !busy && (step.centered ? ready : !!anchor);
+  const cardVisible = !busy && (centered ? ready : !!anchor);
 
   return (
     <>
       {cardVisible && (
         <CoachTip
           anchor={anchor}
-          centered={step.centered}
+          centered={centered}
           badge={t('tour.step', { n: index + 1, total: TOUR_STEPS.length })}
           title={t(step.title)}
           text={t(step.text)}
           ringSelector={step.ring}
-          ringUnion={step.ringUnion}
-          ringCircle={step.ringCircle}
-          place={step.place}
+          outline={step.outline}
+          placement={step.placement}
           revision={revision}
           footer={
             <>

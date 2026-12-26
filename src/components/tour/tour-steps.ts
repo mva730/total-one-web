@@ -10,26 +10,51 @@ export type TourStepId =
   | 'accuracy'
   | 'menu';
 
+/** Откуда берём якорь шага. */
+export type TourAnchor =
+  /** Элемент по селектору `target`. */
+  | 'element'
+  /** Третий сверху матч, который сейчас виден на экране. */
+  | 'thirdVisible';
+
+/** С какой стороны от якоря стоит карточка. */
+export type TourPlacement =
+  /** Где больше места (по умолчанию). */
+  | 'auto'
+  | 'above'
+  | 'below';
+
+/** Форма подсветки. */
+export type TourOutline =
+  /** Прямоугольник по каждому элементу (по умолчанию). */
+  | 'rect'
+  /** Круг — для круглых кнопок. */
+  | 'circle'
+  /** Один общий прямоугольник вокруг всех элементов. */
+  | 'union';
+
 export type TourStep = {
   id: TourStepId;
-  /** Селектор по data-tour: элемент ищется уже после действий предыдущего шага. */
+  /**
+   * Что подсвечиваем: селектор по data-tour. Нет `target` — карточка по
+   * центру экрана, без якоря и подсветки.
+   */
   target?: string;
-  /** Карточка по центру экрана, без привязки к элементу и без скрытия. */
-  centered?: boolean;
+  /** Как найти якорь по `target` (по умолчанию — сам элемент). */
+  anchor?: TourAnchor;
+  /** Где поставить карточку (по умолчанию — где больше места). */
+  placement?: TourPlacement;
+  /** Форма подсветки (по умолчанию — прямоугольник). */
+  outline?: TourOutline;
+  /**
+   * Какие элементы подсветить: селектор (по умолчанию — сам якорь),
+   * `false` — без подсветки.
+   */
+  ring?: string | false;
   title: MessagePath;
   text: MessagePath;
   /** Что страница должна сделать перед показом подсказки. */
   prepare?: Array<keyof TourActions>;
-  /** Подсветить все видимые элементы по селектору (false — без рамок). */
-  ring?: string | false;
-  /** Круглая подсветка (для круглых кнопок вроде меню). */
-  ringCircle?: boolean;
-  /** Одна общая рамка вокруг всех найденных элементов, а не по каждой. */
-  ringUnion?: boolean;
-  /** Якорь — третий сверху матч, который виден на экране. */
-  dynamic?: 'thirdVisible';
-  /** Где ставить карточку: строго над или под якорем. */
-  place?: 'above' | 'below';
 };
 
 /**
@@ -42,43 +67,44 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'welcome',
     title: 'tour.welcomeTitle',
     text: 'tour.welcomeText',
-    // Первый шаг — знакомство: карточка по центру, ни к чему не привязана,
+    // Первый шаг — знакомство: карточка по центру, не привязана к элементу,
     // не прячется при прокрутке и нажатиях.
-    centered: true,
     ring: false,
     prepare: ['backToList', 'closeFilters', 'goToTourDay'],
   },
   {
     id: 'prob',
     target: '[data-tour="prob-column"]',
+    // Якорь — третий видимый матч: карточка над ним и не зависит от того,
+    // где именно список (прокрутка, раскрытые фильтры).
+    anchor: 'thirdVisible',
+    placement: 'above',
+    // Подсвечиваем все проценты, а не только у якорной строки.
+    ring: '[data-tour="prob-cell"]',
     title: 'tour.probTitle',
     text: 'tour.probText',
-    // Подсвечиваем все проценты; карточка стоит над третьим матчем и
-    // стрелкой показывает на его проценты.
-    ring: '[data-tour="prob-cell"]',
-    dynamic: 'thirdVisible',
-    place: 'above',
     // Список уже на дне тура — переключаем режим и сворачиваем фильтры.
     prepare: ['closeFilters', 'ensureSchedule'],
   },
   {
     id: 'filters',
     target: '[data-tour="filter-thresholds"]',
+    // Подсвечиваем панель и счётчик матчей в шапке: видно, как фильтр меняет
+    // выборку.
+    ring: '[data-tour="filter-thresholds"], [data-tour="match-count"]',
     title: 'tour.filtersTitle',
     text: 'tour.filtersText',
-    // Подсвечиваем и счётчик матчей в шапке: видно, как фильтр меняет выборку.
-    ring: '[data-tour="filter-thresholds"], [data-tour="match-count"]',
     // Возврат с шага матча/точности: закрываем матч, возвращаем расписание
     // (панель фильтров есть только там) и раскрываем фильтры.
     prepare: ['backToList', 'ensureSchedule', 'openFilters'],
   },
   {
     id: 'matchTabs',
-    // Первый шаг анализа: верхние вкладки вместе с таблицей показателей
-    // (якорь — таблица, чтобы она раскрылась, если была свёрнута).
+    // Якорь — таблица показателей, чтобы она раскрылась, если была свёрнута.
     target: '[data-tour="match-stats"]',
+    // Подсветка одна и общая: вкладки сверху плюс сама таблица.
     ring: '[data-tour="match-tabs"], [data-tour="match-stats"]',
-    ringUnion: true,
+    outline: 'union',
     title: 'tour.matchTabsTitle',
     text: 'tour.matchTabsText',
     // Только открываем матч: любые действия со списком (режим, фильтры)
@@ -105,10 +131,10 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'menu',
     target: '[data-tour="account-button"]',
+    // Кнопка меню круглая — и подсветка круглая.
+    outline: 'circle',
     title: 'tour.menuTitle',
     text: 'tour.menuText',
-    // Кнопка меню круглая — и подсветка круглая.
-    ringCircle: true,
     // Отчёт точности закрываем: меню ищем на обычном расписании дня тура.
     prepare: ['backToList', 'goToTourDay'],
   },
