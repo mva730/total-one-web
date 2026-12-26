@@ -18,8 +18,6 @@ type Rect = { top: number; left: number; width: number; height: number };
 type Layout = {
   top: number;
   left: number;
-  /** Высота карточки: если текст не влезает рядом с якорем — он скроллится. */
-  maxHeight?: number;
   /** Рамки подсветки: одна или все видимые элементы по селектору. */
   rings: Rect[];
 };
@@ -33,7 +31,6 @@ const isSameLayout = (a: Layout | null, b: Layout): boolean => {
   if (
     a.top !== b.top ||
     a.left !== b.left ||
-    a.maxHeight !== b.maxHeight ||
     a.rings.length !== b.rings.length
   ) {
     return false;
@@ -245,28 +242,17 @@ export const CoachTip = ({
       }
 
       const above = below ? false : spaceAbove > spaceBelow;
-      // Высота — по содержимому; ограничиваем только экраном (шапка + панель).
-      const freeScreen = host.height - HEADER_SAFE - BAR_RESERVE;
-      // Строго под якорем: если места мало, текст скроллится, а не налезает.
-      const placedHeight = below
-        ? Math.min(height, Math.max(spaceBelow, 120))
-        : Math.min(height, freeScreen);
-
+      // Карточка всегда по содержимому: не ужимаем её ни при каких
+      // обстоятельствах. Если под якорем не хватает места — поднимаем её.
       const nextLayout: Layout = {
         top: above
-          ? Math.max(
-              HEADER_SAFE,
-              anchorRect.top - host.top - GAP - placedHeight,
-            )
-          // Под якорем, но не ниже панели шагов и не выше экрана.
+          ? Math.max(HEADER_SAFE, anchorRect.top - host.top - GAP - height)
           : clamp(
               anchorRect.bottom - host.top + GAP,
               PAD,
-              Math.max(PAD, bottomLimit - placedHeight),
+              Math.max(PAD, bottomLimit - height),
             ),
         left,
-        // Прокрутка внутри нужна, только если содержимое выше экрана.
-        maxHeight: placedHeight < height ? placedHeight : undefined,
         rings,
       };
       setLayout(previous =>
@@ -304,7 +290,6 @@ export const CoachTip = ({
           top: layout ? layout.top : -9999,
           left: layout ? layout.left : 0,
           // Ограничение ставим, только если содержимое правда не влезает.
-          maxHeight: layout?.maxHeight,
           visibility: layout ? 'visible' : 'hidden',
         }}
         role="note"

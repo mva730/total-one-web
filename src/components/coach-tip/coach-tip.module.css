@@ -51,8 +51,6 @@
 }
 
 .text {
-  min-height: 0;
-  overflow-y: auto;
   font-size: 14px;
   font-weight: 500;
   line-height: 1.4;
