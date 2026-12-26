@@ -87,23 +87,3 @@
     animation: none;
   }
 }
-
-/* Стрелка на подсвеченный элемент: повёрнутый квадрат, «вросший» в карточку. */
-.arrow {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  background: var(--tour-bg);
-  transform: rotate(45deg);
-  pointer-events: none;
-}
-
-/* Карточка выше якоря — хвостик смотрит вниз, на якорь. */
-.arrowDown {
-  bottom: -6px;
-}
-
-/* Карточка ниже якоря — хвостик смотрит вверх. */
-.arrowUp {
-  top: -6px;
-}

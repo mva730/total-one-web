@@ -18,8 +18,6 @@ type Rect = { top: number; left: number; width: number; height: number };
 type Layout = {
   top: number;
   left: number;
-  /** Смещение стрелки от левого края карточки. */
-  arrowX: number;
   /** Карточка выше якоря (стрелка вниз) или ниже него (стрелка вверх). */
   above: boolean;
   /** Рамки подсветки: одна или все видимые элементы по селектору. */
@@ -35,7 +33,6 @@ const isSameLayout = (a: Layout | null, b: Layout): boolean => {
   if (
     a.top !== b.top ||
     a.left !== b.left ||
-    a.arrowX !== b.arrowX ||
     a.above !== b.above ||
     a.rings.length !== b.rings.length
   ) {
@@ -216,7 +213,6 @@ export const CoachTip = ({
             PAD,
             Math.max(PAD, host.width - width - PAD),
           ),
-          arrowX: 0,
           above: true,
           rings,
         };
@@ -260,13 +256,6 @@ export const CoachTip = ({
             : spaceAbove > spaceBelow;
       // Карточка всегда по содержимому: не ужимаем её ни при каких
       // обстоятельствах. Если под якорем не хватает места — поднимаем её.
-      // Стрелка смотрит на центр подсвеченного, но не убегает из карточки.
-      const arrowX = clamp(
-        anchorRect.left - host.left + anchorRect.width / 2 - left,
-        18,
-        Math.max(18, width - 18),
-      );
-
       const nextLayout: Layout = {
         top: above
           ? Math.max(HEADER_SAFE, anchorRect.top - host.top - GAP - height)
@@ -276,7 +265,6 @@ export const CoachTip = ({
               Math.max(PAD, bottomLimit - height),
             ),
         left,
-        arrowX,
         above,
         rings,
       };
@@ -320,15 +308,6 @@ export const CoachTip = ({
         role="note"
         aria-label={title}
       >
-        {!centered && (
-          <span
-            className={`${styles.arrow} ${
-              layout?.above ? styles.arrowDown : styles.arrowUp
-            }`}
-            style={{ left: layout?.arrowX }}
-            aria-hidden="true"
-          />
-        )}
         {badge && <span className={styles.badge}>{badge}</span>}
         <h3 className={styles.title}>{title}</h3>
         <p className={styles.text}>{text}</p>
