@@ -240,19 +240,23 @@ export const Tour = () => {
         if (cancelled) return;
       }
 
-      // Свёрнутую панель внутри цели раскрываем сами — но только после того,
-      // как отрисовались действия шага (openFilters/openAccuracy), иначе
-      // увидим ещё старое «свёрнуто» и закроем панель обратно.
+      // Свёрнутую панель внутри цели раскрываем сами, но только если шаг не
+      // раскрывает её своим действием (openFilters) и ничего не доезжает:
+      // иначе из-за гонки с отрисовкой клик закроет только что открытую панель.
       await new Promise<void>(resolve => {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
       });
       if (cancelled) return;
 
-      const collapsed = step.target
-        ? document
-            .querySelector<HTMLElement>(step.target)
-            ?.querySelector<HTMLButtonElement>('[aria-expanded="false"]')
-        : null;
+      const opensPanel = (step.prepare ?? []).includes('openFilters');
+      const collapsed =
+        opensPanel || layoutAnimating()
+          ? null
+          : (step.target
+              ? document
+                  .querySelector<HTMLElement>(step.target)
+                  ?.querySelector<HTMLButtonElement>('[aria-expanded="false"]')
+              : null);
       collapsed?.click();
 
       // Один раз подводим цель к экрану, если она вне «рабочей» полосы.
