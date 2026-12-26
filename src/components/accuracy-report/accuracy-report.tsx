@@ -152,6 +152,7 @@ export const AccuracyReport = memo(
           className={styles.header}
           onClick={() => setIsExpanded(v => !v)}
           aria-expanded={isExpanded}
+          data-tour-reflow
         >
           <span className={styles.title}>
             {t('accuracy.title')}
@@ -193,6 +194,7 @@ export const AccuracyReport = memo(
                       type="button"
                       role="tab"
                       aria-selected={activeTab === tab.type}
+                      data-tour-reflow
                       className={`${styles.tab} ${
                         activeTab === tab.type ? styles.tabActive : ''
                       }`}

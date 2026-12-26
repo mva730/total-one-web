@@ -445,7 +445,12 @@ const MatchDetailsView = ({
       )}
 
       {/* data-tour — якорь шага «как анализируется матч». */}
-      <div className={styles.tabs} role="tablist" data-tour="match-tabs">
+      <div
+        className={styles.tabs}
+        role="tablist"
+        data-tour="match-tabs"
+        data-tour-reflow
+      >
         {tabs.map(t => (
           <button
             key={t.id}
@@ -483,6 +488,8 @@ const MatchDetailsView = ({
               className={styles.tableToggle}
               aria-expanded={showStats}
               onClick={() => setShowStats(v => !v)}
+              // Тур: свёртывание таблицы меняет вёрстку — подпись прячется.
+              data-tour-reflow
             >
               <span className={styles.tableTitle}>{tableTitle}</span>
               <span className={styles.tableAction}>

@@ -146,8 +146,6 @@ const MatchRowComponent = ({
       style={{ borderLeftColor: getLeagueColor(match.league.id, isTopLeague) }}
       role="button"
       tabIndex={0}
-      // Якорь для тура: клик по строке матча не прячет подпись шага.
-      data-tour-row
       onClick={handleSelect}
       onKeyDown={handleKeyDown}
       onPointerDown={pressOn}

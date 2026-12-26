@@ -218,6 +218,8 @@ const TopControlsComponent = ({
         className={styles.header}
         onClick={() => setIsExpanded(v => !v)}
         aria-expanded={isExpanded}
+        // Тур: после такого нажатия экран перекладывается — подпись прячется.
+        data-tour-reflow
       >
         <span className={styles.headerTitle}>{t('filters.title')}</span>
         <span className={styles.labels}>
