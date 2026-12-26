@@ -646,7 +646,8 @@ export const MatchesPage = () => {
   if (bootPhase !== 'ready') return <BootScreen />;
 
   return (
-    <div className={styles.page}>
+    // data-busy — сигнал онбордингу: пока данные грузятся, подпись не показываем.
+    <div className={styles.page} data-busy={loading ? 'true' : undefined}>
       <AppHeader
         mode={currentMode}
         count={filteredMatches.length}

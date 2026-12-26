@@ -240,8 +240,17 @@ export const Tour = () => {
     let timer: number | undefined;
     const scroller = document.querySelector('.list-scroll');
 
+    // Пока грузятся данные (смена даты, режима) — подпись не показываем.
+    const isBusy = () => !!document.querySelector('[data-busy="true"]');
+
     // Пересчёт по факту: якорь мог смениться, а вёрстка — съехать.
     const show = () => {
+      if (isBusy()) {
+        // Ждём завершения загрузки небольшими шагами, чтобы не пропустить момент.
+        scheduleShow(120);
+        return;
+      }
+
       setAnchor(previous => {
         const nextAnchor = resolveAnchor();
         return previous === nextAnchor ? previous : nextAnchor;
