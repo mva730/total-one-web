@@ -14,7 +14,7 @@
 		"typecheck": "tsc -b",
 		"typecheck:e2e": "tsc -p tsconfig.e2e.json",
 		"test:e2e": "playwright test",
-		"test:e2e:report": "playwright show-report allure-report",
+		"test:e2e:report": "playwright show-report",
 		"verify": "yarn lint && yarn typecheck && yarn typecheck:e2e && yarn test:e2e"
 	},
 	"dependencies": {

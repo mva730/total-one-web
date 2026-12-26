@@ -22,10 +22,6 @@ export const MENU_EMAIL_INPUT = 'menu-email-input';
 export const MENU_SEND_CODE = 'menu-send-code';
 export const MENU_PD_CONSENT = 'menu-pd-consent';
 export const MENU_SIGNED_IN = 'menu-signed-in';
-export const MENU_LOCALE_RU = 'menu-locale-ru';
-export const MENU_LOCALE_EN = 'menu-locale-en';
-export const MENU_THEME_LIGHT = 'menu-theme-light';
-export const MENU_THEME_DARK = 'menu-theme-dark';
 
 // Нижнее меню режимов и полоса дат
 export const BOTTOM_NAV = 'bottom-nav';
@@ -45,16 +41,12 @@ export const LEAGUE_HEADER = 'league-header';
 
 // Фильтры
 export const FILTERS_PANEL = 'filters-panel';
-export const FILTERS_TOGGLE = 'filters-toggle';
-export const FILTERS_THRESHOLD = 'filters-threshold';
 
 // Экран матча
-export const MATCH_PAGE = 'match-page';
 export const MATCH_TABS = 'match-tabs';
 export const MATCH_TAB = 'match-tab';
 export const MATCH_STATS = 'match-stats';
 export const MATCH_STATS_TOGGLE = 'match-stats-toggle';
-export const MATCH_HISTORY_ROW = 'match-history-row';
 
 // Отчёт точности
 export const ACCURACY_REPORT = 'accuracy-report';

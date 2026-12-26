@@ -10,11 +10,8 @@ const ACTION_DELAY_MS = 500;
 export class BasePage {
 	readonly page: Page;
 
-	protected readonly root: Locator;
-
 	constructor(page: Page) {
 		this.page = page;
-		this.root = page.locator('.app-shell');
 	}
 
 	/** Открывает путь приложения относительно базового URL. */

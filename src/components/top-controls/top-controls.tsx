@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { usePremium } from '../../stores/premium';
 import type { SortOrder, SortType } from '../../shared/types';
-import { FILTERS_PANEL, FILTERS_TOGGLE } from '../../shared/constants/testids';
+import { FILTERS_PANEL } from '../../shared/constants/testids';
 import styles from './top-controls.module.css';
 import type { TopControlsProps } from './top-controls.types';
 import { TOP_CONTROL_THRESHOLDS as THRESHOLDS } from './top-controls.types';
@@ -235,7 +235,6 @@ const TopControlsComponent = ({
 			<button
 				type="button"
 				className={styles.header}
-				data-testid={FILTERS_TOGGLE}
 				onClick={() => setIsExpanded((v) => !v)}
 				aria-expanded={isExpanded}
 				// Тур: после такого нажатия экран перекладывается — подпись прячется.

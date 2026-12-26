@@ -6,7 +6,6 @@ import {
 	TOUR_EXIT,
 	TOUR_NEXT,
 	TOUR_RING,
-	TOUR_TEXT,
 	TOUR_TITLE,
 } from '../../../common/constants/testids';
 import { BasePage } from './base.page';
@@ -16,7 +15,6 @@ export class TourPage extends BasePage {
 	readonly card: Locator;
 	readonly badge: Locator;
 	readonly title: Locator;
-	readonly text: Locator;
 	readonly rings: Locator;
 	readonly exitButton: Locator;
 	readonly backButton: Locator;
@@ -28,7 +26,6 @@ export class TourPage extends BasePage {
 		this.card = this.page.getByTestId(TOUR_CARD);
 		this.badge = this.page.getByTestId(TOUR_BADGE);
 		this.title = this.page.getByTestId(TOUR_TITLE);
-		this.text = this.page.getByTestId(TOUR_TEXT);
 		this.rings = this.page.getByTestId(TOUR_RING);
 		this.exitButton = this.page.getByTestId(TOUR_EXIT);
 		this.backButton = this.page.getByTestId(TOUR_BACK);
