@@ -30,25 +30,24 @@ test.describe('Негативные E2E-тесты онбординга', () => 
 		});
 	});
 
-	test('Нижнее меню заблокировано, кроме текущего режима', async () => {
-		await step('Проверяем кнопки режимов', async () => {
-			await expect(
-				ctx.matches.navLive,
-				'Кнопка LIVE недоступна',
-			).toBeDisabled();
-			await expect(
-				ctx.matches.navAccuracy,
-				'Кнопка «Точность» недоступна',
-			).toBeDisabled();
-			await expect(
-				ctx.matches.navFavourites,
-				'Кнопка «Мои игры» недоступна',
-			).toBeDisabled();
-			await expect(
-				ctx.matches.navSchedule,
-				'Текущий режим остаётся доступным',
-			).toBeEnabled();
+	test('Нижнее меню заблокировано во время тура', async () => {
+		await step('Нажимаем LIVE', async () => {
+			await ctx.matches.pressNavLive();
 		});
+
+		await step(
+			'Режим не сменился, навигация помечена заблокированной',
+			async () => {
+				const locked = await ctx.matches.isNavLocked();
+
+				expect(ctx.matches.currentPath(), 'Остались на расписании').toBe('/');
+				expect(locked, 'Навигация помечена как заблокированная').toBe(true);
+				await expect(
+					ctx.tour.badge,
+					'Шаг онбординга не изменился',
+				).toContainText('Шаг 2 из 7');
+			},
+		);
 	});
 
 	test('Меню доступно во время тура', async () => {

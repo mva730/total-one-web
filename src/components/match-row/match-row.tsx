@@ -157,6 +157,7 @@ const MatchRowComponent = ({
 			role="button"
 			tabIndex={0}
 			data-testid={MATCH_ROW}
+			data-tour-nav
 			data-fixture-id={match.fixture.id}
 			onClick={handleSelect}
 			onKeyDown={handleKeyDown}

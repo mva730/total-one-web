@@ -47,8 +47,16 @@ interface PremiumState {
 
 	refreshStatus: () => Promise<boolean>;
 	poll: () => Promise<void>;
-	requestCode: (email: string, locale: Locale) => Promise<boolean>;
-	verifyCode: (email: string, code: string) => Promise<boolean>;
+	requestCode: (
+		email: string,
+		locale: Locale,
+		pdConsent?: boolean,
+	) => Promise<boolean>;
+	verifyCode: (
+		email: string,
+		code: string,
+		pdConsent?: boolean,
+	) => Promise<boolean>;
 	loadPlan: () => Promise<void>;
 	/** Создаёт платёж на языке приложения и уводит на оплату ЮKassa. */
 	pay: (locale: Locale) => Promise<boolean>;
@@ -133,10 +141,14 @@ export const usePremium = create<PremiumState>((set) => ({
 		});
 	},
 
-	requestCode: async (email: string, locale: Locale) => {
+	requestCode: async (email: string, locale: Locale, pdConsent = false) => {
 		// Старую ошибку не сбрасываем: она исчезнет только после успешного ответа.
 		set({ isLoading: true });
-		const result = await requestLoginCode(email.trim().toLowerCase(), locale);
+		const result = await requestLoginCode(
+			email.trim().toLowerCase(),
+			locale,
+			pdConsent,
+		);
 
 		if (!result.ok) {
 			const retryAfter = result.data?.retry_after;
@@ -185,12 +197,13 @@ export const usePremium = create<PremiumState>((set) => ({
 		return true;
 	},
 
-	verifyCode: async (email: string, code: string) => {
+	verifyCode: async (email: string, code: string, pdConsent = false) => {
 		// Старую ошибку не сбрасываем: она висит, пока код не станет верным.
 		set({ isLoading: true });
 		const result = await verifyLoginCode(
 			email.trim().toLowerCase(),
 			code.trim(),
+			pdConsent,
 		);
 
 		if (!result.ok) {

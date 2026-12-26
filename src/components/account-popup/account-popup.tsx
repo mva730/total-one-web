@@ -297,7 +297,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
 		autoSubmittedRef.current = code;
 		void (async () => {
-			const ok = await runWithSpinner(() => verifyCode(emailInput, code));
+			const ok = await runWithSpinner(() => verifyCode(emailInput, code, true));
 			if (ok) {
 				return;
 			}
@@ -411,7 +411,9 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 			usePremium.setState({ error: 'invalid_email' });
 			return;
 		}
-		const ok = await runWithSpinner(() => requestCode(normalized, locale));
+		const ok = await runWithSpinner(() =>
+			requestCode(normalized, locale, true),
+		);
 		if (!ok) {
 			return;
 		}
@@ -431,7 +433,9 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 		if (cooldownActive) {
 			return;
 		}
-		const ok = await runWithSpinner(() => requestCode(emailInput, locale));
+		const ok = await runWithSpinner(() =>
+			requestCode(emailInput, locale, true),
+		);
 		if (!ok) {
 			return;
 		}
@@ -530,7 +534,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 			return;
 		}
 
-		const ok = await runWithSpinner(() => verifyCode(emailInput, code));
+		const ok = await runWithSpinner(() => verifyCode(emailInput, code, true));
 		if (ok) {
 			return;
 		}

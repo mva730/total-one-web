@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { useTourStore } from '../../stores/tour';
 import { CoachTip } from '../coach-tip/coach-tip';
@@ -25,6 +25,40 @@ const TOP_SAFE = 96;
 const BOTTOM_SAFE = 96;
 
 /**
+ * Единственное состояние показа подсказки: все решения «показать/спрятать»
+ * проходят через редьюсер, а не через набор флагов в разных эффектах.
+ */
+type TourView = {
+	anchor: HTMLElement | null;
+	ready: boolean;
+	hidden: boolean;
+};
+
+type TourViewAction =
+	| { type: 'hide' }
+	| { type: 'show'; anchor: HTMLElement | null; ready?: boolean }
+	| { type: 'reanchor'; anchor: HTMLElement };
+
+const INITIAL_VIEW: TourView = { anchor: null, ready: false, hidden: true };
+
+const viewReducer = (state: TourView, action: TourViewAction): TourView => {
+	switch (action.type) {
+		case 'hide':
+			return { anchor: null, ready: false, hidden: true };
+
+		case 'show':
+			return {
+				anchor: action.anchor,
+				ready: action.ready ?? state.ready,
+				hidden: false,
+			};
+
+		case 'reanchor':
+			return { ...state, anchor: action.anchor };
+	}
+};
+
+/**
  * Сценарий-онбординг: сам переводит приложение на нужный экран и подсвечивает
  * элемент подписью. Управление — в нижней панели (шаг, «Назад», «Далее»,
  * «Пропустить»); интерфейс не блокируется, поэтому всё можно потрогать.
@@ -39,11 +73,22 @@ export const Tour = () => {
 	const prev = useTourStore((s) => s.prev);
 	const stop = useTourStore((s) => s.stop);
 
-	const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+	// Пока тур идёт, на <html> висит класс: по нему CSS приглушает навигацию.
+	useEffect(() => {
+		if (status !== 'running') {
+			return;
+		}
+
+		const root = document.documentElement;
+		root.classList.add('tour-locked');
+
+		return () => root.classList.remove('tour-locked');
+	}, [status]);
+
+	const [view, dispatch] = useReducer(viewReducer, INITIAL_VIEW);
+	const { anchor } = view;
 	/** Повтор шага, если цель так и не появилась (например, матч не загрузился). */
 	const [attempt, setAttempt] = useState(0);
-	/** Центрированный шаг показываем сразу после подготовки, без якоря. */
-	const [ready, setReady] = useState(false);
 	/** Растёт после скролла/нажатия: заставляет карточку пересчитать позицию. */
 	const [revision, setRevision] = useState(0);
 	const busy = useTourStore((s) => s.busy);
@@ -159,7 +204,7 @@ export const Tour = () => {
 			const next = resolveAnchor();
 
 			if (next) {
-				setAnchor(next);
+				dispatch({ type: 'reanchor', anchor: next });
 			}
 		});
 		observer.observe(document.body, { childList: true, subtree: true });
@@ -182,8 +227,7 @@ export const Tour = () => {
 	// карточку-приветствие), а как только загрузка снялась — показываем снова.
 	useEffect(() => {
 		if (busy) {
-			setAnchor((previous) => (previous === null ? previous : null));
-			setReady(false);
+			dispatch({ type: 'hide' });
 			return;
 		}
 
@@ -193,7 +237,7 @@ export const Tour = () => {
 		}
 
 		if (!TOUR_STEPS[state.index]?.target) {
-			setReady(true);
+			dispatch({ type: 'show', anchor: null, ready: true });
 			stopWaitingRef.current?.();
 			return;
 		}
@@ -201,7 +245,7 @@ export const Tour = () => {
 		// Сброс прокрутки пришедшим списком — не пользовательский скролл.
 		ignoreScrollUntil.current = performance.now() + 500;
 
-		setAnchor(resolveRef.current());
+		dispatch({ type: 'show', anchor: resolveRef.current() });
 		setRevision((value) => value + 1);
 		// Экран уже готов — аварийный пропуск шага не нужно.
 		stopWaitingRef.current?.();
@@ -228,8 +272,7 @@ export const Tour = () => {
 		let observer: MutationObserver | null = null;
 		let resizeObserver: ResizeObserver | null = null;
 
-		setAnchor(null);
-		setReady(false);
+		dispatch({ type: 'hide' });
 
 		/** Доезжает ли ещё вёрстка: анимации панели фильтров или самой цели. */
 		const layoutAnimating = () => {
@@ -284,7 +327,7 @@ export const Tour = () => {
 			}
 
 			if (centered) {
-				setReady(true);
+				dispatch({ type: 'show', anchor: null, ready: true });
 				stopWaiting();
 				return;
 			}
@@ -294,7 +337,7 @@ export const Tour = () => {
 				return;
 			}
 
-			setAnchor(nextAnchor);
+			dispatch({ type: 'show', anchor: nextAnchor });
 			setRevision((value) => value + 1);
 			stopWaiting();
 		};
@@ -430,15 +473,13 @@ export const Tour = () => {
 
 				// Центрированная карточка не привязана к элементу — просто показываем.
 				if (centered) {
-					setReady(true);
+					dispatch({ type: 'show', anchor: null, ready: true });
 					return;
 				}
 
 				const nextAnchor = resolveAnchor();
 				if (nextAnchor) {
-					setAnchor((previous) =>
-						previous === nextAnchor ? previous : nextAnchor,
-					);
+					dispatch({ type: 'show', anchor: nextAnchor });
 					setRevision((value) => value + 1);
 					return;
 				}
@@ -456,10 +497,7 @@ export const Tour = () => {
 			show(delay, SHOW_RETRIES);
 		};
 
-		const hideNow = () => {
-			setAnchor((previous) => (previous === null ? previous : null));
-			setReady(false);
-		};
+		const hideNow = () => dispatch({ type: 'hide' });
 
 		// Пользователь начал двигать список — прячем, 300 мс это только фолбэк
 		// на случай, если события «всё устоялось» не будет.
@@ -481,6 +519,13 @@ export const Tour = () => {
 		// лигам, строкам матчей и порогам подпись не убирают.
 		const handleClick = (event: Event) => {
 			const target = event.target;
+			// Навигация на время тура заблокирована: элементы помечены data-tour-nav.
+			// Один обработчик на всё приложение вместо флагов в компонентах.
+			if (target instanceof Element && target.closest('[data-tour-nav]')) {
+				event.preventDefault();
+				event.stopPropagation();
+				return;
+			}
 			// Клики по самому туру (карточка, панель) ничего не прячут.
 			if (target instanceof Element && target.closest('[data-tour-ui]')) {
 				return;
@@ -580,7 +625,8 @@ export const Tour = () => {
 
 	// Навигация на время тура заблокирована, поэтому экран шага не теряется:
 	// показываем карточку, как только экран не грузится.
-	const cardVisible = !busy && (centered ? ready : !!anchor);
+	const cardVisible =
+		!busy && !view.hidden && (centered ? view.ready : !!view.anchor);
 
 	return (
 		<>

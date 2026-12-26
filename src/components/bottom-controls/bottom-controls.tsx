@@ -41,7 +41,6 @@ export const BottomControls = ({
 	onShowAllMatches,
 	onShowAccuracy,
 	error = false,
-	tourActive = false,
 }: BottomControlsProps) => {
 	const { t } = useI18n();
 	const theme = useSettingsStore((s) => s.theme);
@@ -130,11 +129,11 @@ export const BottomControls = ({
 					key={type}
 					type="button"
 					className={`${styles.button} ${active ? styles.active : ''}`}
-					// На время онбординга навигация заблокирована: активный режим
-					// (мы уже здесь) остаётся доступным, остальные кнопки — нет.
-					disabled={error || (tourActive && (type === 'expand' || !active))}
+					disabled={error}
 					aria-current={active ? 'page' : undefined}
 					data-testid={bottomNavTestId(type)}
+					// Тур блокирует навигацию одним обработчиком по этому атрибуту.
+					data-tour-nav
 					onClick={onClick}
 				>
 					<img className={styles.icon} src={icon} alt="" loading="lazy" />

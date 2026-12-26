@@ -551,7 +551,7 @@ export const MatchesPage = () => {
 				if (location.pathname === `/match/${match.fixture.id}`) {
 					return;
 				}
-				await handleSelectMatch(match, { fromTour: true });
+				await handleSelectMatch(match);
 			},
 			backToList: () => {
 				if (location.pathname !== '/') {
@@ -732,7 +732,6 @@ export const MatchesPage = () => {
 							availableDates={availableDates}
 							selectedDate={selectedDate}
 							onSelectDate={(date) => void handleDateChange(date)}
-							locked={isTourRunning}
 						/>
 					)}
 
@@ -822,7 +821,6 @@ export const MatchesPage = () => {
 					onShowFavourites={handleShowFavourites}
 					onShowAllMatches={handleShowSchedule}
 					onShowAccuracy={() => void handleShowAccuracy()}
-					tourActive={isTourRunning}
 				/>
 			)}
 

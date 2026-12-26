@@ -42,6 +42,18 @@ export class MatchesPage extends BasePage {
 		await this.leagueHeaders.first().waitFor({ state: 'visible' });
 	}
 
+	/** Нажимает LIVE (во время тура клик должен быть заблокирован). */
+	async pressNavLive(): Promise<void> {
+		await this.clickAction(this.navLive);
+	}
+
+	/** Признак того, что тур пометил навигацию как заблокированную. */
+	async isNavLocked(): Promise<boolean> {
+		return this.page
+			.locator('html')
+			.evaluate((element) => element.classList.contains('tour-locked'));
+	}
+
 	/** Раскрывает все лиги, чтобы в списке появились строки матчей. */
 	async expandLeagues(): Promise<void> {
 		await this.clickAction(this.navExpand);

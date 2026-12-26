@@ -40,9 +40,14 @@ export class TourContext {
 
 	/**
 	 * Открывает приложение в состоянии «пользователь уже видел дисклеймер и
-	 * онбординг», входит тестовым логином и раскрывает лиги.
+	 * онбординг» и раскрывает лиги. По умолчанию входит тестовым логином ещё
+	 * до загрузки, чтобы первый же запрос к API шёл без лимитов.
 	 */
-	async openApp(): Promise<void> {
+	async openApp(options: { login?: boolean } = {}): Promise<void> {
+		if (options.login ?? true) {
+			await this.loginViaApi();
+		}
+
 		await this.matches.page.addInitScript((flags) => {
 			for (const [key, value] of Object.entries(flags)) {
 				localStorage.setItem(
@@ -63,20 +68,14 @@ export class TourContext {
 		}
 
 		await this.matches.waitForMatches();
-		await this.loginAsTestUser();
 		await this.matches.expandLeagues();
 	}
 
-	/** Входит тестовым логином, чтобы не попадать в лимит запросов API. */
-	async loginAsTestUser(): Promise<void> {
+	/** Вход тестовым логином через меню: проверяет и форму, и согласие. */
+	async loginFromMenu(): Promise<void> {
 		await this.matches.menuButton.click();
 		await this.menu.waitForOpen();
 		await this.menu.login(TEST_LOGIN);
-
-		if (await this.menu.dialog.isVisible()) {
-			await this.menu.closeButton.click();
-			await this.menu.dialog.waitFor({ state: 'hidden' });
-		}
 	}
 
 	/** Запускает онбординг из меню (кнопка «Запустить онбординг»). */
@@ -113,6 +112,24 @@ export class TourContext {
 		for (let index = 1; index <= count; index += 1) {
 			await this.tour.next();
 			await this.tour.waitForStep(start + index);
+		}
+	}
+
+	/**
+	 * Открывает сессию тестового логина прямо через API: cookie остаются в
+	 * контексте браузера, поэтому приложение сразу грузит данные без лимитов.
+	 */
+	private async loginViaApi(): Promise<void> {
+		const response = await this.matches.page
+			.context()
+			.request.post('/auth/request-code', {
+				data: { email: TEST_LOGIN, locale: 'ru', pd_consent: true },
+			});
+
+		if (!response.ok()) {
+			throw new Error(
+				`Тестовый логин ${TEST_LOGIN} недоступен: ${response.status()}`,
+			);
 		}
 	}
 }

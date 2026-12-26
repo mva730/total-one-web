@@ -13,8 +13,6 @@ export interface BottomControlsProps {
 	onShowAccuracy?: () => void;
 
 	error?: boolean;
-	/** Идёт онбординг: сворачивание/разворачивание лиг недоступно. */
-	tourActive?: boolean;
 }
 
 export type BottomButtonType =

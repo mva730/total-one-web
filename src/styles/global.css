@@ -335,3 +335,12 @@ a {
 	border: 0;
 	white-space: nowrap;
 }
+
+/* Онбординг: навигация заблокирована. Клики гасит тур (data-tour-nav),
+ * здесь только вид: приглушаем элементы управления, строки матчей не трогаем. */
+.tour-locked nav [data-tour-nav],
+.tour-locked header button[data-tour-nav],
+.tour-locked [data-testid='date-item'] {
+	opacity: 0.45;
+	cursor: default;
+}

@@ -15,7 +15,6 @@ export const DateSelector = ({
 	onSelectDate,
 	today,
 	currentMode,
-	locked = false,
 }: DateSelectorProps) => {
 	const { t, locale } = useI18n();
 	const containerRef = useRef<HTMLDivElement>(null);
@@ -100,11 +99,10 @@ export const DateSelector = ({
 							role="tab"
 							aria-selected={isSelected}
 							data-testid={DATE_ITEM}
+							data-tour-nav
 							data-date={date}
-							disabled={isSelected || locked}
-							className={`${styles.item} ${isSelected ? styles.selected : ''} ${
-								locked && !isSelected ? styles.locked : ''
-							}`}
+							disabled={isSelected}
+							className={`${styles.item} ${isSelected ? styles.selected : ''}`}
 							ref={(el) => {
 								if (el) {
 									itemRefs.current.set(date, el);

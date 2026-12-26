@@ -115,16 +115,25 @@ export const getStatus = () => request<StatusResponse>('/auth/status');
 export const pollStatus = () =>
 	request<StatusResponse>('/auth/poll', { method: 'POST' });
 
-export const requestLoginCode = (email: string, locale: string) =>
+export const requestLoginCode = (
+	email: string,
+	locale: string,
+	pdConsent = false,
+) =>
 	request<BasicResponse>('/auth/request-code', {
 		method: 'POST',
-		data: { email, locale },
+		// Согласие на обработку персональных данных фиксируется на сервере.
+		data: { email, locale, pd_consent: pdConsent },
 	});
 
-export const verifyLoginCode = (email: string, code: string) =>
+export const verifyLoginCode = (
+	email: string,
+	code: string,
+	pdConsent = false,
+) =>
 	request<BasicResponse>('/auth/verify-code', {
 		method: 'POST',
-		data: { email, code },
+		data: { email, code, pd_consent: pdConsent },
 	});
 
 /** Цена и срок подписки — показываем их на кнопке оплаты. */
