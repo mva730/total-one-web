@@ -22,6 +22,8 @@ export type TourStep = {
   prepare?: Array<keyof TourActions>;
   /** Подсветить все видимые элементы по селектору (false — без рамок). */
   ring?: string | false;
+  /** Круглая подсветка (для круглых кнопок вроде меню). */
+  ringCircle?: boolean;
   /** Одна общая рамка вокруг всех найденных элементов, а не по каждой. */
   ringUnion?: boolean;
   /** Якорь — третий сверху матч, который виден на экране. */
@@ -104,6 +106,8 @@ export const TOUR_STEPS: TourStep[] = [
     target: '[data-tour="account-button"]',
     title: 'tour.menuTitle',
     text: 'tour.menuText',
+    // Кнопка меню круглая — и подсветка круглая.
+    ringCircle: true,
     // Отчёт точности закрываем: меню ищем на обычном расписании дня тура.
     prepare: ['backToList', 'goToTourDay'],
   },

@@ -15,6 +15,11 @@
     0 0 10px 1px rgba(47, 128, 237, 0.6);
 }
 
+/* Круглая подсветка: кнопки-иконки вроде меню. */
+.holeCircle {
+  border-radius: 50%;
+}
+
 .tip {
   position: absolute;
   z-index: 60;

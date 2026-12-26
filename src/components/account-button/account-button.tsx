@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useI18n } from '../../i18n';
 import { usePremium } from '../../stores/premium';
-import { useTourStore } from '../../stores/tour';
 import { AccountPopup } from '../account-popup/account-popup';
 import styles from './account-button.module.css';
 
@@ -9,8 +8,6 @@ import styles from './account-button.module.css';
 export const AccountButton = () => {
   const { t } = useI18n();
   const isPremium = usePremium(s => s.isPremium);
-  // На время онбординга меню не открываем: оно перекроет подпись шага.
-  const tourRunning = useTourStore(s => s.status === 'running');
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -22,7 +19,6 @@ export const AccountButton = () => {
         }`}
         data-tour="account-button"
         onClick={() => setIsOpen(true)}
-        disabled={tourRunning}
         aria-label={t('account.menuTitle')}
         aria-haspopup="dialog"
       >

@@ -61,6 +61,8 @@ type CoachTipProps = {
   ringSelector?: string | false;
   /** Одна рамка вокруг всех найденных элементов (общий прямоугольник). */
   ringUnion?: boolean;
+  /** Круглая подсветка вместо прямоугольной (круглые кнопки). */
+  ringCircle?: boolean;
   /** Где ставить карточку относительно якоря (по умолчанию — где больше места). */
   place?: 'above' | 'below';
   /** Счётчик от тура: меняется — пересчитываем позицию (после скролла/нажатий). */
@@ -83,6 +85,7 @@ export const CoachTip = ({
   text,
   ringSelector,
   ringUnion = false,
+  ringCircle = false,
   place,
   revision = 0,
   badge,
@@ -293,7 +296,7 @@ export const CoachTip = ({
         <div
           // Рамки однотипные и пересчитываются при показе — ключ по порядку.
           key={index}
-          className={styles.hole}
+          className={`${styles.hole} ${ringCircle ? styles.holeCircle : ''}`}
           style={{
             top: ring.top,
             left: ring.left,
