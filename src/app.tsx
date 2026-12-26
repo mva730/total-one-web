@@ -28,10 +28,9 @@ const MATCH_ROUTE = '/match/:id';
 /** '/' для totalone.pro, '/web' для превью (см. VITE_BASE_PATH). */
 const BASENAME = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
-/** Disclaimer — модалка уровня приложения: она не должна попадать под inert
- *  списка, когда экран матча открыт слоем. Онбординг отключён: компонент и
- *  тексты лежат в репозитории, но к приложению не подключены — его заменит
- *  интерактивный тур (см. components/onboarding). */
+/* Disclaimer — модалка уровня приложения: она не должна попадать под inert
+ *  списка, когда экран матча открыт слоем. Сценарный онбординг (тур) стартует
+ *  после неё — см. components/tour. */
 const DisclaimerGate = () => {
   const { isInitialLoadComplete } = useMatchesContext();
   const startTour = useTourStore(s => s.start);
