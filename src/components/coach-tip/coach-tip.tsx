@@ -58,6 +58,8 @@ type CoachTipProps = {
   ringSelector?: string | false;
   /** Одна рамка вокруг всех найденных элементов (общий прямоугольник). */
   ringUnion?: boolean;
+  /** Ставить карточку строго под якорем (для шага с первым матчем списка). */
+  below?: boolean;
   /** Счётчик от тура: меняется — пересчитываем позицию (после скролла/нажатий). */
   revision?: number;
   /** Счётчик шага над заголовком. */
@@ -78,6 +80,7 @@ export const CoachTip = ({
   text,
   ringSelector,
   ringUnion = false,
+  below = false,
   revision = 0,
   badge,
   footer,
@@ -236,10 +239,13 @@ export const CoachTip = ({
         }
       }
 
-      const above = spaceAbove > spaceBelow;
+      const above = below ? false : spaceAbove > spaceBelow;
       // Высота — по содержимому; ограничиваем только экраном (шапка + панель).
       const freeScreen = host.height - HEADER_SAFE - BAR_RESERVE;
-      const placedHeight = Math.min(height, freeScreen);
+      // Строго под якорем: если места мало, текст скроллится, а не налезает.
+      const placedHeight = below
+        ? Math.min(height, Math.max(spaceBelow, 120))
+        : Math.min(height, freeScreen);
 
       const nextLayout: Layout = {
         top: above
@@ -247,7 +253,12 @@ export const CoachTip = ({
               HEADER_SAFE,
               anchorRect.top - host.top - GAP - placedHeight,
             )
-          : anchorRect.bottom - host.top + GAP,
+          // Под якорем, но не ниже панели шагов и не выше экрана.
+          : clamp(
+              anchorRect.bottom - host.top + GAP,
+              PAD,
+              Math.max(PAD, bottomLimit - placedHeight),
+            ),
         left,
         // Прокрутка внутри нужна, только если содержимое выше экрана.
         maxHeight: placedHeight < height ? placedHeight : undefined,
@@ -261,7 +272,7 @@ export const CoachTip = ({
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [anchor, centered, ringSelector, ringUnion, revision, localRevision]);
+  }, [anchor, centered, ringSelector, ringUnion, below, revision, localRevision]);
 
   return (
     <>

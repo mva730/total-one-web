@@ -3,7 +3,7 @@ import { useI18n } from '../../i18n';
 import { useTourStore } from '../../stores/tour';
 import { CoachTip } from '../coach-tip/coach-tip';
 import styles from './tour.module.css';
-import { isScrollGuarded } from './scroll-guard';
+import { guardScroll, isScrollGuarded } from './scroll-guard';
 import { TOUR_STEPS } from './tour-steps';
 
 /** Сколько ждём появления цели шага, прежде чем тихо его пропустить. */
@@ -65,33 +65,16 @@ export const Tour = () => {
 
     const vh = window.innerHeight;
 
-    if (step.dynamic === 'firstVisible') {
-      const nodes = Array.from(
-        document.querySelectorAll<HTMLElement>(target),
-      );
-
-      for (const node of nodes) {
-        // Проверяем строку матча целиком: подпись не должна цепляться к
-        // строке, которая видна наполовину или зажата под залипшим заголовком.
-        const row = node.closest<HTMLElement>('[role="button"]') ?? node;
-        const rect = row.getBoundingClientRect();
-        if (rect.height < 40) continue;
-        if (rect.top < TOP_SAFE) continue;
-        if (rect.bottom > vh - BOTTOM_SAFE) continue;
-
-        const cx = rect.left + rect.width / 2;
-        const probes = [
-          document.elementFromPoint(cx, rect.top + 3),
-          document.elementFromPoint(cx, rect.bottom - 3),
-        ];
-        const fullyVisible = probes.every(
-          probe => !!probe && (row === probe || row.contains(probe)),
-        );
-        if (!fullyVisible) continue;
-
-        return node;
-      }
-      return null;
+    // Первый матч первой лиги: берём первый в разметке, а не первый видимый —
+    // подпись должна стоять под началом списка. Если начало уехало за экран
+    // (список прокрутили), подпись не показываем.
+    if (step.dynamic === 'first') {
+      const element = document.querySelector<HTMLElement>(target);
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return null;
+      if (rect.bottom <= TOP_SAFE || rect.top >= vh - BOTTOM_SAFE) return null;
+      return element;
     }
 
     const element = document.querySelector<HTMLElement>(target);
@@ -114,6 +97,21 @@ export const Tour = () => {
 
   /** После загрузки список сам сбрасывает прокрутку — не считаем это скроллом. */
   const ignoreScrollUntil = useRef(0);
+
+  /**
+   * Шаг «первый матч первой лиги» живёт в начале списка: прокрутка списка
+   * должна стоять в нуле. Возвращает true, если её пришлось поправить —
+   * тогда показ нужно повторить (свёртывание фильтров над списком сдвигает
+   * scrollTop из-за browser scroll anchoring).
+   */
+  const pinListTop = useCallback((): boolean => {
+    if (step?.dynamic !== 'first') return false;
+    const scroller = document.querySelector<HTMLElement>('.list-scroll');
+    if (!scroller || scroller.scrollTop === 0) return false;
+    guardScroll();
+    scroller.scrollTop = 0;
+    return true;
+  }, [step]);
 
   /** Актуальный резолвер якоря для эффекта загрузки. */
   const resolveRef = useRef(resolveAnchor);
@@ -155,17 +153,44 @@ export const Tour = () => {
     setAnchor(null);
     setReady(false);
 
+    // Шаг про начало списка: пока он активен, отключаем scroll anchoring —
+    // иначе свёртывание фильтров над списком сдвигает scrollTop и карточка
+    // оказывается не под первым матчем.
+    const scrollerEl =
+      step.dynamic === 'first'
+        ? document.querySelector<HTMLElement>('.list-scroll')
+        : null;
+    if (scrollerEl) scrollerEl.style.overflowAnchor = 'none';
+
     // Показываем якорь и один раз пересчитываем его после анимаций вёрстки
     // (например, сворачивание фильтров при возврате на шаг назад) — иначе
     // рамки остаются на старых местах.
+    let topFixes = 0;
     const showAnchor = () => {
+      // Список должен стоять в начале, иначе карточка окажется не под первым
+      // матчем — поправляем прокрутку и пересчитываем ещё раз.
+      if (topFixes < 3 && pinListTop()) {
+        topFixes += 1;
+        requestAnimationFrame(() => {
+          if (!cancelled) showAnchor();
+        });
+        return;
+      }
       // Уже показанную карточку пустой якорь не гасит: вёрстка могла ещё
       // меняться (панель раскрывается) — просто оставляем подпись как есть.
       const nextAnchor = resolveAnchor();
       if (nextAnchor) setAnchor(nextAnchor);
       if (settleTimer) window.clearTimeout(settleTimer);
       settleTimer = window.setTimeout(() => {
-        if (!cancelled) setRevision(value => value + 1);
+        if (cancelled) return;
+        // Финальная сверка начала списка: анимации схлопывания панелей
+        // успевают сдвинуть прокрутку уже после первого показа.
+        if (topFixes < 3 && pinListTop()) {
+          topFixes += 1;
+          showAnchor();
+          return;
+        }
+        setRevision(value => value + 1);
       }, 350);
     };
 
@@ -251,6 +276,22 @@ export const Tour = () => {
         return;
       }
 
+      // Шаг «первый матч первой лиги»: список должен стоять в начале, иначе
+      // карточка окажется не под первым матчем. Ставим до поиска цели.
+      if (step.dynamic === 'first') {
+        const scroller = document.querySelector<HTMLElement>('.list-scroll');
+        if (scroller && scroller.scrollTop !== 0) {
+          guardScroll();
+          scroller.scrollTo({ top: 0 });
+          await new Promise<void>(resolve => {
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => resolve()),
+            );
+          });
+          if (cancelled) return;
+        }
+      }
+
       // Один раз подводим цель к экрану, если она вне «рабочей» полосы.
       // Дальше подпись за прокруткой не гоняется — иначе откатывала бы её.
       const target = step.target
@@ -270,8 +311,9 @@ export const Tour = () => {
       cancelled = true;
       if (timer) window.clearTimeout(timer);
       if (settleTimer) window.clearTimeout(settleTimer);
+      if (scrollerEl) scrollerEl.style.overflowAnchor = '';
     };
-  }, [step, actions, index, isLast, next, finish, resolveAnchor]);
+  }, [step, actions, index, isLast, next, finish, resolveAnchor, pinListTop]);
 
   // Прокрутка и нажатия: подпись сразу убираем, а показываем снова, когда
   // вёрстка устоялась. Ждём реальные события (scrollend, transitionend,
@@ -401,7 +443,7 @@ export const Tour = () => {
       scroller?.removeEventListener('scrollend' as string, handleSettled);
       window.removeEventListener('transitionend', handleTransitionEnd, true);
     };
-  }, [step, resolveAnchor]);
+  }, [step, resolveAnchor, pinListTop]);
 
   useEffect(() => {
     if (!step) return;
@@ -429,6 +471,7 @@ export const Tour = () => {
           text={t(step.text)}
           ringSelector={step.ring}
           ringUnion={step.ringUnion}
+          below={step.below}
           revision={revision}
           footer={
             <>
