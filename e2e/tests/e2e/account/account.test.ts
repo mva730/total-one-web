@@ -25,10 +25,7 @@ test.describe('Позитивные E2E-тесты входа', () => {
 				ctx.menu.signedInBlock,
 				'Блок аккаунта после входа',
 			).toBeVisible();
-			await expect(
-				ctx.menu.emailInput,
-				'Форма входа скрыта',
-			).toHaveCount(0);
+			await expect(ctx.menu.emailInput, 'Форма входа скрыта').toHaveCount(0);
 		});
 	});
 });
