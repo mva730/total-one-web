@@ -7,7 +7,7 @@ import { isScrollGuarded } from './scroll-guard';
 import { TOUR_STEPS } from './tour-steps';
 
 /** Сколько ждём появления цели шага, прежде чем тихо его пропустить. */
-const TARGET_TIMEOUT = 4000;
+const TARGET_TIMEOUT = 6000;
 /**
  * Единая пауза-фолбэк: ждём события (scrollend, transitionend, ResizeObserver),
  * а если их не случилось — показываем подпись через это время.
@@ -36,6 +36,8 @@ export const Tour = () => {
   const stop = useTourStore(s => s.stop);
 
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  /** Повтор шага, если цель так и не появилась (например, матч не загрузился). */
+  const [attempt, setAttempt] = useState(0);
   /** Центрированный шаг показываем сразу после подготовки, без якоря. */
   const [ready, setReady] = useState(false);
   /** Растёт после скролла/нажатия: заставляет карточку пересчитать позицию. */
@@ -160,6 +162,11 @@ export const Tour = () => {
     }
   }, [busy]);
 
+  // Новый шаг — начинаем с первой попытки.
+  useEffect(() => {
+    setAttempt(0);
+  }, [index]);
+
   // Шаг: сначала действия страницы, затем — по событиям — показываем подпись.
   // Никакого опроса: ждём окончание анимаций вёрстки (transitionend),
   // изменения в DOM и размер списка, и рисуем, когда всё стихло.
@@ -235,6 +242,13 @@ export const Tour = () => {
     stopWaitingRef.current = stopWaiting;
 
     void (async () => {
+      // Повтор: сначала уходим с экрана, на котором цель не появилась, —
+      // иначе экран матча останется в состоянии ошибки и не перезапросит данные.
+      if (attempt > 0) {
+        await actions.backToList();
+        if (cancelled) return;
+      }
+
       for (const action of step.prepare ?? []) {
         await actions[action]();
         if (cancelled) return;
@@ -295,7 +309,14 @@ export const Tour = () => {
       if (!step.centered) {
         failSafeRef.current = window.setTimeout(() => {
           failSafeRef.current = undefined;
-          if (!cancelled) skipStep();
+          if (cancelled) return;
+          // Первый промах — пробуем шаг ещё раз (экран мог не загрузиться),
+          // и только потом пропускаем.
+          if (attempt === 0) {
+            setAttempt(1);
+            return;
+          }
+          skipStep();
         }, TARGET_TIMEOUT);
       }
 
@@ -307,7 +328,7 @@ export const Tour = () => {
       stopWaiting();
       stopWaitingRef.current = null;
     };
-  }, [step, actions, index, isLast, next, finish, resolveAnchor]);
+  }, [step, actions, index, isLast, next, finish, resolveAnchor, attempt]);
 
   // Прокрутка и нажатия: подпись сразу убираем, а показываем снова, когда
   // вёрстка устоялась. Ждём реальные события (scrollend, transitionend,
