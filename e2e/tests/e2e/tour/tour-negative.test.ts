@@ -16,7 +16,7 @@ test.describe('Негативные E2E-тесты онбординга', () => 
 		await ctx.cleanup();
 	});
 
-	test('Нажатие по матчу во время тура не открывает экран матча @allure.id=', async () => {
+	test('Нажатие по матчу во время тура не открывает экран матча', async () => {
 		await step('Нажимаем строку матча ниже карточки подсказки', async () => {
 			// Берём строку ниже подсказки: по первым строкам попадает карточка.
 			await ctx.matches.matchRows.nth(5).click({ timeout: 5000 });
@@ -30,7 +30,7 @@ test.describe('Негативные E2E-тесты онбординга', () => 
 		});
 	});
 
-	test('Нижнее меню заблокировано, кроме текущего режима @allure.id=', async () => {
+	test('Нижнее меню заблокировано, кроме текущего режима', async () => {
 		await step('Проверяем кнопки режимов', async () => {
 			await expect(
 				ctx.matches.navLive,
@@ -51,7 +51,7 @@ test.describe('Негативные E2E-тесты онбординга', () => 
 		});
 	});
 
-	test('Меню доступно во время тура @allure.id=', async () => {
+	test('Меню доступно во время тура', async () => {
 		await step('Открываем меню кнопкой в шапке', async () => {
 			await ctx.matches.menuButton.click();
 			await ctx.menu.waitForOpen();

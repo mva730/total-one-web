@@ -1,4 +1,9 @@
 import type { Page } from '@playwright/test';
+import { mockApi } from '../../../common/helpers/api-mock';
+import {
+	DISCLAIMER_ACCEPT,
+	DISCLAIMER_DIALOG,
+} from '../../../common/constants/testids';
 import { MatchPage } from '../pages/match.page';
 import { MatchesPage } from '../pages/matches.page';
 import { MenuPopup } from '../pages/menu.popup';
@@ -41,7 +46,18 @@ export class TourContext {
 			}
 		}, FIRST_RUN_FLAGS);
 
+		// Сначала подменяем API, потом открываем приложение.
+		await mockApi(this.matches.page);
 		await this.matches.open('/');
+
+		// Страховка: если флаг дисклеймера не сработал, закрываем его сами.
+		const disclaimer = this.matches.page.getByTestId(DISCLAIMER_DIALOG);
+
+		if (await disclaimer.isVisible()) {
+			await this.matches.page.getByTestId(DISCLAIMER_ACCEPT).click();
+			await disclaimer.waitFor({ state: 'hidden' });
+		}
+
 		await this.matches.waitForMatches();
 		await this.matches.expandLeagues();
 	}

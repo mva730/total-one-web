@@ -52,6 +52,10 @@ e2e/
 `data-testid` объявлены в `src/shared/constants/testids.ts` — один источник
 для приложения и тестов.
 
+Правила написания автотестов и порядок работы — в
+`.agents/skills/autotest-writing/` ([SKILL.md](.agents/skills/autotest-writing/SKILL.md),
+[rules.md](.agents/skills/autotest-writing/rules.md)).
+
 ## Config
 
 Copy `.env.example` → `.env`:

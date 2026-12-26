@@ -1,4 +1,8 @@
 import { useI18n } from '../../i18n';
+import {
+	DISCLAIMER_ACCEPT,
+	DISCLAIMER_DIALOG,
+} from '../../shared/constants/testids';
 import styles from './disclaimer-popup.module.css';
 
 export const DisclaimerPopup = ({ onClose }: { onClose: () => void }) => {
@@ -10,6 +14,7 @@ export const DisclaimerPopup = ({ onClose }: { onClose: () => void }) => {
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="disclaimer-title"
+			data-testid={DISCLAIMER_DIALOG}
 		>
 			<div className={styles.dialog}>
 				<h2 id="disclaimer-title" className={styles.title}>
@@ -25,7 +30,12 @@ export const DisclaimerPopup = ({ onClose }: { onClose: () => void }) => {
 						<li>{t('disclaimer.item3')}</li>
 					</ul>
 				</div>
-				<button type="button" className={styles.button} onClick={onClose}>
+				<button
+					type="button"
+					className={styles.button}
+					data-testid={DISCLAIMER_ACCEPT}
+					onClick={onClose}
+				>
 					{t('disclaimer.agree')}
 				</button>
 			</div>

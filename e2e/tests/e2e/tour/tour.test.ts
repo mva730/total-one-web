@@ -14,7 +14,7 @@ test.describe('Позитивные E2E-тесты онбординга', () => 
 		await ctx.cleanup();
 	});
 
-	test('Проходит онбординг вперёд по всем шагам @allure.id=', async () => {
+	test('Проходит онбординг вперёд по всем шагам', async () => {
 		const titles = [
 			'Добро пожаловать в TotalOne!',
 			'Вероятности рассчитаны для каждого матча',
@@ -59,7 +59,7 @@ test.describe('Позитивные E2E-тесты онбординга', () => 
 		});
 	});
 
-	test('Возврат с шага точности ведёт сразу в матч @allure.id=', async () => {
+	test('Возврат с шага точности ведёт сразу в матч', async () => {
 		await step('Запускаем онбординг и доходим до шага точности', async () => {
 			await ctx.startTourFromMenu();
 			await ctx.passSteps(5);
@@ -79,7 +79,7 @@ test.describe('Позитивные E2E-тесты онбординга', () => 
 		});
 	});
 
-	test('Шаг «Вероятности» стоит над третьим матчем @allure.id=', async () => {
+	test('Шаг «Вероятности» стоит над третьим матчем', async () => {
 		await step('Открываем второй шаг онбординга', async () => {
 			await ctx.startTourFromMenu();
 			await ctx.passSteps(1);

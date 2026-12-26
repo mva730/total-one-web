@@ -10,6 +10,7 @@ export default defineConfig({
 	expect: { timeout: 10_000 },
 	fullyParallel: false,
 	forbidOnly: !!process.env.CI,
+	// API подменяется фикстурами, поэтому повторы не нужны: падение — это баг.
 	retries: 0,
 	workers: 1,
 	reporter: [

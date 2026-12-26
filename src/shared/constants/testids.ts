@@ -57,6 +57,10 @@ export const ACCURACY_REPORT = 'accuracy-report';
 export const ACCURACY_REPORT_TOGGLE = 'accuracy-report-toggle';
 export const ACCURACY_TAB = 'accuracy-tab';
 
+// Дисклеймер первого запуска
+export const DISCLAIMER_DIALOG = 'disclaimer-dialog';
+export const DISCLAIMER_ACCEPT = 'disclaimer-accept';
+
 // Онбординг
 export const TOUR_CARD = 'tour-card';
 export const TOUR_BADGE = 'tour-badge';
