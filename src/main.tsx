@@ -9,13 +9,25 @@ if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   let reloadingForNewWorker = false;
 
-  // Новый SW активировался — перезагружаем страницу один раз, чтобы она
-  // получила актуальный JS. На первой установке (контроллера ещё не было)
-  // перезагрузка не нужна.
+  // Новый SW активировался — странице нужен актуальный JS. Перезагружаем не
+  // сразу: обновление не должно рвать активную сессию (нажатие по матчу,
+  // шаг онбординга, запрос в полёте). Перезагружаемся, когда приложение уйдёт
+  // в фон, — при следующем открытии пользователь получит свежую версию.
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController || reloadingForNewWorker) return;
     reloadingForNewWorker = true;
-    window.location.reload();
+
+    if (document.visibilityState === 'hidden') {
+      window.location.reload();
+      return;
+    }
+
+    const reloadOnHidden = () => {
+      if (document.visibilityState !== 'hidden') return;
+      document.removeEventListener('visibilitychange', reloadOnHidden);
+      window.location.reload();
+    };
+    document.addEventListener('visibilitychange', reloadOnHidden);
   });
 
   const checkForUpdate = () => {
