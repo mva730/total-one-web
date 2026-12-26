@@ -333,10 +333,8 @@ export const Tour = () => {
       scheduleShow(SETTLE_DELAY);
     };
 
-    // Нажатие: прячем всегда, когда оно само меняет вёрстку — по клику на
-    // сворачиваемый заголовок (фильтры, таблица показателей): иначе рамки
-    // «плывут» вместе с анимацией. Остальные клики на шагах 2–3 (пороги,
-    // вкладки) подпись не убирают.
+    // Нажатие: интерфейс живой, поэтому любой клик прячет подпись — иначе
+    // рамки «плывут» вместе с вёрсткой. Когда экран устоялся, она вернётся.
     const handleClick = (event: Event) => {
       const target = event.target;
       // Клики по самому туру (карточка, панель) ничего не прячут.
@@ -345,9 +343,7 @@ export const Tour = () => {
       // пользователя: подпись из-за него не прячем.
       if (!event.isTrusted) return;
 
-      const isCollapseToggle =
-        target instanceof Element && !!target.closest('[aria-expanded]');
-      if (!step.keepOnClick || isCollapseToggle) hideNow();
+      hideNow();
       scheduleShow(SETTLE_DELAY);
     };
 

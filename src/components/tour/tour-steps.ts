@@ -26,8 +26,6 @@ export type TourStep = {
   ringUnion?: boolean;
   /** Якорь «первый видимый»: при прокрутке подпись переезжает на следующий. */
   dynamic?: 'firstVisible';
-  /** Не прятать подпись при нажатиях: на этом шаге фильтры как раз и трогают. */
-  keepOnClick?: boolean;
 };
 
 /**
@@ -65,8 +63,6 @@ export const TOUR_STEPS: TourStep[] = [
     text: 'tour.filtersText',
     // Подсвечиваем и счётчик матчей в шапке: видно, как фильтр меняет выборку.
     ring: '[data-tour="filter-thresholds"], [data-tour="match-count"]',
-    // Пороги — единственное действие на шаге, подпись при нём не убираем.
-    keepOnClick: true,
     // Возврат с шага матча/точности: закрываем матч, возвращаем расписание
     // (панель фильтров есть только там) и раскрываем фильтры.
     prepare: ['backToList', 'ensureSchedule', 'openFilters'],
@@ -80,6 +76,7 @@ export const TOUR_STEPS: TourStep[] = [
     ringUnion: true,
     title: 'tour.matchTabsTitle',
     text: 'tour.matchTabsText',
+    // Вкладки и таблица — предмет шага: нажатия подпись не убирают
     // Перед матчем закрываем раскрытые фильтры и возвращаем расписание:
     // после шага точности список матчей другой, а пример должен быть тем же.
     prepare: ['closeFilters', 'ensureSchedule', 'openExampleMatch'],
