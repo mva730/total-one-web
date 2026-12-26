@@ -74,6 +74,10 @@ export const Tour = () => {
       const rect = element.getBoundingClientRect();
       if (rect.width < 2 || rect.height < 2) return null;
       if (rect.bottom <= TOP_SAFE || rect.top >= vh - BOTTOM_SAFE) return null;
+      // Пока список не в начале, подпись не показываем: иначе она сначала
+      // встанет «наверху» и прыгнет под первый матч после прижатия списка.
+      const scroller = document.querySelector<HTMLElement>('.list-scroll');
+      if (scroller && scroller.scrollTop > 0) return null;
       return element;
     }
 
@@ -212,6 +216,8 @@ export const Tour = () => {
       const target = step.target;
       if (!target) return;
       const startedAt = performance.now();
+      /** Верх списка на прошлом опросе: ждём, пока он перестанет ездить. */
+      let lastListTop: number | null = null;
 
       const poll = () => {
         if (cancelled) return;
@@ -219,6 +225,21 @@ export const Tour = () => {
         if (panelAnimating()) {
           timer = window.setTimeout(poll, 100);
           return;
+        }
+
+        // Шаг про первый матч: фильтры над списком могут схлопываться, а
+        // прокрутка — подтягиваться. Пока список едет, карточку не ставим,
+        // иначе она поедет вместе с ним и потом прыгнет под матч.
+        if (step.dynamic === 'first') {
+          const scroller = document.querySelector<HTMLElement>('.list-scroll');
+          const listTop = scroller
+            ? Math.round(scroller.getBoundingClientRect().top)
+            : null;
+          if (listTop !== lastListTop) {
+            lastListTop = listTop;
+            timer = window.setTimeout(poll, 100);
+            return;
+          }
         }
 
         const element = document.querySelector<HTMLElement>(target);
