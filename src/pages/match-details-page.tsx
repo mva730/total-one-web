@@ -473,8 +473,7 @@ const MatchDetailsView = ({
           }
         />
       ) : data.matches.length > 0 ? (
-        // key по вкладке: содержимое плавно проявляется при переключении.
-        <div key={activeTab} className={styles.tabContent}>
+        <>
           {/* data-tour — якорь шага «форма и показатели»: подсвечиваем блок
               целиком вместе с раскрытой таблицей, а не одну строку заголовка. */}
           <div className={styles.statsBlock} data-tour="match-stats">
@@ -520,7 +519,7 @@ const MatchDetailsView = ({
               />
             ))}
           </div>
-        </div>
+        </>
       ) : (
         <EmptyState message={data.empty} />
       )}

@@ -197,32 +197,6 @@
   font-weight: 600;
 }
 
-/* Содержимое вкладки: плавное появление при переключении. */
-.tabContent {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  animation: tabFade 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-@keyframes tabFade {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tabContent {
-    animation: none;
-  }
-}
-
 .tabs {
   flex: none;
   display: flex;

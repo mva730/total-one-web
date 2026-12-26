@@ -81,8 +81,6 @@ export const TOUR_STEPS: TourStep[] = [
     ringUnion: true,
     title: 'tour.matchTabsTitle',
     text: 'tour.matchTabsText',
-    // Вкладки на экране матча — часть шага: при нажатиях подпись не убираем.
-    keepOnClick: true,
     // Перед матчем закрываем раскрытые фильтры и возвращаем расписание:
     // после шага точности список матчей другой, а пример должен быть тем же.
     prepare: ['closeFilters', 'ensureSchedule', 'openExampleMatch'],
@@ -93,7 +91,6 @@ export const TOUR_STEPS: TourStep[] = [
     target: '[data-tour="match-stats"]',
     title: 'tour.matchStatsTitle',
     text: 'tour.matchStatsText',
-    keepOnClick: true,
     prepare: ['ensureSchedule', 'openExampleMatch'],
   },
   {
