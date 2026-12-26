@@ -81,10 +81,10 @@ export const TOUR_STEPS: TourStep[] = [
     ringUnion: true,
     title: 'tour.matchTabsTitle',
     text: 'tour.matchTabsText',
-    // Сначала открываем матч — переход сразу на экран матча. Расписание
-    // (режим и фильтры) приводим в порядок уже под ним, чтобы не мелькал
-    // список — например, при возврате со шага точности.
-    prepare: ['openExampleMatch', 'closeFilters', 'ensureSchedule'],
+    // Только открываем матч: любые действия со списком (режим, фильтры)
+    // снимают текущий экран и успевают мелькнуть до оверлея. Режим и фильтры
+    // приводят в порядок следующие шаги, когда экран возвращается к списку.
+    prepare: ['openExampleMatch'],
   },
   {
     id: 'matchStats',
@@ -92,8 +92,8 @@ export const TOUR_STEPS: TourStep[] = [
     target: '[data-tour="match-stats"]',
     title: 'tour.matchStatsTitle',
     text: 'tour.matchStatsText',
-    // Возврат со шага точности: сразу матч, расписание — под ним.
-    prepare: ['openExampleMatch', 'ensureSchedule'],
+    // Возврат со шага точности: сразу матч, без переключения списка.
+    prepare: ['openExampleMatch'],
   },
   {
     id: 'accuracy',
