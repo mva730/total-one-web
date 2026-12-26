@@ -437,6 +437,22 @@ export const MatchesPage = () => {
   );
   const filtersExpand = useTourStore(s => s.filtersExpand);
   const filtersCollapse = useTourStore(s => s.filtersCollapse);
+  const isTourRunning = useTourStore(s => s.status === 'running');
+
+  // Пока идёт онбординг, лиги всегда раскрыты: иначе после смены даты строки
+  // с вероятностями пропадут и подсказке будет не к чему цепляться.
+  useEffect(() => {
+    if (!isTourRunning) return;
+
+    const ids = leagueIdsOf(filteredMatches);
+    if (ids.size === 0) return;
+
+    const allExpanded = Array.from(ids).every(id => expandedLeagues.has(id));
+    if (allExpanded) return;
+
+    setIsAllExpanded(true);
+    setExpandedLeagues(ids);
+  }, [isTourRunning, filteredMatches, expandedLeagues]);
 
   const tourActionsRef = useRef<TourActions | null>(null);
 
