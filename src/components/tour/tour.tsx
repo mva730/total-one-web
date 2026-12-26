@@ -65,10 +65,11 @@ export const Tour = () => {
 
     const vh = window.innerHeight;
 
-    // Первый матч, который виден на экране: подпись встаёт под ним и при
-    // прокрутке переезжает на следующую видимую строку.
-    if (step.dynamic === 'firstVisible') {
+    // Шаг про вероятности: якорь — третий сверху матч, который виден на
+    // экране. Карточка встаёт над ним и показывает, что именно считает модель.
+    if (step.dynamic === 'thirdVisible') {
       const nodes = Array.from(document.querySelectorAll<HTMLElement>(target));
+      const visible: HTMLElement[] = [];
 
       for (const node of nodes) {
         const row = node.closest<HTMLElement>('[role="button"]') ?? node;
@@ -78,17 +79,22 @@ export const Tour = () => {
         if (rect.bottom < TOP_SAFE + 40) continue;
         if (rect.top > vh - BOTTOM_SAFE) continue;
 
-        // И не под залипшим заголовком лиги.
+        // И не под залипшим заголовком лиги. Сама карточка тура перекрытием
+        // не считается: иначе она вытесняла бы якорь вниз и уезжала за ним.
         const probe = document.elementFromPoint(
           rect.left + rect.width / 2,
           Math.min(rect.bottom, vh - BOTTOM_SAFE) - 6,
         );
-        const visible = !!probe && (row === probe || row.contains(probe));
-        if (!visible) continue;
+        if (!probe) continue;
+        const onRow = row === probe || row.contains(probe);
+        const byTour = !!probe.closest('[data-tour-ui]');
+        if (!onRow && !byTour) continue;
 
-        return node;
+        visible.push(node);
       }
-      return null;
+
+      // Третий сверху; если матчей меньше — последний видимый.
+      return visible[2] ?? visible[visible.length - 1] ?? null;
     }
 
     const element = document.querySelector<HTMLElement>(target);
@@ -455,7 +461,7 @@ export const Tour = () => {
           text={t(step.text)}
           ringSelector={step.ring}
           ringUnion={step.ringUnion}
-          below={step.below}
+          place={step.place}
           revision={revision}
           footer={
             <>

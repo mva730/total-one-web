@@ -18,6 +18,10 @@ type Rect = { top: number; left: number; width: number; height: number };
 type Layout = {
   top: number;
   left: number;
+  /** Смещение стрелки от левого края карточки. */
+  arrowX: number;
+  /** Карточка выше якоря (стрелка вниз) или ниже него (стрелка вверх). */
+  above: boolean;
   /** Рамки подсветки: одна или все видимые элементы по селектору. */
   rings: Rect[];
 };
@@ -31,6 +35,8 @@ const isSameLayout = (a: Layout | null, b: Layout): boolean => {
   if (
     a.top !== b.top ||
     a.left !== b.left ||
+    a.arrowX !== b.arrowX ||
+    a.above !== b.above ||
     a.rings.length !== b.rings.length
   ) {
     return false;
@@ -55,8 +61,8 @@ type CoachTipProps = {
   ringSelector?: string | false;
   /** Одна рамка вокруг всех найденных элементов (общий прямоугольник). */
   ringUnion?: boolean;
-  /** Ставить карточку строго под якорем (для шага с первым матчем списка). */
-  below?: boolean;
+  /** Где ставить карточку относительно якоря (по умолчанию — где больше места). */
+  place?: 'above' | 'below';
   /** Счётчик от тура: меняется — пересчитываем позицию (после скролла/нажатий). */
   revision?: number;
   /** Счётчик шага над заголовком. */
@@ -77,7 +83,7 @@ export const CoachTip = ({
   text,
   ringSelector,
   ringUnion = false,
-  below = false,
+  place,
   revision = 0,
   badge,
   footer,
@@ -207,6 +213,8 @@ export const CoachTip = ({
             PAD,
             Math.max(PAD, host.width - width - PAD),
           ),
+          arrowX: 0,
+          above: true,
           rings,
         };
         setLayout(previous =>
@@ -227,10 +235,10 @@ export const CoachTip = ({
       const available = Math.max(spaceAbove, spaceBelow, 140);
 
       // Не влезает рядом с подсвеченным — подводим подсветку к верху экрана
-      // и пересчитываем. Один раз на якорь, чтобы не было цикла. Для карточки
-      // «строго под якорем» этого не делаем: она ужимается по месту, иначе
-      // такая прокрутка зацикливалась бы со сменой якоря.
-      if (!below && height > available && scrolledForRef.current !== anchor) {
+      // и пересчитываем. Один раз на якорь, чтобы не было цикла. Если сторона
+      // задана шагом (шаг 2), не двигаем список вовсе: иначе прокрутка
+      // зацикливалась бы со сменой якоря.
+      if (!place && height > available && scrolledForRef.current !== anchor) {
         scrolledForRef.current = anchor ?? null;
         const first = ringUnion ? visible[0] : anchor;
         if (first) {
@@ -241,9 +249,21 @@ export const CoachTip = ({
         }
       }
 
-      const above = below ? false : spaceAbove > spaceBelow;
+      const above =
+        place === 'above'
+          ? true
+          : place === 'below'
+            ? false
+            : spaceAbove > spaceBelow;
       // Карточка всегда по содержимому: не ужимаем её ни при каких
       // обстоятельствах. Если под якорем не хватает места — поднимаем её.
+      // Стрелка смотрит на центр подсвеченного, но не убегает из карточки.
+      const arrowX = clamp(
+        anchorRect.left - host.left + anchorRect.width / 2 - left,
+        18,
+        Math.max(18, width - 18),
+      );
+
       const nextLayout: Layout = {
         top: above
           ? Math.max(HEADER_SAFE, anchorRect.top - host.top - GAP - height)
@@ -253,6 +273,8 @@ export const CoachTip = ({
               Math.max(PAD, bottomLimit - height),
             ),
         left,
+        arrowX,
+        above,
         rings,
       };
       setLayout(previous =>
@@ -263,7 +285,7 @@ export const CoachTip = ({
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [anchor, centered, ringSelector, ringUnion, below, revision, localRevision]);
+  }, [anchor, centered, ringSelector, ringUnion, place, revision, localRevision]);
 
   return (
     <>
@@ -295,6 +317,15 @@ export const CoachTip = ({
         role="note"
         aria-label={title}
       >
+        {!centered && (
+          <span
+            className={`${styles.arrow} ${
+              layout?.above ? styles.arrowDown : styles.arrowUp
+            }`}
+            style={{ left: layout?.arrowX }}
+            aria-hidden="true"
+          />
+        )}
         {badge && <span className={styles.badge}>{badge}</span>}
         <h3 className={styles.title}>{title}</h3>
         <p className={styles.text}>{text}</p>
