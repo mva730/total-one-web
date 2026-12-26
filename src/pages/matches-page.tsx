@@ -440,21 +440,6 @@ export const MatchesPage = () => {
   const isTourRunning = useTourStore(s => s.status === 'running');
   const setTourBusy = useTourStore(s => s.setBusy);
 
-  // Пока идёт онбординг, лиги всегда раскрыты: иначе после смены даты строки
-  // с вероятностями пропадут и подсказке будет не к чему цепляться.
-  useEffect(() => {
-    if (!isTourRunning) return;
-
-    const ids = leagueIdsOf(filteredMatches);
-    if (ids.size === 0) return;
-
-    const allExpanded = Array.from(ids).every(id => expandedLeagues.has(id));
-    if (allExpanded) return;
-
-    setIsAllExpanded(true);
-    setExpandedLeagues(ids);
-  }, [isTourRunning, filteredMatches, expandedLeagues]);
-
   const tourActionsRef = useRef<TourActions | null>(null);
 
   useEffect(() => {
@@ -550,6 +535,23 @@ export const MatchesPage = () => {
   useEffect(() => {
     setTourBusy(loading);
   }, [loading, setTourBusy]);
+
+  // Онбординг: раскрываем лиги ОДИН раз на дату, уже после загрузки данных.
+  // Иначе список перерисовывается на каждом обновлении и мигает.
+  const tourExpandedDateRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isTourRunning || loading) return;
+    if (tourExpandedDateRef.current === selectedDate) return;
+
+    const ids = leagueIdsOf(getMatchesByDate(selectedDate));
+    if (ids.size === 0) return;
+
+    tourExpandedDateRef.current = selectedDate;
+    setIsAllExpanded(true);
+    setExpandedLeagues(ids);
+  }, [isTourRunning, loading, selectedDate, getMatchesByDate]);
+
 
   const emptyState = useMemo(() => {
     if (loading) return null;
