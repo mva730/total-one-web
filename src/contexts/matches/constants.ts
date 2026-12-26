@@ -14,11 +14,4 @@ export const WATCHDOG_INTERVAL_MS = 10000;
 export const WATCHDOG_STALE_MS = 45000;
 
 /** Статусы, при которых матч считается идущим (для live-режима). */
-export const LIVE_STATUS_SET = new Set([
-  '1H',
-  '2H',
-  'HT',
-  'ET',
-  'BT',
-  'LIVE',
-]);
+export const LIVE_STATUS_SET = new Set(['1H', '2H', 'HT', 'ET', 'BT', 'LIVE']);

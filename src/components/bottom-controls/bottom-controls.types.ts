@@ -1,33 +1,29 @@
 export interface BottomControlsProps {
-  showLiveOnly?: boolean;
-  showFavourites?: boolean;
-  showAccuracy?: boolean;
-  showSchedule?: boolean;
+	showLiveOnly?: boolean;
+	showFavourites?: boolean;
+	showAccuracy?: boolean;
+	showSchedule?: boolean;
 
-  isAllExpanded: boolean;
-  onToggleAllExpanded: () => void;
+	isAllExpanded: boolean;
+	onToggleAllExpanded: () => void;
 
-  onShowLive?: () => void;
-  onShowFavourites?: () => void;
-  onShowAllMatches?: () => void;
-  onShowAccuracy?: () => void;
+	onShowLive?: () => void;
+	onShowFavourites?: () => void;
+	onShowAllMatches?: () => void;
+	onShowAccuracy?: () => void;
 
-  error?: boolean;
-  /** Идёт онбординг: сворачивание/разворачивание лиг недоступно. */
-  tourActive?: boolean;
+	error?: boolean;
+	/** Идёт онбординг: сворачивание/разворачивание лиг недоступно. */
+	tourActive?: boolean;
 }
 
 export type BottomButtonType =
-  | 'accuracy'
-  | 'live'
-  | 'schedule'
-  | 'favourites'
-  | 'expand';
+	'accuracy' | 'live' | 'schedule' | 'favourites' | 'expand';
 
 export interface BottomButtonConfig {
-  type: BottomButtonType;
-  label: string;
-  icon: string;
-  active: boolean;
-  onClick?: () => void;
+	type: BottomButtonType;
+	label: string;
+	icon: string;
+	active: boolean;
+	onClick?: () => void;
 }

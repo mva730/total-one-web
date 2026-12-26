@@ -8,34 +8,34 @@ import { usePremium } from '../../stores/premium';
 import { waitForMinLoading } from '../../utils/time-utils';
 import { BOOT_RETRY_MS } from './constants';
 import {
-  ErrorSource,
-  MatchesErrorType,
-  isRequestCanceled,
-  userFacingError,
+	ErrorSource,
+	MatchesErrorType,
+	isRequestCanceled,
+	userFacingError,
 } from './errors';
 import type { ContextError } from './errors';
 import type { MatchesByDate } from './types';
 
 interface UseBootParams {
-  api: FootballApiService;
-  matchesByDateRef: React.RefObject<MatchesByDate>;
-  updateMatchesRefWithMatchesForDate: (
-    date: string,
-    matches: IFixtureData[],
-  ) => void;
-  rememberDates: (dates: string[]) => void;
-  persistSessionMatches: () => void;
-  loadFavouriteIdsFromCache: () => Promise<void>;
-  startLiveUpdates: () => void;
+	api: FootballApiService;
+	matchesByDateRef: React.RefObject<MatchesByDate>;
+	updateMatchesRefWithMatchesForDate: (
+		date: string,
+		matches: IFixtureData[],
+	) => void;
+	rememberDates: (dates: string[]) => void;
+	persistSessionMatches: () => void;
+	loadFavouriteIdsFromCache: () => Promise<void>;
+	startLiveUpdates: () => void;
 
-  isInitialLoadComplete: boolean;
-  setIsInitialLoadComplete: (complete: boolean) => void;
-  error: ContextError;
-  setError: (error: ContextError) => void;
-  setAppLoading: (loading: boolean) => void;
-  setWaitingForConnection: (waiting: boolean) => void;
-  bumpVersion: () => void;
-  slRef: React.RefObject<boolean>;
+	isInitialLoadComplete: boolean;
+	setIsInitialLoadComplete: (complete: boolean) => void;
+	error: ContextError;
+	setError: (error: ContextError) => void;
+	setAppLoading: (loading: boolean) => void;
+	setWaitingForConnection: (waiting: boolean) => void;
+	bumpVersion: () => void;
+	slRef: React.RefObject<boolean>;
 }
 
 /**
@@ -49,330 +49,361 @@ interface UseBootParams {
  * экран ошибки (тихо, без спиннера).
  */
 export const useBoot = ({
-  api,
-  matchesByDateRef,
-  updateMatchesRefWithMatchesForDate,
-  rememberDates,
-  persistSessionMatches,
-  loadFavouriteIdsFromCache,
-  startLiveUpdates,
-  isInitialLoadComplete,
-  setIsInitialLoadComplete,
-  error,
-  setError,
-  setAppLoading,
-  setWaitingForConnection,
-  bumpVersion,
-  slRef,
+	api,
+	matchesByDateRef,
+	updateMatchesRefWithMatchesForDate,
+	rememberDates,
+	persistSessionMatches,
+	loadFavouriteIdsFromCache,
+	startLiveUpdates,
+	isInitialLoadComplete,
+	setIsInitialLoadComplete,
+	error,
+	setError,
+	setAppLoading,
+	setWaitingForConnection,
+	bumpVersion,
+	slRef,
 }: UseBootParams) => {
-  const bootStartedRef = useRef(false);
+	const bootStartedRef = useRef(false);
 
-  const waitForConnection = useCallback(async () => {
-    let retries = 30;
-    let hasInternet = navigator.onLine;
+	const waitForConnection = useCallback(async () => {
+		let retries = 30;
+		let hasInternet = navigator.onLine;
 
-    if (!hasInternet) setWaitingForConnection(true);
+		if (!hasInternet) {
+			setWaitingForConnection(true);
+		}
 
-    try {
-      while (!hasInternet && retries--) {
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        hasInternet = navigator.onLine;
-      }
-    } finally {
-      setWaitingForConnection(false);
-    }
-  }, [setWaitingForConnection]);
+		try {
+			while (!hasInternet && retries--) {
+				await new Promise((resolve) => setTimeout(resolve, 1000));
+				hasInternet = navigator.onLine;
+			}
+		} finally {
+			setWaitingForConnection(false);
+		}
+	}, [setWaitingForConnection]);
 
-  const loadInitialData = useCallback(async () => {
-    // F5 в той же сессии: показываем снапшот сразу, без запроса за даты.
-    // Новый запуск PWA = пустой sessionStorage → обычная загрузка.
-    // Без сети снапшот не показываем: на рефреше должен быть boot-экран
-    // ожидания подключения, а не список с баннером.
-    const sessionMatches = UnifiedMatchesCache.getInstance().getSessionMatches();
-    const hasNetwork =
-      typeof navigator === 'undefined' || navigator.onLine !== false;
-    const hydrated = !!sessionMatches && hasNetwork;
+	const loadInitialData = useCallback(async () => {
+		// F5 в той же сессии: показываем снапшот сразу, без запроса за даты.
+		// Новый запуск PWA = пустой sessionStorage → обычная загрузка.
+		// Без сети снапшот не показываем: на рефреше должен быть boot-экран
+		// ожидания подключения, а не список с баннером.
+		const sessionMatches =
+			UnifiedMatchesCache.getInstance().getSessionMatches();
+		const hasNetwork =
+			typeof navigator === 'undefined' || navigator.onLine !== false;
+		const hydrated = !!sessionMatches && hasNetwork;
 
-    if (hydrated && sessionMatches) {
-      matchesByDateRef.current = {};
-      Object.entries(sessionMatches).forEach(([date, matches]) => {
-        updateMatchesRefWithMatchesForDate(date, matches);
-      });
-      rememberDates(Object.keys(sessionMatches));
-      setIsInitialLoadComplete(true);
-      startLiveUpdates();
-      bumpVersion();
-    }
+		if (hydrated && sessionMatches) {
+			matchesByDateRef.current = {};
+			Object.entries(sessionMatches).forEach(([date, matches]) => {
+				updateMatchesRefWithMatchesForDate(date, matches);
+			});
+			rememberDates(Object.keys(sessionMatches));
+			setIsInitialLoadComplete(true);
+			startLiveUpdates();
+			bumpVersion();
+		}
 
-    try {
-      await waitForConnection();
+		try {
+			await waitForConnection();
 
-      // Первый сетевой запрос — статус. Он же проверяет, что сервер и
-      // интернет доступны, и успевает выставить subscription-cookie до фикстур.
-      const statusOk = await usePremium.getState().refreshStatus();
-      if (!statusOk) {
-        if (!hydrated) {
-          setError(
-            userFacingError(
-              MatchesErrorType.INITIAL_LOAD,
-              ErrorSource.BOOT,
-              undefined,
-              'Status request failed',
-            ),
-          );
-        }
-        return;
-      }
+			// Первый сетевой запрос — статус. Он же проверяет, что сервер и
+			// интернет доступны, и успевает выставить subscription-cookie до фикстур.
+			const statusOk = await usePremium.getState().refreshStatus();
+			if (!statusOk) {
+				if (!hydrated) {
+					setError(
+						userFacingError(
+							MatchesErrorType.INITIAL_LOAD,
+							ErrorSource.BOOT,
+							undefined,
+							'Status request failed',
+						),
+					);
+				}
+				return;
+			}
 
-      if (!hydrated) setAppLoading(true);
-      const startedAt = performance.now();
+			if (!hydrated) {
+				setAppLoading(true);
+			}
+			const startedAt = performance.now();
 
-      // Отдельный /health не нужен: если by-dates ответил — сервер жив.
-      try {
-        const result = await api.getFixturesByDates(
-          getAvailableDates(dateService.getToday(), 1),
-        );
+			// Отдельный /health не нужен: если by-dates ответил — сервер жив.
+			try {
+				const result = await api.getFixturesByDates(
+					getAvailableDates(dateService.getToday(), 1),
+				);
 
-        if (!result) {
-          setError(
-            userFacingError(
-              MatchesErrorType.INITIAL_LOAD,
-              ErrorSource.FIXTURES,
-              undefined,
-              'Empty response from loadInitialData',
-            ),
-          );
-          return;
-        }
+				if (!result) {
+					setError(
+						userFacingError(
+							MatchesErrorType.INITIAL_LOAD,
+							ErrorSource.FIXTURES,
+							undefined,
+							'Empty response from loadInitialData',
+						),
+					);
+					return;
+				}
 
-        // Данные применяем только после минимального времени показа спиннера.
-        // Если показываем снапшот — спиннера нет, ждать нечего.
-        if (!hydrated) await waitForMinLoading(startedAt);
+				// Данные применяем только после минимального времени показа спиннера.
+				// Если показываем снапшот — спиннера нет, ждать нечего.
+				if (!hydrated) {
+					await waitForMinLoading(startedAt);
+				}
 
-        slRef.current = result.sl;
+				slRef.current = result.sl;
 
-        await loadFavouriteIdsFromCache();
-        // При гидратации из снапшота не выкидываем остальные загруженные даты —
-        // бут обновляет только «сегодня±1», а открытая пользователем дата
-        // должна остаться в памяти (и в снапшоте).
-        if (!hydrated) matchesByDateRef.current = {};
+				await loadFavouriteIdsFromCache();
+				// При гидратации из снапшота не выкидываем остальные загруженные даты —
+				// бут обновляет только «сегодня±1», а открытая пользователем дата
+				// должна остаться в памяти (и в снапшоте).
+				if (!hydrated) {
+					matchesByDateRef.current = {};
+				}
 
-        Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
-          updateMatchesRefWithMatchesForDate(date, matches);
-        });
-        rememberDates(Object.keys(result.fixturesByDate));
+				Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
+					updateMatchesRefWithMatchesForDate(date, matches);
+				});
+				rememberDates(Object.keys(result.fixturesByDate));
 
-        setIsInitialLoadComplete(true);
-        startLiveUpdates();
-        setError(null);
-        persistSessionMatches();
-        bumpVersion();
-      } catch (error) {
-        if (isRequestCanceled(error)) return;
-        setError(
-          userFacingError(
-            MatchesErrorType.INITIAL_LOAD,
-            ErrorSource.FIXTURES,
-            error,
-          ),
-        );
-      }
-    } catch (error) {
-      if (isRequestCanceled(error)) return;
-      setError(
-        userFacingError(MatchesErrorType.INITIAL_LOAD, ErrorSource.BOOT, error),
-      );
-    } finally {
-      setAppLoading(false);
-    }
-  }, [
-    api,
-    bumpVersion,
-    loadFavouriteIdsFromCache,
-    matchesByDateRef,
-    persistSessionMatches,
-    rememberDates,
-    setAppLoading,
-    setError,
-    setIsInitialLoadComplete,
-    setWaitingForConnection,
-    slRef,
-    startLiveUpdates,
-    updateMatchesRefWithMatchesForDate,
-    waitForConnection,
-  ]);
+				setIsInitialLoadComplete(true);
+				startLiveUpdates();
+				setError(null);
+				persistSessionMatches();
+				bumpVersion();
+			} catch (error) {
+				if (isRequestCanceled(error)) {
+					return;
+				}
+				setError(
+					userFacingError(
+						MatchesErrorType.INITIAL_LOAD,
+						ErrorSource.FIXTURES,
+						error,
+					),
+				);
+			}
+		} catch (error) {
+			if (isRequestCanceled(error)) {
+				return;
+			}
+			setError(
+				userFacingError(MatchesErrorType.INITIAL_LOAD, ErrorSource.BOOT, error),
+			);
+		} finally {
+			setAppLoading(false);
+		}
+	}, [
+		api,
+		bumpVersion,
+		loadFavouriteIdsFromCache,
+		matchesByDateRef,
+		persistSessionMatches,
+		rememberDates,
+		setAppLoading,
+		setError,
+		setIsInitialLoadComplete,
+		setWaitingForConnection,
+		slRef,
+		startLiveUpdates,
+		updateMatchesRefWithMatchesForDate,
+		waitForConnection,
+	]);
 
-  const loadMatchesForDate = useCallback(
-    async (date: string): Promise<{ success: boolean }> => {
-      // Дата уже загружена — запрос не нужен.
-      if (matchesByDateRef.current?.[date]?.matches.size) {
-        return { success: true };
-      }
+	const loadMatchesForDate = useCallback(
+		async (date: string): Promise<{ success: boolean }> => {
+			// Дата уже загружена — запрос не нужен.
+			if (matchesByDateRef.current?.[date]?.matches.size) {
+				return { success: true };
+			}
 
-      setAppLoading(true);
-      const startedAt = performance.now();
+			setAppLoading(true);
+			const startedAt = performance.now();
 
-      try {
-        const result = await api.getFixturesByDates([date]);
+			try {
+				const result = await api.getFixturesByDates([date]);
 
-        if (result === undefined) {
-          setError(
-            userFacingError(
-              MatchesErrorType.RELOAD_DATE,
-              ErrorSource.FIXTURES,
-              undefined,
-              'Empty response for date',
-            ),
-          );
-          return { success: false };
-        }
+				if (result === undefined) {
+					setError(
+						userFacingError(
+							MatchesErrorType.RELOAD_DATE,
+							ErrorSource.FIXTURES,
+							undefined,
+							'Empty response for date',
+						),
+					);
+					return { success: false };
+				}
 
-        await waitForMinLoading(startedAt);
-        setError(null);
+				await waitForMinLoading(startedAt);
+				setError(null);
 
-        updateMatchesRefWithMatchesForDate(
-          date,
-          result.fixturesByDate[date] || [],
-        );
-        rememberDates([date]);
-        persistSessionMatches();
-        bumpVersion();
+				updateMatchesRefWithMatchesForDate(
+					date,
+					result.fixturesByDate[date] || [],
+				);
+				rememberDates([date]);
+				persistSessionMatches();
+				bumpVersion();
 
-        return { success: true };
-      } catch (error) {
-        if (isRequestCanceled(error)) return { success: false };
-        setError(
-          userFacingError(
-            MatchesErrorType.RELOAD_DATE,
-            ErrorSource.FIXTURES,
-            error,
-          ),
-        );
-        return { success: false };
-      } finally {
-        setAppLoading(false);
-      }
-    },
-    [
-      api,
-      bumpVersion,
-      matchesByDateRef,
-      persistSessionMatches,
-      rememberDates,
-      setAppLoading,
-      setError,
-      updateMatchesRefWithMatchesForDate,
-    ],
-  );
+				return { success: true };
+			} catch (error) {
+				if (isRequestCanceled(error)) {
+					return { success: false };
+				}
+				setError(
+					userFacingError(
+						MatchesErrorType.RELOAD_DATE,
+						ErrorSource.FIXTURES,
+						error,
+					),
+				);
+				return { success: false };
+			} finally {
+				setAppLoading(false);
+			}
+		},
+		[
+			api,
+			bumpVersion,
+			matchesByDateRef,
+			persistSessionMatches,
+			rememberDates,
+			setAppLoading,
+			setError,
+			updateMatchesRefWithMatchesForDate,
+		],
+	);
 
-  const reloadMatchesOnAppStart = useCallback(
-    async (options?: { silent?: boolean }) => {
-      if (!options?.silent) setAppLoading(true);
-      const startedAt = performance.now();
+	const reloadMatchesOnAppStart = useCallback(
+		async (options?: { silent?: boolean }) => {
+			if (!options?.silent) {
+				setAppLoading(true);
+			}
+			const startedAt = performance.now();
 
-      try {
-        const statusOk = await usePremium.getState().refreshStatus();
-        if (!statusOk) {
-          setError(
-            userFacingError(
-              MatchesErrorType.RELOAD_ALL,
-              ErrorSource.BOOT,
-              undefined,
-              'Status request failed',
-            ),
-          );
-          return;
-        }
+			try {
+				const statusOk = await usePremium.getState().refreshStatus();
+				if (!statusOk) {
+					setError(
+						userFacingError(
+							MatchesErrorType.RELOAD_ALL,
+							ErrorSource.BOOT,
+							undefined,
+							'Status request failed',
+						),
+					);
+					return;
+				}
 
-        const result = await api.getFixturesByDates(
-          getAvailableDates(dateService.getToday(), 1),
-        );
+				const result = await api.getFixturesByDates(
+					getAvailableDates(dateService.getToday(), 1),
+				);
 
-        if (!result) {
-          setError(
-            userFacingError(
-              MatchesErrorType.RELOAD_ALL,
-              ErrorSource.FIXTURES,
-              undefined,
-              'Empty response on reload',
-            ),
-          );
-          return;
-        }
+				if (!result) {
+					setError(
+						userFacingError(
+							MatchesErrorType.RELOAD_ALL,
+							ErrorSource.FIXTURES,
+							undefined,
+							'Empty response on reload',
+						),
+					);
+					return;
+				}
 
-        if (!options?.silent) await waitForMinLoading(startedAt);
+				if (!options?.silent) {
+					await waitForMinLoading(startedAt);
+				}
 
-        slRef.current = result.sl;
-        setError(null);
-        matchesByDateRef.current = {};
+				slRef.current = result.sl;
+				setError(null);
+				matchesByDateRef.current = {};
 
-        Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
-          updateMatchesRefWithMatchesForDate(date, matches);
-        });
-        rememberDates(Object.keys(result.fixturesByDate));
+				Object.entries(result.fixturesByDate).forEach(([date, matches]) => {
+					updateMatchesRefWithMatchesForDate(date, matches);
+				});
+				rememberDates(Object.keys(result.fixturesByDate));
 
-        setIsInitialLoadComplete(true);
-        startLiveUpdates();
-        persistSessionMatches();
-        bumpVersion();
-      } catch (error) {
-        if (isRequestCanceled(error)) return;
-        setError(
-          userFacingError(MatchesErrorType.RELOAD_ALL, ErrorSource.FIXTURES, error),
-        );
-      } finally {
-        if (!options?.silent) setAppLoading(false);
-      }
-    },
-    [
-      api,
-      bumpVersion,
-      matchesByDateRef,
-      persistSessionMatches,
-      rememberDates,
-      setAppLoading,
-      setError,
-      setIsInitialLoadComplete,
-      slRef,
-      startLiveUpdates,
-      updateMatchesRefWithMatchesForDate,
-    ],
-  );
+				setIsInitialLoadComplete(true);
+				startLiveUpdates();
+				persistSessionMatches();
+				bumpVersion();
+			} catch (error) {
+				if (isRequestCanceled(error)) {
+					return;
+				}
+				setError(
+					userFacingError(
+						MatchesErrorType.RELOAD_ALL,
+						ErrorSource.FIXTURES,
+						error,
+					),
+				);
+			} finally {
+				if (!options?.silent) {
+					setAppLoading(false);
+				}
+			}
+		},
+		[
+			api,
+			bumpVersion,
+			matchesByDateRef,
+			persistSessionMatches,
+			rememberDates,
+			setAppLoading,
+			setError,
+			setIsInitialLoadComplete,
+			slRef,
+			startLiveUpdates,
+			updateMatchesRefWithMatchesForDate,
+		],
+	);
 
-  // Бут один раз за документ.
-  useEffect(() => {
-    if (bootStartedRef.current) return;
-    bootStartedRef.current = true;
-    void loadInitialData();
-  }, [loadInitialData]);
+	// Бут один раз за документ.
+	useEffect(() => {
+		if (bootStartedRef.current) {
+			return;
+		}
+		bootStartedRef.current = true;
+		void loadInitialData();
+	}, [loadInitialData]);
 
-  // Сеть вернулась — сразу пробуем загрузиться, не ждём таймер ретрая.
-  useEffect(() => {
-    const retry = () => {
-      if (!isInitialLoadComplete && error) {
-        void reloadMatchesOnAppStart({ silent: true });
-      }
-    };
-    window.addEventListener('online', retry);
-    return () => window.removeEventListener('online', retry);
-  }, [isInitialLoadComplete, error, reloadMatchesOnAppStart]);
+	// Сеть вернулась — сразу пробуем загрузиться, не ждём таймер ретрая.
+	useEffect(() => {
+		const retry = () => {
+			if (!isInitialLoadComplete && error) {
+				void reloadMatchesOnAppStart({ silent: true });
+			}
+		};
+		window.addEventListener('online', retry);
+		return () => window.removeEventListener('online', retry);
+	}, [isInitialLoadComplete, error, reloadMatchesOnAppStart]);
 
-  // Автоповтор: пользователю не нужно жать «Повторить». Пока показан экран
-  // ошибки, раз в BOOT_RETRY_MS пробуем снова — тихо, без спиннера.
-  // Каждая неудача даёт новый объект error, поэтому таймер ставится заново.
-  useEffect(() => {
-    if (isInitialLoadComplete || !error) return;
+	// Автоповтор: пользователю не нужно жать «Повторить». Пока показан экран
+	// ошибки, раз в BOOT_RETRY_MS пробуем снова — тихо, без спиннера.
+	// Каждая неудача даёт новый объект error, поэтому таймер ставится заново.
+	useEffect(() => {
+		if (isInitialLoadComplete || !error) {
+			return;
+		}
 
-    const retryId = setTimeout(() => {
-      void reloadMatchesOnAppStart({ silent: true });
-    }, BOOT_RETRY_MS);
+		const retryId = setTimeout(() => {
+			void reloadMatchesOnAppStart({ silent: true });
+		}, BOOT_RETRY_MS);
 
-    return () => clearTimeout(retryId);
-  }, [isInitialLoadComplete, error, reloadMatchesOnAppStart]);
+		return () => clearTimeout(retryId);
+	}, [isInitialLoadComplete, error, reloadMatchesOnAppStart]);
 
-  return {
-    loadInitialData,
-    loadMatchesForDate,
-    reloadMatchesOnAppStart,
-  };
+	return {
+		loadInitialData,
+		loadMatchesForDate,
+		reloadMatchesOnAppStart,
+	};
 };

@@ -7,6 +7,9 @@ SERVER_WEB="${TOTAL_ONE_SERVER_WEB:-$ROOT/../total-one-server/public/web}"
 
 cd "$ROOT"
 
+# E2E на сервере не запускаем: тесты гоняются только локально перед push
+# (`yarn test:e2e`, браузер открывается на экране).
+
 echo "→ Building PWA…"
 yarn build
 

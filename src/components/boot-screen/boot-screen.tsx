@@ -11,18 +11,18 @@ import styles from './boot-screen.module.css';
  * старт не готов.
  */
 export const BootScreen = ({ loading = false }: { loading?: boolean }) => {
-  const { t } = useI18n();
-  const { phase } = useBootState();
+	const { t } = useI18n();
+	const { phase } = useBootState();
 
-  return (
-    <div className={styles.page}>
-      <div className={styles.content}>
-        {loading || phase === 'loading' ? (
-          <BootLoadingState label={t('common.processingData')} />
-        ) : (
-          <BootStateView />
-        )}
-      </div>
-    </div>
-  );
+	return (
+		<div className={styles.page}>
+			<div className={styles.content}>
+				{loading || phase === 'loading' ? (
+					<BootLoadingState label={t('common.processingData')} />
+				) : (
+					<BootStateView />
+				)}
+			</div>
+		</div>
+	);
 };

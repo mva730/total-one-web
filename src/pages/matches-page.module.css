@@ -1,61 +1,61 @@
 .page {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
 }
 
 .stage {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  animation: stageIn 0.4s ease-in-out;
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	animation: stageIn 0.4s ease-in-out;
 }
 
 /* Opacity only — transform on .stage breaks position:sticky in the list. */
 @keyframes stageIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage {
-    animation: none;
-  }
+	.stage {
+		animation: none;
+	}
 }
 
 .errorBanner {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 6px 12px;
-  background: var(--c-warning);
-  color: var(--c-gray-900);
-  font-size: 12px;
-  font-weight: 600;
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 6px 12px;
+	background: var(--c-warning);
+	color: var(--c-gray-900);
+	font-size: 12px;
+	font-weight: 600;
 }
 
 .errorDot {
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--c-gray-900);
-  border-top-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+	width: 10px;
+	height: 10px;
+	border: 2px solid var(--c-gray-900);
+	border-top-color: transparent;
+	border-radius: 50%;
+	animation: spin 0.8s linear infinite;
 }
 
 @keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+	to {
+		transform: rotate(360deg);
+	}
 }

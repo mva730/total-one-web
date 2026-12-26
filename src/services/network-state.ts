@@ -10,20 +10,20 @@ const listeners = new Set<NetworkStateListener>();
  * от этих сигналов. Отменённые запросы сюда не попадают.
  */
 export const networkState = {
-  subscribe(listener: NetworkStateListener): () => void {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
+	subscribe(listener: NetworkStateListener): () => void {
+		listeners.add(listener);
+		return () => {
+			listeners.delete(listener);
+		};
+	},
 
-  report(online: boolean) {
-    listeners.forEach(listener => {
-      try {
-        listener(online);
-      } catch {
-        /* слушатель не должен ломать запрос */
-      }
-    });
-  },
+	report(online: boolean) {
+		listeners.forEach((listener) => {
+			try {
+				listener(online);
+			} catch {
+				/* слушатель не должен ломать запрос */
+			}
+		});
+	},
 };

@@ -9,16 +9,16 @@ export type { EmptyStateProps } from './states.types';
  * и подписью «Processing data…». Фон не затемняем, но тапы блокируем.
  */
 export const LoadingState = ({
-  label = 'Processing data…',
+	label = 'Processing data…',
 }: {
-  label?: string;
+	label?: string;
 }) => (
-  <div className={styles.overlay} role="status" aria-live="polite">
-    <div className={styles.card}>
-      <span className={styles.spinner} aria-hidden="true" />
-      <span className={styles.label}>{label}</span>
-    </div>
-  </div>
+	<div className={styles.overlay} role="status" aria-live="polite">
+		<div className={styles.card}>
+			<span className={styles.spinner} aria-hidden="true" />
+			<span className={styles.label}>{label}</span>
+		</div>
+	</div>
 );
 
 /**
@@ -26,45 +26,45 @@ export const LoadingState = ({
  * при переходе к ошибке/ожиданию она не появлялась «морганием».
  */
 export const BootLoadingState = ({ label }: { label: string }) => (
-  <div className={styles.empty} role="status" aria-live="polite">
-    <img
-      className={styles.emptyImage}
-      src={emptyGoals}
-      alt=""
-      width={120}
-      height={120}
-      decoding="async"
-    />
-    <div className={styles.copy}>
-      <span className={styles.bootSpinner} aria-hidden="true" />
-      <p className={styles.message}>{label}</p>
-    </div>
-  </div>
+	<div className={styles.empty} role="status" aria-live="polite">
+		<img
+			className={styles.emptyImage}
+			src={emptyGoals}
+			alt=""
+			width={120}
+			height={120}
+			decoding="async"
+		/>
+		<div className={styles.copy}>
+			<span className={styles.bootSpinner} aria-hidden="true" />
+			<p className={styles.message}>{label}</p>
+		</div>
+	</div>
 );
 
 export const EmptyState = ({
-  message,
-  reason,
-  buttonText,
-  onAction,
+	message,
+	reason,
+	buttonText,
+	onAction,
 }: EmptyStateProps) => (
-  <div className={styles.empty}>
-    <img
-      className={styles.emptyImage}
-      src={emptyGoals}
-      alt=""
-      width={120}
-      height={120}
-      decoding="async"
-    />
-    <div className={styles.copy}>
-      <p className={styles.message}>{message}</p>
-      {reason && <p className={styles.reason}>{reason}</p>}
-    </div>
-    {onAction && buttonText && (
-      <button type="button" className={styles.action} onClick={onAction}>
-        {buttonText}
-      </button>
-    )}
-  </div>
+	<div className={styles.empty}>
+		<img
+			className={styles.emptyImage}
+			src={emptyGoals}
+			alt=""
+			width={120}
+			height={120}
+			decoding="async"
+		/>
+		<div className={styles.copy}>
+			<p className={styles.message}>{message}</p>
+			{reason && <p className={styles.reason}>{reason}</p>}
+		</div>
+		{onAction && buttonText && (
+			<button type="button" className={styles.action} onClick={onAction}>
+				{buttonText}
+			</button>
+		)}
+	</div>
 );

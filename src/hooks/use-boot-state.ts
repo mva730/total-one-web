@@ -4,8 +4,8 @@ import type { ContextError } from '../contexts/matches-context';
 export type BootPhase = 'waiting' | 'loading' | 'error' | 'ready';
 
 export interface BootState {
-  phase: BootPhase;
-  error: ContextError;
+	phase: BootPhase;
+	error: ContextError;
 }
 
 /**
@@ -17,14 +17,22 @@ export interface BootState {
  *   данные есть → ready.
  */
 export const useBootState = (): BootState => {
-  const { isInitialLoadComplete, isWaitingForConnection, error } =
-    useMatchesContext();
+	const { isInitialLoadComplete, isWaitingForConnection, error } =
+		useMatchesContext();
 
-  if (isInitialLoadComplete) return { phase: 'ready', error };
-  if (isWaitingForConnection) return { phase: 'waiting', error };
-  // Ответа не было (сеть/таймаут) — это ожидание подключения, а не ошибка.
-  if (error?.offline) return { phase: 'waiting', error };
-  if (error) return { phase: 'error', error };
+	if (isInitialLoadComplete) {
+		return { phase: 'ready', error };
+	}
+	if (isWaitingForConnection) {
+		return { phase: 'waiting', error };
+	}
+	// Ответа не было (сеть/таймаут) — это ожидание подключения, а не ошибка.
+	if (error?.offline) {
+		return { phase: 'waiting', error };
+	}
+	if (error) {
+		return { phase: 'error', error };
+	}
 
-  return { phase: 'loading', error };
+	return { phase: 'loading', error };
 };

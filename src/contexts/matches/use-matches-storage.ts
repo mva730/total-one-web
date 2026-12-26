@@ -8,8 +8,8 @@ import { LIVE_STATUS_SET, SESSION_DATES_LIMIT } from './constants';
 import type { MatchesByDate } from './types';
 
 interface UseMatchesStorageParams {
-  /** Перерисовать подписчиков (инкремент `version` контекста). */
-  bumpVersion: () => void;
+	/** Перерисовать подписчиков (инкремент `version` контекста). */
+	bumpVersion: () => void;
 }
 
 /**
@@ -21,113 +21,115 @@ interface UseMatchesStorageParams {
  * новый запуск PWA начинает с пустого (сессия новая).
  */
 export const useMatchesStorage = ({ bumpVersion }: UseMatchesStorageParams) => {
-  const matchesByDateRef = useRef<MatchesByDate>({});
+	const matchesByDateRef = useRef<MatchesByDate>({});
 
-  /** Последние открытые даты — ими ограничиваем снапшот (квота sessionStorage). */
-  const recentDatesRef = useRef<string[]>([]);
+	/** Последние открытые даты — ими ограничиваем снапшот (квота sessionStorage). */
+	const recentDatesRef = useRef<string[]>([]);
 
-  const updateMatchesRefWithMatchesForDate = useCallback(
-    (date: string, matches: IFixtureData[]) => {
-      if (!matchesByDateRef.current[date]) {
-        matchesByDateRef.current[date] = { matches: new Map() };
-      }
+	const updateMatchesRefWithMatchesForDate = useCallback(
+		(date: string, matches: IFixtureData[]) => {
+			if (!matchesByDateRef.current[date]) {
+				matchesByDateRef.current[date] = { matches: new Map() };
+			}
 
-      const dateData = matchesByDateRef.current[date];
-      dateData.matches.clear();
+			const dateData = matchesByDateRef.current[date];
+			dateData.matches.clear();
 
-      matches.forEach(match => {
-        dateData.matches.set(match.fixture.id, { ...match, localDate: date });
-      });
-    },
-    [],
-  );
+			matches.forEach((match) => {
+				dateData.matches.set(match.fixture.id, { ...match, localDate: date });
+			});
+		},
+		[],
+	);
 
-  const updateMatchesRefWithLiveMatches = useCallback(
-    (fixturesByDate: Record<string, IFixtureData[]>) => {
-      Object.entries(fixturesByDate).forEach(([date, matches]) => {
-        updateMatchesRefWithMatchesForDate(date, matches);
-      });
+	const updateMatchesRefWithLiveMatches = useCallback(
+		(fixturesByDate: Record<string, IFixtureData[]>) => {
+			Object.entries(fixturesByDate).forEach(([date, matches]) => {
+				updateMatchesRefWithMatchesForDate(date, matches);
+			});
 
-      bumpVersion();
-    },
-    [bumpVersion, updateMatchesRefWithMatchesForDate],
-  );
+			bumpVersion();
+		},
+		[bumpVersion, updateMatchesRefWithMatchesForDate],
+	);
 
-  const getMatchesByDate = useCallback((date: string): IFixtureData[] => {
-    const dateData = matchesByDateRef.current[date];
-    return dateData ? Array.from(dateData.matches.values()) : [];
-  }, []);
+	const getMatchesByDate = useCallback((date: string): IFixtureData[] => {
+		const dateData = matchesByDateRef.current[date];
+		return dateData ? Array.from(dateData.matches.values()) : [];
+	}, []);
 
-  /** Матчи за 7 дней — для отчёта точности. */
-  const getWeeklyReportMatches = useCallback((): IFixtureData[] => {
-    const dates = getAvailableDates(dateService.getToday()).slice(
-      0,
-      TOTAL_ITEMS,
-    );
+	/** Матчи за 7 дней — для отчёта точности. */
+	const getWeeklyReportMatches = useCallback((): IFixtureData[] => {
+		const dates = getAvailableDates(dateService.getToday()).slice(
+			0,
+			TOTAL_ITEMS,
+		);
 
-    return dates.flatMap(date => {
-      const dateData = matchesByDateRef.current[date];
-      return dateData ? Array.from(dateData.matches.values()) : [];
-    });
-  }, []);
+		return dates.flatMap((date) => {
+			const dateData = matchesByDateRef.current[date];
+			return dateData ? Array.from(dateData.matches.values()) : [];
+		});
+	}, []);
 
-  /** Идущие сейчас матчи (сегодня/вчера) — для LIVE-режима. */
-  const getLiveMatches = useCallback((): IFixtureData[] => {
-    const dates = [dateService.getToday(), dateService.getYesterday()];
+	/** Идущие сейчас матчи (сегодня/вчера) — для LIVE-режима. */
+	const getLiveMatches = useCallback((): IFixtureData[] => {
+		const dates = [dateService.getToday(), dateService.getYesterday()];
 
-    return dates.flatMap(date => {
-      const dateData = matchesByDateRef.current[date];
-      if (!dateData) return [];
+		return dates.flatMap((date) => {
+			const dateData = matchesByDateRef.current[date];
+			if (!dateData) {
+				return [];
+			}
 
-      return Array.from(dateData.matches.values()).filter(match =>
-        LIVE_STATUS_SET.has(match.fixture.status.short),
-      );
-    });
-  }, []);
+			return Array.from(dateData.matches.values()).filter((match) =>
+				LIVE_STATUS_SET.has(match.fixture.status.short),
+			);
+		});
+	}, []);
 
-  /** Матч по id — только сегодня/вчера (там счёт меняется). */
-  const getSingleMatch = useCallback(
-    (fixtureId: number): IFixtureData | undefined =>
-      [dateService.getToday(), dateService.getYesterday()]
-        .map(date => matchesByDateRef.current[date]?.matches.get(fixtureId))
-        .find(Boolean),
-    [],
-  );
+	/** Матч по id — только сегодня/вчера (там счёт меняется). */
+	const getSingleMatch = useCallback(
+		(fixtureId: number): IFixtureData | undefined =>
+			[dateService.getToday(), dateService.getYesterday()]
+				.map((date) => matchesByDateRef.current[date]?.matches.get(fixtureId))
+				.find(Boolean),
+		[],
+	);
 
-  const rememberDates = useCallback((dates: string[]) => {
-    const next = [
-      ...dates,
-      ...recentDatesRef.current.filter(d => !dates.includes(d)),
-    ];
-    recentDatesRef.current = next.slice(0, SESSION_DATES_LIMIT);
-  }, []);
+	const rememberDates = useCallback((dates: string[]) => {
+		const next = [
+			...dates,
+			...recentDatesRef.current.filter((d) => !dates.includes(d)),
+		];
+		recentDatesRef.current = next.slice(0, SESSION_DATES_LIMIT);
+	}, []);
 
-  /** Снапшот загруженных дат в sessionStorage (переживает F5 в этой сессии). */
-  const persistSessionMatches = useCallback(() => {
-    const dates = recentDatesRef.current.length
-      ? recentDatesRef.current
-      : Object.keys(matchesByDateRef.current);
+	/** Снапшот загруженных дат в sessionStorage (переживает F5 в этой сессии). */
+	const persistSessionMatches = useCallback(() => {
+		const dates = recentDatesRef.current.length
+			? recentDatesRef.current
+			: Object.keys(matchesByDateRef.current);
 
-    const snapshot: Record<string, IFixtureData[]> = {};
-    dates.forEach(date => {
-      const data = matchesByDateRef.current[date];
-      if (data?.matches.size) {
-        snapshot[date] = Array.from(data.matches.values());
-      }
-    });
+		const snapshot: Record<string, IFixtureData[]> = {};
+		dates.forEach((date) => {
+			const data = matchesByDateRef.current[date];
+			if (data?.matches.size) {
+				snapshot[date] = Array.from(data.matches.values());
+			}
+		});
 
-    UnifiedMatchesCache.getInstance().setSessionMatches(snapshot);
-  }, []);
+		UnifiedMatchesCache.getInstance().setSessionMatches(snapshot);
+	}, []);
 
-  return {
-    matchesByDateRef,
-    updateMatchesRefWithMatchesForDate,
-    updateMatchesRefWithLiveMatches,
-    getMatchesByDate,
-    getWeeklyReportMatches,
-    getLiveMatches,
-    getSingleMatch,
-    rememberDates,
-    persistSessionMatches,
-  };
+	return {
+		matchesByDateRef,
+		updateMatchesRefWithMatchesForDate,
+		updateMatchesRefWithLiveMatches,
+		getMatchesByDate,
+		getWeeklyReportMatches,
+		getLiveMatches,
+		getSingleMatch,
+		rememberDates,
+		persistSessionMatches,
+	};
 };

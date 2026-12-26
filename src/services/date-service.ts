@@ -1,75 +1,73 @@
 // services/DateService.ts
 
 class DateService {
-  private currentDate: string;
-  private listeners: ((date: string) => void)[] = [];
-  private static instanceCount = 0;
+	private currentDate: string;
+	private listeners: ((date: string) => void)[] = [];
+	private static instanceCount = 0;
 
-  constructor() {
-    DateService.instanceCount++;
-    this.currentDate = new Date().toLocaleDateString('en-CA');
-    this.startDateWatcher();
-  }
+	constructor() {
+		DateService.instanceCount++;
+		this.currentDate = new Date().toLocaleDateString('en-CA');
+		this.startDateWatcher();
+	}
 
-  private startDateWatcher() {
+	private startDateWatcher() {
+		setInterval(async () => {
+			const newDate = new Date().toLocaleDateString('en-CA');
+			if (newDate !== this.currentDate) {
+				this.currentDate = newDate;
+				this.notifyListeners();
+			}
+		}, 30000);
+	}
 
-    setInterval(async () => {
-      const newDate = new Date().toLocaleDateString('en-CA');
-      if (newDate !== this.currentDate) {
+	getToday(): string {
+		return this.currentDate;
+	}
 
-        this.currentDate = newDate;
-        this.notifyListeners();
-      }
-    }, 30000);
-  }
+	getYesterday(): string {
+		const today = new Date();
+		const yesterday = new Date(today);
+		yesterday.setDate(today.getDate() - 1);
+		return yesterday.toLocaleDateString('en-CA');
+	}
 
-  getToday(): string {
-    return this.currentDate;
-  }
+	getTodayFormatted(selectedDate: string): string {
+		return this.formatDisplayDate(selectedDate);
+	}
 
-  getYesterday(): string {
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-    return yesterday.toLocaleDateString('en-CA');
-  }
+	getTodayDate(): Date {
+		const now = new Date();
+		return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+	}
 
-  getTodayFormatted(selectedDate: string): string {
-    return this.formatDisplayDate(selectedDate);
-  }
+	getNow(): Date {
+		return new Date(); // Для времени используем реальное время
+	}
 
-  getTodayDate(): Date {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  }
+	subscribe(listener: (date: string) => void): () => void {
+		this.listeners.push(listener);
+		return () => {
+			this.listeners = this.listeners.filter((l) => l !== listener);
+		};
+	}
 
-  getNow(): Date {
-    return new Date(); // Для времени используем реальное время
-  }
+	private notifyListeners() {
+		this.listeners.forEach((listener) => listener(this.currentDate));
+	}
 
-  subscribe(listener: (date: string) => void): () => void {
-    this.listeners.push(listener);
-    return () => {
-      this.listeners = this.listeners.filter(l => l !== listener);
-    };
-  }
-
-  private notifyListeners() {
-    this.listeners.forEach(listener => listener(this.currentDate));
-  }
-
-  public formatDisplayDate = (dateString: string) => {
-    try {
-      return new Date(dateString).toLocaleDateString('en-US', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      });
-    } catch {
-      return dateString;
-    }
-  };
+	public formatDisplayDate = (dateString: string) => {
+		try {
+			return new Date(dateString).toLocaleDateString('en-US', {
+				weekday: 'short',
+				day: 'numeric',
+				month: 'short',
+				year: 'numeric',
+			});
+		} catch {
+			return dateString;
+		}
+	};
 }
 
 export const dateService = new DateService();

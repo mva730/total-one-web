@@ -13,7 +13,44 @@ yarn install
 yarn dev      # http://localhost:5173
 yarn build    # typecheck + production build + service worker
 yarn preview  # serve dist/
+
+yarn format        # prettier: табы, одинарные кавычки (правила репозитория)
+yarn format:check  # проверка форматирования без записи
+yarn lint          # oxlint (curly, eqeqeq, react-hooks)
+yarn typecheck     # tsc -b по приложению
+yarn typecheck:e2e # tsc по e2e-тестам
+
+yarn test:e2e        # Playwright на localhost:5173, браузер открывается (headed)
+yarn test:e2e:report # открыть отчёт
+yarn verify          # lint + typecheck + e2e — перед push
 ```
+
+## Форматирование кода
+
+Правила — в `.agents/skills/wz-autotest-writing/rules.md`; в репозитории их
+держат Prettier (табы шириной 2, одинарные кавычки, один перевод строки в
+конце файла) и oxlint (фигурные скобки у всех блоков, строгое равенство).
+
+Пустая строка вокруг управляющих конструкций проверяется вручную: такого
+правила в oxlint нет, а ESLint не заводится из-за TypeScript 7
+(typescript-eslint его пока не поддерживает).
+
+## E2E
+
+Тесты лежат в `e2e/` и гоняются **только локально, перед push**: на сервере их
+запускать нельзя. Браузер открывается на экране (headed), dev-сервер
+`localhost:5173` Playwright поднимает сам.
+
+```
+e2e/
+├── common/constants/          data-testid (переэкспорт из src/shared)
+├── components/ui/contexts/    контексты сценариев (TourContext)
+├── components/ui/pages/       page object'ы (BasePage → Matches/Match/Tour/Menu)
+└── tests/e2e/<домен>/         позитивные и негативные тесты
+```
+
+`data-testid` объявлены в `src/shared/constants/testids.ts` — один источник
+для приложения и тестов.
 
 ## Config
 

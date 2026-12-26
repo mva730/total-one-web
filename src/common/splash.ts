@@ -7,11 +7,13 @@ let hideRequested = false;
 
 /** Hide the HTML splash (mirrors RN SplashScreen.hide()). */
 export const hideSplash = () => {
-  const el = document.getElementById('app-splash');
-  if (!el || el.dataset.hidden === '1') return;
-  el.dataset.hidden = '1';
-  el.classList.add('app-splash-hide');
-  window.setTimeout(() => el.remove(), 360);
+	const el = document.getElementById('app-splash');
+	if (!el || el.dataset.hidden === '1') {
+		return;
+	}
+	el.dataset.hidden = '1';
+	el.classList.add('app-splash-hide');
+	window.setTimeout(() => el.remove(), 360);
 };
 
 /**
@@ -20,11 +22,13 @@ export const hideSplash = () => {
  * на долгой загрузке показываем спиннер.
  */
 export const hideSplashWhenReady = () => {
-  if (hideRequested) return;
-  hideRequested = true;
+	if (hideRequested) {
+		return;
+	}
+	hideRequested = true;
 
-  const left = Math.max(0, MIN_SPLASH_MS - performance.now());
-  window.setTimeout(hideSplash, left);
+	const left = Math.max(0, MIN_SPLASH_MS - performance.now());
+	window.setTimeout(hideSplash, left);
 };
 
 // Потолок: если первый экран так и не отчитался — отдаём экран спиннеру.

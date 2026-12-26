@@ -1,40 +1,48 @@
 .accountButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--accent-blue) 55%, var(--border));
-  background: var(--c-gray-200);
-  color: var(--text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border-radius: 50%;
+	border: 1px solid color-mix(in srgb, var(--accent-blue) 55%, var(--border));
+	background: var(--c-gray-200);
+	color: var(--text);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
 .accountButton:active {
-  transform: scale(0.97);
+	transform: scale(0.97);
 }
 
 .accountButtonPremium {
-  border-color: color-mix(in srgb, var(--c-green, #38c172) 55%, var(--border));
-  background: color-mix(in srgb, var(--c-green, #38c172) 18%, var(--c-gray-200));
+	border-color: color-mix(in srgb, var(--c-green, #38c172) 55%, var(--border));
+	background: color-mix(
+		in srgb,
+		var(--c-green, #38c172) 18%,
+		var(--c-gray-200)
+	);
 }
 
 .accountIcon {
-  flex: none;
-  width: 16px;
-  height: 16px;
+	flex: none;
+	width: 16px;
+	height: 16px;
 }
 
 /* В тёмной теме светло-серый фон из палитры не читается (белый текст на
    светлом). Берём «приподнятый» фон темы. */
 :global(.theme-dark) .accountButton {
-  background: var(--bg-elevated);
-  color: var(--text);
+	background: var(--bg-elevated);
+	color: var(--text);
 }
 
 :global(.theme-dark) .accountButtonPremium {
-  background: color-mix(in srgb, var(--c-green, #38c172) 30%, var(--bg-elevated));
-  color: var(--text);
+	background: color-mix(
+		in srgb,
+		var(--c-green, #38c172) 30%,
+		var(--bg-elevated)
+	);
+	color: var(--text);
 }

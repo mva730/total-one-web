@@ -1,38 +1,49 @@
 {
-  "name": "total-one-web",
-  "private": true,
-  "version": "0.0.0",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "oxlint",
-    "preview": "vite preview",
-    "deploy:local-copy": "bash scripts/deploy-to-server.sh"
-  },
-  "dependencies": {
-    "axios": "^1.22.0",
-    "date-fns": "^4.4.0",
-    "idb-keyval": "^6.3.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7",
-    "zustand": "^5.1.0"
-  },
-  "devDependencies": {
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "6.3.1",
-    "oxlint": "^1.94.0",
-    "terser": "^5.51.4",
-    "typescript": "~7.0.2",
-    "vite": "8.4.3",
-    "vite-plugin-pwa": "^2.0.0",
-    "workbox-core": "^7.4.1",
-    "workbox-expiration": "^7.4.1",
-    "workbox-precaching": "^7.4.1",
-    "workbox-routing": "^7.4.1",
-    "workbox-strategies": "^7.4.1"
-  }
+	"name": "total-one-web",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "tsc -b && vite build",
+		"lint": "oxlint",
+		"preview": "vite preview",
+		"deploy:local-copy": "bash scripts/deploy-to-server.sh",
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"typecheck": "tsc -b",
+		"typecheck:e2e": "tsc -p tsconfig.e2e.json",
+		"test:e2e": "playwright test",
+		"test:e2e:report": "playwright show-report allure-report",
+		"verify": "yarn lint && yarn typecheck && yarn typecheck:e2e && yarn test:e2e"
+	},
+	"dependencies": {
+		"axios": "^1.22.0",
+		"date-fns": "^4.4.0",
+		"idb-keyval": "^6.3.0",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"react-router-dom": "^7.18.7",
+		"zustand": "^5.1.0"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.66.1",
+		"@types/node": "^26.6.6",
+		"@types/react": "^19.3.0",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "6.3.1",
+		"allure-js-commons": "^3.16.0",
+		"allure-playwright": "^3.16.0",
+		"oxlint": "^1.94.0",
+		"prettier": "^3.10.3",
+		"terser": "^5.51.4",
+		"typescript": "~7.0.2",
+		"vite": "8.4.3",
+		"vite-plugin-pwa": "^2.0.0",
+		"workbox-core": "^7.4.1",
+		"workbox-expiration": "^7.4.1",
+		"workbox-precaching": "^7.4.1",
+		"workbox-routing": "^7.4.1",
+		"workbox-strategies": "^7.4.1"
+	}
 }

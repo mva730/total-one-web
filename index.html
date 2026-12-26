@@ -1,112 +1,112 @@
 <!doctype html>
 <html lang="en" class="theme-light">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#e9ecef" />
-    <title>TotalOne</title>
-    <script>
-      /*
-       * Тема и заставка до загрузки JS/CSS бандла.
-       *
-       * Заставка — только на холодном старте приложения: возврат из документов
-       * (/privacy, /offer, /about) и F5 перезагружают страницу в той же сессии
-       * (sessionStorage), но это не старт приложения.
-       */
-      (function () {
-        var SPLASH_KEY = 'totalone:splash-shown';
-        var SETTINGS_KEY = 'totalone:settings-storage';
-        var LEGACY_KEY = 'settings-storage';
-        var THEME_COLORS = { dark: '#013b57', light: '#e9ecef' };
-        var root = document.documentElement;
+	<head>
+		<meta charset="UTF-8" />
+		<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+		<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+		/>
+		<meta name="theme-color" content="#e9ecef" />
+		<title>TotalOne</title>
+		<script>
+			/*
+			 * Тема и заставка до загрузки JS/CSS бандла.
+			 *
+			 * Заставка — только на холодном старте приложения: возврат из документов
+			 * (/privacy, /offer, /about) и F5 перезагружают страницу в той же сессии
+			 * (sessionStorage), но это не старт приложения.
+			 */
+			(function () {
+				var SPLASH_KEY = 'totalone:splash-shown';
+				var SETTINGS_KEY = 'totalone:settings-storage';
+				var LEGACY_KEY = 'settings-storage';
+				var THEME_COLORS = { dark: '#013b57', light: '#e9ecef' };
+				var root = document.documentElement;
 
-        var theme = null;
-        try {
-          var raw =
-            window.localStorage.getItem(SETTINGS_KEY) ||
-            window.localStorage.getItem(LEGACY_KEY);
-          var saved = raw ? JSON.parse(raw) : null;
-          var stored = saved && saved.state && saved.state.theme;
-          if (stored === 'dark' || stored === 'light') theme = stored;
-        } catch (error) {
-          /* приватный режим */
-        }
+				var theme = null;
+				try {
+					var raw =
+						window.localStorage.getItem(SETTINGS_KEY) ||
+						window.localStorage.getItem(LEGACY_KEY);
+					var saved = raw ? JSON.parse(raw) : null;
+					var stored = saved && saved.state && saved.state.theme;
+					if (stored === 'dark' || stored === 'light') theme = stored;
+				} catch (error) {
+					/* приватный режим */
+				}
 
-        // Пользователь ещё не выбирал тему — берём системную.
-        if (theme !== 'dark' && theme !== 'light') {
-          theme =
-            window.matchMedia &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches
-              ? 'dark'
-              : 'light';
-        }
+				// Пользователь ещё не выбирал тему — берём системную.
+				if (theme !== 'dark' && theme !== 'light') {
+					theme =
+						window.matchMedia &&
+						window.matchMedia('(prefers-color-scheme: dark)').matches
+							? 'dark'
+							: 'light';
+				}
 
-        root.classList.remove('theme-light', 'theme-dark');
-        root.classList.add('theme-' + theme);
-        root.dataset.theme = theme;
+				root.classList.remove('theme-light', 'theme-dark');
+				root.classList.add('theme-' + theme);
+				root.dataset.theme = theme;
 
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', THEME_COLORS[theme]);
+				var meta = document.querySelector('meta[name="theme-color"]');
+				if (meta) meta.setAttribute('content', THEME_COLORS[theme]);
 
-        try {
-          if (window.sessionStorage.getItem(SPLASH_KEY) === '1') {
-            root.classList.add('app-splash-skip');
-          } else {
-            window.sessionStorage.setItem(SPLASH_KEY, '1');
-          }
-        } catch (error) {
-          /* приватный режим */
-        }
-      })();
-    </script>
-    <style>
-      /* Фон до загрузки бандла: без него при пропущенной заставке белеет экран. */
-      html {
-        background: #dee2e6;
-      }
-      html.theme-dark {
-        background: #00141f;
-      }
-      /* Возврат в приложение в той же сессии — заставку не показываем. */
-      html.app-splash-skip .app-splash {
-        display: none;
-      }
-      /* Inline so splash paints before JS/CSS bundles. Matches RN LaunchScreen. */
-      .app-splash {
-        position: fixed;
-        inset: 0;
-        z-index: 9999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-        background: #f1f1f1;
-        transition: opacity 0.32s ease;
-      }
-      .app-splash-img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        pointer-events: none;
-      }
-      .app-splash-hide {
-        opacity: 0;
-        pointer-events: none;
-      }
-    </style>
-  </head>
-  <body class="theme-light">
-    <!-- RN-style launch splash; removed by hideSplash() after boot starts. -->
-    <div id="app-splash" class="app-splash" aria-hidden="true">
-      <img class="app-splash-img" src="/splash.jpg" alt="" />
-    </div>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+				try {
+					if (window.sessionStorage.getItem(SPLASH_KEY) === '1') {
+						root.classList.add('app-splash-skip');
+					} else {
+						window.sessionStorage.setItem(SPLASH_KEY, '1');
+					}
+				} catch (error) {
+					/* приватный режим */
+				}
+			})();
+		</script>
+		<style>
+			/* Фон до загрузки бандла: без него при пропущенной заставке белеет экран. */
+			html {
+				background: #dee2e6;
+			}
+			html.theme-dark {
+				background: #00141f;
+			}
+			/* Возврат в приложение в той же сессии — заставку не показываем. */
+			html.app-splash-skip .app-splash {
+				display: none;
+			}
+			/* Inline so splash paints before JS/CSS bundles. Matches RN LaunchScreen. */
+			.app-splash {
+				position: fixed;
+				inset: 0;
+				z-index: 9999;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				padding: 20px;
+				background: #f1f1f1;
+				transition: opacity 0.32s ease;
+			}
+			.app-splash-img {
+				width: 100%;
+				height: 100%;
+				object-fit: contain;
+				pointer-events: none;
+			}
+			.app-splash-hide {
+				opacity: 0;
+				pointer-events: none;
+			}
+		</style>
+	</head>
+	<body class="theme-light">
+		<!-- RN-style launch splash; removed by hideSplash() after boot starts. -->
+		<div id="app-splash" class="app-splash" aria-hidden="true">
+			<img class="app-splash-img" src="/splash.jpg" alt="" />
+		</div>
+		<div id="root"></div>
+		<script type="module" src="/src/main.tsx"></script>
+	</body>
 </html>

@@ -7,17 +7,17 @@ const THEME_COLOR = { dark: '#013b57', light: Colors.gray200 } as const;
 
 /** Mirrors the store theme onto <html>/<body> classes and the browser theme-color. */
 export const useApplyTheme = () => {
-  const theme = useSettingsStore(s => s.theme);
+	const theme = useSettingsStore((s) => s.theme);
 
-  useEffect(() => {
-    const other = theme === 'dark' ? 'theme-light' : 'theme-dark';
-    for (const el of [document.documentElement, document.body]) {
-      el.classList.remove(other);
-      el.classList.add(`theme-${theme}`);
-    }
-    document.documentElement.dataset.theme = theme;
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', THEME_COLOR[theme]);
-  }, [theme]);
+	useEffect(() => {
+		const other = theme === 'dark' ? 'theme-light' : 'theme-dark';
+		for (const el of [document.documentElement, document.body]) {
+			el.classList.remove(other);
+			el.classList.add(`theme-${theme}`);
+		}
+		document.documentElement.dataset.theme = theme;
+		document
+			.querySelector('meta[name="theme-color"]')
+			?.setAttribute('content', THEME_COLOR[theme]);
+	}, [theme]);
 };

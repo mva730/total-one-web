@@ -14,19 +14,21 @@ export const MIN_LOADING_MS = 200;
  * поэтому переход не должен ждать его бесконечно.
  */
 export const waitForNextPaint = (timeoutMs = 120): Promise<void> =>
-  new Promise(resolve => {
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      resolve();
-    };
+	new Promise((resolve) => {
+		let done = false;
+		const finish = () => {
+			if (done) {
+				return;
+			}
+			done = true;
+			resolve();
+		};
 
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => requestAnimationFrame(finish)),
-    );
-    setTimeout(finish, timeoutMs);
-  });
+		requestAnimationFrame(() =>
+			requestAnimationFrame(() => requestAnimationFrame(finish)),
+		);
+		setTimeout(finish, timeoutMs);
+	});
 
 /**
  * Досыпает до минимального времени показа индикатора. Вызывается между
@@ -34,10 +36,12 @@ export const waitForNextPaint = (timeoutMs = 120): Promise<void> =>
  * когда спиннер исчезает, а не раньше и не позже.
  */
 export const waitForMinLoading = async (
-  startedAt: number,
-  minMs: number = MIN_LOADING_MS,
+	startedAt: number,
+	minMs: number = MIN_LOADING_MS,
 ): Promise<void> => {
-  const left = minMs - (performance.now() - startedAt);
-  if (left <= 0) return;
-  await new Promise(resolve => setTimeout(resolve, left));
+	const left = minMs - (performance.now() - startedAt);
+	if (left <= 0) {
+		return;
+	}
+	await new Promise((resolve) => setTimeout(resolve, left));
 };

@@ -6,84 +6,84 @@
  * ширину приложения боковые границы обрезались бы по краям .app-shell.
  * z-index выше внутренних слоёв списка (нижнее меню живёт на 10). */
 .hole {
-  position: absolute;
-  z-index: 59;
-  border-radius: 6px;
-  pointer-events: none;
-  box-shadow:
-    inset 0 0 0 2px var(--accent-blue),
-    0 0 10px 1px rgba(47, 128, 237, 0.6);
+	position: absolute;
+	z-index: 59;
+	border-radius: 6px;
+	pointer-events: none;
+	box-shadow:
+		inset 0 0 0 2px var(--accent-blue),
+		0 0 10px 1px rgba(47, 128, 237, 0.6);
 }
 
 /* Круглая подсветка: кнопки-иконки вроде меню. */
 .holeCircle {
-  border-radius: 50%;
+	border-radius: 50%;
 }
 
 .tip {
-  position: absolute;
-  z-index: 60;
-  /* Во всю ширину приложения минус небольшие поля (containing block — .app-shell). */
-  width: calc(100% - 24px);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 10px 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  /* Тот же синий, что у кнопок меню, но приглушённый; текст белый. */
-  background: var(--tour-bg);
-  color: var(--c-white);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-  animation: tipIn 0.18s ease;
+	position: absolute;
+	z-index: 60;
+	/* Во всю ширину приложения минус небольшие поля (containing block — .app-shell). */
+	width: calc(100% - 24px);
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	padding: 10px 12px;
+	border: 1px solid transparent;
+	border-radius: 10px;
+	/* Тот же синий, что у кнопок меню, но приглушённый; текст белый. */
+	background: var(--tour-bg);
+	color: var(--c-white);
+	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+	animation: tipIn 0.18s ease;
 }
 
 .badge {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--c-white);
-  opacity: 0.8;
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	color: var(--c-white);
+	opacity: 0.8;
 }
 
 .title {
-  flex: none;
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--c-white);
+	flex: none;
+	font-size: 15px;
+	font-weight: 800;
+	color: var(--c-white);
 }
 
 .text {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--c-white);
-  /* Текст шагов многострочный: сохраняем переводы строк, списки и отступы. */
-  white-space: pre-wrap;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.4;
+	color: var(--c-white);
+	/* Текст шагов многострочный: сохраняем переводы строк, списки и отступы. */
+	white-space: pre-wrap;
 }
 
 /* Кнопки шага — прямо в карточке, под текстом. */
 .footer {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 8px;
 }
 
 @keyframes tipIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tip {
-    animation: none;
-  }
+	.tip {
+		animation: none;
+	}
 }

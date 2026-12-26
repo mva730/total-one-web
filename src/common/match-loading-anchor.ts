@@ -6,11 +6,13 @@
 let shownAt = 0;
 
 export const markMatchLoadingShown = (): void => {
-  if (!shownAt) shownAt = performance.now();
+	if (!shownAt) {
+		shownAt = performance.now();
+	}
 };
 
 export const matchLoadingShownAt = (): number => shownAt || performance.now();
 
 export const resetMatchLoadingAnchor = (): void => {
-  shownAt = 0;
+	shownAt = 0;
 };

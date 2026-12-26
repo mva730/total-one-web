@@ -1,0 +1,10 @@
+node_modules
+dist
+dev-dist
+public
+test-results
+playwright-report
+allure-results
+allure-report
+*.md
+yarn.lock

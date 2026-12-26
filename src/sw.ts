@@ -12,33 +12,33 @@ precacheAndRoute(self.__WB_MANIFEST);
 clientsClaim();
 
 registerRoute(
-  new NavigationRoute(
-    new NetworkFirst({
-      cacheName: 'pages',
-      networkTimeoutSeconds: 5,
-    }),
-    {
-      // SPA на всём origin домена PWA; API и картинки идут отдельными локациями
-      allowlist: [/^\//],
-      // Админка и API не должны попадать в кэш PWA.
-      denylist: [/\/admin(\/|$)/, /^\/(auth|subscription|admin-ui)\//],
-    },
-  ),
+	new NavigationRoute(
+		new NetworkFirst({
+			cacheName: 'pages',
+			networkTimeoutSeconds: 5,
+		}),
+		{
+			// SPA на всём origin домена PWA; API и картинки идут отдельными локациями
+			allowlist: [/^\//],
+			// Админка и API не должны попадать в кэш PWA.
+			denylist: [/\/admin(\/|$)/, /^\/(auth|subscription|admin-ui)\//],
+		},
+	),
 );
 
 // Do not intercept /fixtures (or any API) — always hit the network, like RN.
 
 registerRoute(
-  ({ request }) => request.destination === 'image',
-  new CacheFirst({
-    cacheName: 'image-cache',
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 200,
-        maxAgeSeconds: 60 * 60 * 24 * 7,
-      }),
-    ],
-  }),
+	({ request }) => request.destination === 'image',
+	new CacheFirst({
+		cacheName: 'image-cache',
+		plugins: [
+			new ExpirationPlugin({
+				maxEntries: 200,
+				maxAgeSeconds: 60 * 60 * 24 * 7,
+			}),
+		],
+	}),
 );
 
 self.skipWaiting();

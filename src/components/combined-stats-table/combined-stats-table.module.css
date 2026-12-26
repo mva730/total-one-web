@@ -1,204 +1,204 @@
 .table {
-  padding: 8px 12px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+	padding: 8px 12px;
+	background: var(--bg);
+	border-bottom: 1px solid var(--border);
 }
 
 :global(.theme-light) .table {
-  background: var(--c-gray-200);
-  border-bottom-color: var(--c-gray-300);
+	background: var(--c-gray-200);
+	border-bottom-color: var(--c-gray-300);
 }
 
 .row {
-  display: flex;
-  align-items: flex-start;
-  gap: 0;
+	display: flex;
+	align-items: flex-start;
+	gap: 0;
 }
 
 .labels {
-  flex: none;
-  width: 44px;
-  margin-left: 4px;
-  padding-top: 2px;
+	flex: none;
+	width: 44px;
+	margin-left: 4px;
+	padding-top: 2px;
 }
 
 .labelsHead {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 16px;
-  margin-bottom: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text);
-  line-height: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 16px;
+	margin-bottom: 6px;
+	font-size: 11px;
+	font-weight: 700;
+	color: var(--text);
+	line-height: 1;
 }
 
 .labelsSub {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 14px;
-  /* 2 px, а не 4: подписи 5/10 должны стоять по центру строк таблицы. */
-  margin-bottom: 2px;
-  font-size: 9px;
-  font-weight: 600;
-  color: var(--text-dim);
-  line-height: 1;
-  visibility: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 14px;
+	/* 2 px, а не 4: подписи 5/10 должны стоять по центру строк таблицы. */
+	margin-bottom: 2px;
+	font-size: 9px;
+	font-weight: 600;
+	color: var(--text-dim);
+	line-height: 1;
+	visibility: hidden;
 }
 
 .rowLabel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 26px;
-  margin-bottom: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-muted);
-  line-height: 1;
-  text-align: center;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 26px;
+	margin-bottom: 4px;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--text-muted);
+	line-height: 1;
+	text-align: center;
 }
 
 .main {
-  flex: 1;
-  display: flex;
-  justify-content: space-between;
-  min-width: 0;
+	flex: 1;
+	display: flex;
+	justify-content: space-between;
+	min-width: 0;
 }
 
 /* RN halfBlock — First Half / Full Time column groups */
 .halfBlock {
-  flex: 1;
-  min-width: 0;
-  margin: 0 4px;
-  padding: 4px;
-  border-radius: 8px;
-  background: var(--c-gray-800);
+	flex: 1;
+	min-width: 0;
+	margin: 0 4px;
+	padding: 4px;
+	border-radius: 8px;
+	background: var(--c-gray-800);
 }
 
 :global(.theme-light) .halfBlock {
-  background: var(--c-gray-300);
+	background: var(--c-gray-300);
 }
 
 .halfTitle {
-  margin-bottom: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
-  color: var(--text-muted);
-  line-height: 1;
+	margin-bottom: 6px;
+	font-size: 12px;
+	font-weight: 700;
+	text-align: center;
+	color: var(--text-muted);
+	line-height: 1;
 }
 
 :global(.theme-light) .halfTitle {
-  color: var(--c-gray-700);
+	color: var(--c-gray-700);
 }
 
 .halfCols {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 4px;
-  row-gap: 4px;
-  align-items: center;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	column-gap: 4px;
+	row-gap: 4px;
+	align-items: center;
 }
 
 .colHead {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 14px;
-  font-size: 9px;
-  font-weight: 600;
-  color: var(--text-dim);
-  line-height: 1.1;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 14px;
+	font-size: 9px;
+	font-weight: 600;
+	color: var(--text-dim);
+	line-height: 1.1;
+	text-align: center;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 :global(.theme-light) .colHead {
-  color: var(--c-gray-700);
+	color: var(--c-gray-700);
 }
 
 /* RN valueCell default underlay */
 .cell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 26px;
-  border-radius: 6px;
-  padding: 0 6px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  background: var(--c-gray-700);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 26px;
+	border-radius: 6px;
+	padding: 0 6px;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--text);
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	background: var(--c-gray-700);
 }
 
 :global(.theme-light) .cell {
-  background: var(--c-gray-300);
-  border: 1px solid var(--c-gray-600);
-  color: var(--c-gray-700);
+	background: var(--c-gray-300);
+	border: 1px solid var(--c-gray-600);
+	color: var(--c-gray-700);
 }
 
 .cellValue {
-  position: relative;
-  display: inline-block;
-  line-height: 1;
+	position: relative;
+	display: inline-block;
+	line-height: 1;
 }
 
 /* RN highlightGreen / highlightRed */
 .cellHighlightGreen {
-  background: rgba(76, 175, 80, 0.2);
-  color: #3cd845;
-  border-color: transparent;
+	background: rgba(76, 175, 80, 0.2);
+	color: #3cd845;
+	border-color: transparent;
 }
 
 .cellHighlightRed {
-  background: rgba(244, 67, 54, 0.2);
-  color: #ff3232;
-  border-color: transparent;
+	background: rgba(244, 67, 54, 0.2);
+	color: #ff3232;
+	border-color: transparent;
 }
 
 :global(.theme-light) .cellHighlightGreen {
-  background: color-mix(in srgb, var(--c-success) 20%, transparent);
-  color: var(--c-success);
+	background: color-mix(in srgb, var(--c-success) 20%, transparent);
+	color: var(--c-success);
 }
 
 :global(.theme-light) .cellHighlightRed {
-  background: color-mix(in srgb, var(--c-danger) 20%, transparent);
-  color: var(--c-danger);
+	background: color-mix(in srgb, var(--c-danger) 20%, transparent);
+	color: var(--c-danger);
 }
 
 .arrow {
-  position: absolute;
-  left: calc(100% + 1px);
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
+	position: absolute;
+	left: calc(100% + 1px);
+	top: 50%;
+	transform: translateY(-50%);
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1;
 }
 
 .arrowUp {
-  color: #3cd845;
+	color: #3cd845;
 }
 
 :global(.theme-light) .arrowUp {
-  color: var(--c-success);
+	color: var(--c-success);
 }
 
 .arrowDown {
-  color: var(--c-red);
+	color: var(--c-red);
 }
 
 :global(.theme-light) .arrowDown {
-  color: var(--c-danger);
+	color: var(--c-danger);
 }
 
 .arrowEqual {
-  color: var(--text-dim);
+	color: var(--text-dim);
 }

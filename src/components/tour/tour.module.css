@@ -4,23 +4,23 @@
 .back,
 .exit,
 .next {
-  padding: 8px 14px;
-  border-radius: 8px;
-  background: var(--c-white);
-  color: var(--accent-blue);
-  font-size: 12px;
-  font-weight: 700;
-  touch-action: manipulation;
-  transition: opacity 0.16s ease;
+	padding: 8px 14px;
+	border-radius: 8px;
+	background: var(--c-white);
+	color: var(--accent-blue);
+	font-size: 12px;
+	font-weight: 700;
+	touch-action: manipulation;
+	transition: opacity 0.16s ease;
 }
 
 /* Выход прижат влево, «Назад» и «Далее» стоят рядом справа. */
 .exit {
-  margin-right: auto;
+	margin-right: auto;
 }
 
 .back:active,
 .exit:active,
 .next:active {
-  opacity: 0.8;
+	opacity: 0.8;
 }

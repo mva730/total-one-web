@@ -1,579 +1,578 @@
 .overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 110;
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-  padding: 56px 12px 20px;
-  background: var(--overlay);
+	position: fixed;
+	inset: 0;
+	z-index: 110;
+	display: flex;
+	align-items: flex-start;
+	justify-content: flex-end;
+	padding: 56px 12px 20px;
+	background: var(--overlay);
 }
 
 .dialog {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: 340px;
-  max-height: calc(100vh - 76px);
-  max-height: calc(100dvh - 76px);
-  overflow: hidden;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg-dialog);
-  color: var(--text);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	max-width: 340px;
+	max-height: calc(100vh - 76px);
+	max-height: calc(100dvh - 76px);
+	overflow: hidden;
+	border-radius: 8px;
+	border: 1px solid var(--border);
+	background: var(--bg-dialog);
+	color: var(--text);
+	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
 }
 
 .header {
-  position: relative;
-  flex: none;
-  /* Справа резерв под крестик: 42px + отступ. */
-  padding: 14px 50px 14px 16px;
-  background: var(--accent-blue);
-  color: var(--c-white);
+	position: relative;
+	flex: none;
+	/* Справа резерв под крестик: 42px + отступ. */
+	padding: 14px 50px 14px 16px;
+	background: var(--accent-blue);
+	color: var(--c-white);
 }
 
 .title {
-  font-size: 16px;
-  font-weight: 700;
+	font-size: 16px;
+	font-weight: 700;
 }
 
 .close {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  /* Глиф «×» сидит ниже центра строки: приподнимаем его оптически. */
-  padding-bottom: 6px;
-  font-size: 31px;
-  line-height: 1;
-  color: rgba(255, 255, 255, 0.85);
+	position: absolute;
+	top: 50%;
+	right: 6px;
+	transform: translateY(-50%);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 42px;
+	height: 42px;
+	/* Глиф «×» сидит ниже центра строки: приподнимаем его оптически. */
+	padding-bottom: 6px;
+	font-size: 31px;
+	line-height: 1;
+	color: rgba(255, 255, 255, 0.85);
 }
 
 .body {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  min-height: 0;
-  padding: 16px;
-  padding-bottom: 10px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+	min-height: 0;
+	padding: 16px;
+	padding-bottom: 10px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-gutter: stable;
 }
 
 .identity {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
 }
 
 .identityInfo {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
-  min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	align-items: flex-start;
+	min-width: 0;
 }
 
 .email {
-  font-size: 14px;
-  font-weight: 600;
-  word-break: break-all;
+	font-size: 14px;
+	font-weight: 600;
+	word-break: break-all;
 }
 
 .badgeTrial,
 .badgePremium {
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
+	padding: 3px 9px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: uppercase;
 }
 
 .badgeTrial {
-  background: color-mix(in srgb, var(--badge-trial) 20%, transparent);
-  color: var(--badge-trial);
+	background: color-mix(in srgb, var(--badge-trial) 20%, transparent);
+	color: var(--badge-trial);
 }
 
 .badgePremium {
-  background: color-mix(in srgb, var(--badge-premium) 20%, transparent);
-  color: var(--badge-premium);
+	background: color-mix(in srgb, var(--badge-premium) 20%, transparent);
+	color: var(--badge-premium);
 }
-
 
 /* Панель аккаунта: спиннер запроса показывается в заголовке. */
 .accountPanel {
-  position: relative;
+	position: relative;
 }
 
 /* Маленький спиннер справа от слова «Account». */
 .accountTitle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
 }
 
 .accountSpinner {
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--border);
-  border-top-color: var(--text);
-  border-radius: 50%;
-  animation: accountSpin 0.8s linear infinite;
+	width: 14px;
+	height: 14px;
+	border: 2px solid var(--border);
+	border-top-color: var(--text);
+	border-radius: 50%;
+	animation: accountSpin 0.8s linear infinite;
 }
 
 @keyframes accountSpin {
-  to {
-    transform: rotate(360deg);
-  }
+	to {
+		transform: rotate(360deg);
+	}
 }
 
 .section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 10px;
-  padding-bottom: 10px;
-  border-top: 1px solid var(--border);
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding-top: 10px;
+	padding-bottom: 10px;
+	border-top: 1px solid var(--border);
 }
 
 .section:first-child {
-  padding-top: 0;
-  border-top: none;
+	padding-top: 0;
+	border-top: none;
 }
 
 /* Последняя секция меню: нижний отступ даёт padding тела. Только прямые дети
    body: секция Account живёт внутри .accountPanel и не должна считаться
    последней (иначе кнопка прижимается к разделителю). */
 .body > .section:last-child {
-  padding-bottom: 0;
+	padding-bottom: 0;
 }
 
 .sectionTitle {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
+	margin: 0;
+	font-size: 13px;
+	font-weight: 700;
 }
 
 .sectionToggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  min-height: 32px;
-  margin: 0 -8px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-  text-align: left;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	width: 100%;
+	min-height: 32px;
+	margin: 0 -8px;
+	padding: 6px 8px;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text);
+	font-size: 13px;
+	font-weight: 700;
+	text-align: left;
 }
 
 /* Плавное раскрытие секций: grid анимирует высоту от 0 до содержимого.
    Отрицательный margin гасит gap секции, чтобы заголовок стоял ровно
    между разделителями; отступ у контента задаёт .collapsibleContent. */
 .collapsible {
-  display: grid;
-  grid-template-rows: 0fr;
-  margin-top: -10px;
-  transition: grid-template-rows 0.22s ease;
+	display: grid;
+	grid-template-rows: 0fr;
+	margin-top: -10px;
+	transition: grid-template-rows 0.22s ease;
 }
 
 .collapsibleOpen {
-  grid-template-rows: 1fr;
+	grid-template-rows: 1fr;
 }
 
 .collapsibleInner {
-  min-height: 0;
-  overflow: hidden;
+	min-height: 0;
+	overflow: hidden;
 }
 
 /* Отступ внутри раскрытой области: задан margin у контента, а не padding
    у обёртки, иначе свёрнутый grid-трек не схлопывается в 0. */
 .collapsibleContent {
-  margin-top: 10px;
+	margin-top: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .collapsible {
-    transition: none;
-  }
+	.collapsible {
+		transition: none;
+	}
 }
 
 .subBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding-top: 10px;
+	border-top: 1px solid var(--border);
 }
 
 /* Место под строку «Осталось попыток»: она появляется после ответа сервера
    и не должна сдвигать остальное меню. */
 .hintSlot {
-  min-height: 17px;
+	min-height: 17px;
 }
 
 .subTitle {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
+	margin: 0;
+	font-size: 13px;
+	font-weight: 700;
 }
 
 .subSection {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 }
 
 .subSection + .subSection {
-  margin-top: 4px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
+	margin-top: 4px;
+	padding-top: 12px;
+	border-top: 1px solid var(--border);
 }
 
 .daysLeft {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text);
+	margin: 0;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--text);
 }
 
 .hint {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--text-muted);
+	margin: 0;
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--text-muted);
 }
 
 .form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
 }
 
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
 }
 
 .fieldLabel {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--text-muted);
 }
 
 .input {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg-field);
-  color: var(--text);
-  /* iOS/PWA зумит поле при фокусе, если шрифт меньше 16px — там вернём 16. */
-  font-size: 15px;
-  outline: none;
+	width: 100%;
+	padding: 10px 12px;
+	border-radius: 8px;
+	border: 1px solid var(--border);
+	background: var(--bg-field);
+	color: var(--text);
+	/* iOS/PWA зумит поле при фокусе, если шрифт меньше 16px — там вернём 16. */
+	font-size: 15px;
+	outline: none;
 }
 
 @supports (-webkit-touch-callout: none) {
-  .input {
-    font-size: 16px;
-  }
+	.input {
+		font-size: 16px;
+	}
 }
 
 .input:focus {
-  border-color: var(--accent-blue-text);
+	border-color: var(--accent-blue-text);
 }
 
 .codeCells {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 6px;
+	display: grid;
+	grid-template-columns: repeat(6, 1fr);
+	gap: 6px;
 }
 
 /* Каждая цифра — своё поле: клик по ячейке правит именно её. */
 .codeCell {
-  width: 100%;
-  height: 46px;
-  padding: 0;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg-field);
-  color: var(--text);
-  font-family: inherit;
-  font-size: 20px;
-  font-weight: 700;
-  text-align: center;
-  outline: none;
-  caret-color: var(--accent-blue-text);
+	width: 100%;
+	height: 46px;
+	padding: 0;
+	border-radius: 8px;
+	border: 1px solid var(--border);
+	background: var(--bg-field);
+	color: var(--text);
+	font-family: inherit;
+	font-size: 20px;
+	font-weight: 700;
+	text-align: center;
+	outline: none;
+	caret-color: var(--accent-blue-text);
 }
 
 .codeCell:focus {
-  border-color: var(--accent-blue-text);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-blue) 25%, transparent);
+	border-color: var(--accent-blue-text);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-blue) 25%, transparent);
 }
 
 .primary {
-  padding: 11px 14px;
-  border-radius: 8px;
-  background: var(--accent-blue);
-  color: var(--c-white);
-  font-size: 14px;
-  font-weight: 700;
+	padding: 11px 14px;
+	border-radius: 8px;
+	background: var(--accent-blue);
+	color: var(--c-white);
+	font-size: 14px;
+	font-weight: 700;
 }
 
 .primary:disabled {
-  opacity: 0.55;
+	opacity: 0.55;
 }
 
 .primary:active:not(:disabled) {
-  transform: scale(0.98);
+	transform: scale(0.98);
 }
 
 .secondaryActions {
-  display: flex;
-  gap: 8px;
+	display: flex;
+	gap: 8px;
 }
 
 .secondary {
-  flex: 1;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 0;
-  background: var(--accent-blue);
-  color: var(--c-white);
-  font-size: 12px;
-  font-weight: 700;
+	flex: 1;
+	padding: 10px 12px;
+	border-radius: 8px;
+	border: 0;
+	background: var(--accent-blue);
+	color: var(--c-white);
+	font-size: 12px;
+	font-weight: 700;
 }
 
 .secondary:disabled {
-  opacity: 0.55;
+	opacity: 0.55;
 }
 
 .subscribeActions {
-  display: flex;
-  gap: 8px;
+	display: flex;
+	gap: 8px;
 }
 
 .payButton {
-  flex: 1;
-  padding: 10px 10px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  background: var(--accent-blue);
-  color: var(--c-white);
+	flex: 1;
+	padding: 10px 10px;
+	border-radius: 8px;
+	font-size: 12px;
+	font-weight: 700;
+	background: var(--accent-blue);
+	color: var(--c-white);
 }
 
 .payButton:disabled {
-  opacity: 0.55;
+	opacity: 0.55;
 }
 
 .error {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--c-red);
+	margin: 0;
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--c-red);
 }
 
 .logout {
-  flex: none;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 600;
+	flex: none;
+	padding: 8px 12px;
+	border-radius: 8px;
+	border: 1px solid var(--border);
+	background: transparent;
+	color: var(--text-muted);
+	font-size: 12px;
+	font-weight: 600;
 }
 
 .logout:disabled {
-  opacity: 0.55;
+	opacity: 0.55;
 }
 
 .settingsPanel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
 }
 
 .row {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 }
 
 .rowLabel {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--text-muted);
 }
 
 .segmented {
-  display: flex;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 8px;
-  background: var(--filter-cell-bg);
-  border: 1px solid var(--border);
+	display: flex;
+	gap: 6px;
+	padding: 4px;
+	border-radius: 8px;
+	background: var(--filter-cell-bg);
+	border: 1px solid var(--border);
 }
 
 .segment,
 .segmentActive {
-  flex: 1;
-  padding: 8px 10px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
-  color: var(--filter-cell-text);
+	flex: 1;
+	padding: 8px 10px;
+	border-radius: 6px;
+	font-size: 12px;
+	font-weight: 700;
+	text-align: center;
+	color: var(--filter-cell-text);
 }
 
 .segmentActive {
-  background: var(--accent-blue);
-  color: var(--c-white);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+	background: var(--accent-blue);
+	color: var(--c-white);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 
 .supportTextarea {
-  width: 100%;
-  min-height: 84px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg-field);
-  color: var(--text);
-  /* iOS/PWA зумит поле при фокусе, если шрифт меньше 16px — там вернём 16. */
-  font-size: 15px;
-  font-family: inherit;
-  resize: vertical;
-  outline: none;
+	width: 100%;
+	min-height: 84px;
+	padding: 10px 12px;
+	border-radius: 8px;
+	border: 1px solid var(--border);
+	background: var(--bg-field);
+	color: var(--text);
+	/* iOS/PWA зумит поле при фокусе, если шрифт меньше 16px — там вернём 16. */
+	font-size: 15px;
+	font-family: inherit;
+	resize: vertical;
+	outline: none;
 }
 
 .supportTextarea:focus {
-  border-color: var(--accent-blue-text);
+	border-color: var(--accent-blue-text);
 }
 
 @supports (-webkit-touch-callout: none) {
-  .supportTextarea {
-    font-size: 16px;
-  }
+	.supportTextarea {
+		font-size: 16px;
+	}
 }
 
 .counter {
-  align-self: flex-end;
-  margin-top: -6px;
-  color: var(--text-muted);
-  font-size: 11px;
+	align-self: flex-end;
+	margin-top: -6px;
+	color: var(--text-muted);
+	font-size: 11px;
 }
 
 .success {
-  margin: 0;
-  color: var(--c-green, #38c172);
-  font-size: 12px;
+	margin: 0;
+	color: var(--c-green, #38c172);
+	font-size: 12px;
 }
 
 .tickets {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
 }
 
 .ticket {
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--filter-cell-bg);
+	padding: 10px;
+	border-radius: 8px;
+	border: 1px solid var(--border);
+	background: var(--filter-cell-bg);
 }
 
 .ticketHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-  color: var(--text-muted);
-  font-size: 11px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 6px;
+	color: var(--text-muted);
+	font-size: 11px;
 }
 
 .ticketStatus {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--bg-dialog);
-  color: var(--text);
-  font-weight: 700;
-  text-transform: uppercase;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--bg-dialog);
+	color: var(--text);
+	font-weight: 700;
+	text-transform: uppercase;
 }
 
 .ticketMessage {
-  margin: 0;
-  color: var(--text);
-  font-size: 12px;
-  line-height: 1.4;
-  white-space: pre-wrap;
-  word-break: break-word;
+	margin: 0;
+	color: var(--text);
+	font-size: 12px;
+	line-height: 1.4;
+	white-space: pre-wrap;
+	word-break: break-word;
 }
 
 .reply {
-  margin-top: 10px;
-  padding: 8px;
-  border-radius: 6px;
-  background: var(--bg-dialog);
-  border-left: 2px solid var(--accent-blue);
+	margin-top: 10px;
+	padding: 8px;
+	border-radius: 6px;
+	background: var(--bg-dialog);
+	border-left: 2px solid var(--accent-blue);
 }
 
 .replyLabel {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
+	display: block;
+	margin-bottom: 4px;
+	color: var(--text-muted);
+	font-size: 10px;
+	font-weight: 700;
+	text-transform: uppercase;
 }
 
 .replyText {
-  margin: 0;
-  color: var(--text);
-  font-size: 12px;
-  line-height: 1.4;
-  white-space: pre-wrap;
-  word-break: break-word;
+	margin: 0;
+	color: var(--text);
+	font-size: 12px;
+	line-height: 1.4;
+	white-space: pre-wrap;
+	word-break: break-word;
 }
 
 .legalLinks {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 }
 
 .legalLinks a {
-  color: var(--accent-blue-text);
-  font-size: 12px;
-  text-decoration: underline;
+	color: var(--accent-blue-text);
+	font-size: 12px;
+	text-decoration: underline;
 }
 
 .legalNotice {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 11px;
-  line-height: 1.4;
+	margin: 0;
+	color: var(--text-muted);
+	font-size: 11px;
+	line-height: 1.4;
 }
 
 .legalNotice a {
-  color: var(--accent-blue-text);
-  text-decoration: underline;
+	color: var(--accent-blue-text);
+	text-decoration: underline;
 }
 
 /* ---------- press feedback ---------- */
@@ -588,32 +587,32 @@
 .segmentActive,
 .legalLinks a,
 .legalNotice a {
-  touch-action: manipulation;
-  transition:
-    background-color 0.16s ease,
-    color 0.16s ease,
-    opacity 0.16s ease,
-    transform 0.12s ease,
-    filter 0.12s ease;
+	touch-action: manipulation;
+	transition:
+		background-color 0.16s ease,
+		color 0.16s ease,
+		opacity 0.16s ease,
+		transform 0.12s ease,
+		filter 0.12s ease;
 }
 
 /* transform у крестика уже занят центрированием — добавляем масштаб к нему. */
 .close:active {
-  opacity: 0.55;
-  transform: translateY(-50%) scale(0.92);
+	opacity: 0.55;
+	transform: translateY(-50%) scale(0.92);
 }
 
 /* Пункты меню и нейтральные кнопки: в тёмной теме пресс-фон заметно светлее
    (общий --bg-hover слишком тусклый), в светлой — слегка темнее. */
 :global(html.theme-dark) .overlay {
-  --bg-hover: rgba(255, 255, 255, 0.12);
+	--bg-hover: rgba(255, 255, 255, 0.12);
 }
 
 .sectionToggle:active,
 .logout:active:not(:disabled),
 .segment:active {
-  background: var(--bg-hover);
-  transform: scale(0.97);
+	background: var(--bg-hover);
+	transform: scale(0.97);
 }
 
 /* Наведение (только на устройствах с курсором) — в медиа-блоке ниже. */
@@ -621,13 +620,13 @@
 .secondary:active:not(:disabled),
 .payButton:active:not(:disabled),
 .segmentActive:active {
-  filter: brightness(1.18);
-  transform: scale(0.97);
+	filter: brightness(1.18);
+	transform: scale(0.97);
 }
 
 .legalLinks a:active,
 .legalNotice a:active {
-  filter: brightness(1.35);
+	filter: brightness(1.35);
 }
 
 /* ---------- появление меню ---------- */
@@ -635,82 +634,82 @@
 /* Фон затемняем мгновенно: цвет панели iOS меняется системно, подгонять
    анимации бессмысленно. Диалог появляется коротко и плавно. */
 .dialog {
-  animation: accountDialogIn 0.18s ease-out;
+	animation: accountDialogIn 0.18s ease-out;
 }
 
 @keyframes accountDialogIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+	from {
+		opacity: 0;
+		transform: translateY(-6px) scale(0.985);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
 }
 
 /* ---------- строка ошибки ---------- */
 
 .error,
 .success {
-  animation: accountStatusIn 0.16s ease-out;
+	animation: accountStatusIn 0.16s ease-out;
 }
 
 @keyframes accountStatusIn {
-  from {
-    opacity: 0;
-    transform: translateY(-2px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+	from {
+		opacity: 0;
+		transform: translateY(-2px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .overlay,
-  .dialog,
-  .error,
-  .success {
-    animation: none;
-  }
+	.overlay,
+	.dialog,
+	.error,
+	.success {
+		animation: none;
+	}
 
-  .close,
-  .sectionToggle,
-  .primary,
-  .secondary,
-  .payButton,
-  .logout,
-  .segment,
-  .segmentActive,
-  .legalLinks a,
-  .legalNotice a {
-    transition: none;
-  }
+	.close,
+	.sectionToggle,
+	.primary,
+	.secondary,
+	.payButton,
+	.logout,
+	.segment,
+	.segmentActive,
+	.legalLinks a,
+	.legalNotice a {
+		transition: none;
+	}
 }
 
 /* Hover только там, где есть настоящий курсор. На тач-экранах :hover
    «залипает» после тапа, и пункт меню остаётся подсвеченным. */
 @media (hover: hover) and (pointer: fine) {
-  .close:hover {
-    color: var(--c-white);
-  }
+	.close:hover {
+		color: var(--c-white);
+	}
 
-  .sectionToggle:hover,
-  .segment:hover,
-  .logout:hover:not(:disabled) {
-    background: var(--bg-hover);
-  }
+	.sectionToggle:hover,
+	.segment:hover,
+	.logout:hover:not(:disabled) {
+		background: var(--bg-hover);
+	}
 
-  .primary:hover:not(:disabled),
-  .secondary:hover:not(:disabled),
-  .payButton:hover:not(:disabled),
-  .segmentActive:hover {
-    filter: brightness(1.12);
-  }
+	.primary:hover:not(:disabled),
+	.secondary:hover:not(:disabled),
+	.payButton:hover:not(:disabled),
+	.segmentActive:hover {
+		filter: brightness(1.12);
+	}
 
-  .legalLinks a:hover,
-  .legalNotice a:hover {
-    filter: brightness(1.2);
-  }
+	.legalLinks a:hover,
+	.legalNotice a:hover {
+		filter: brightness(1.2);
+	}
 }

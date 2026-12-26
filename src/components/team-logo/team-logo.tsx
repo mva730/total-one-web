@@ -5,11 +5,11 @@ import styles from './team-logo.module.css';
 const LOGO_LOAD_TIMEOUT_MS = 6000;
 
 interface TeamLogoProps {
-  name: string;
-  logo?: string;
-  /** When false, logos are not shown and the letter fallback is used. */
-  showImage?: boolean;
-  size?: number;
+	name: string;
+	logo?: string;
+	/** When false, logos are not shown and the letter fallback is used. */
+	showImage?: boolean;
+	size?: number;
 }
 
 /**
@@ -20,47 +20,51 @@ interface TeamLogoProps {
  * буква. Ошибку сети ловит onError — как и раньше.
  */
 export const TeamLogo = ({
-  name,
-  logo,
-  showImage = true,
-  size = 24,
+	name,
+	logo,
+	showImage = true,
+	size = 24,
 }: TeamLogoProps) => {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const loadedUrlRef = useRef<string | null>(null);
+	const [failedUrl, setFailedUrl] = useState<string | null>(null);
+	const loadedUrlRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (!logo) return;
+	useEffect(() => {
+		if (!logo) {
+			return;
+		}
 
-    const timer = window.setTimeout(() => {
-      if (loadedUrlRef.current !== logo) setFailedUrl(logo);
-    }, LOGO_LOAD_TIMEOUT_MS);
+		const timer = window.setTimeout(() => {
+			if (loadedUrlRef.current !== logo) {
+				setFailedUrl(logo);
+			}
+		}, LOGO_LOAD_TIMEOUT_MS);
 
-    return () => window.clearTimeout(timer);
-  }, [logo]);
+		return () => window.clearTimeout(timer);
+	}, [logo]);
 
-  const broken = !logo || failedUrl === logo;
-  const letter = (name?.[0] || 'T').toUpperCase();
+	const broken = !logo || failedUrl === logo;
+	const letter = (name?.[0] || 'T').toUpperCase();
 
-  return (
-    <span
-      className={`${styles.box} ${showImage && !broken ? styles.boxImage : ''}`}
-      style={{ width: size, height: size, fontSize: Math.round(size / 2) }}
-      aria-hidden="true"
-    >
-      {showImage && !broken ? (
-        <img
-          className={styles.img}
-          src={logo}
-          alt=""
-          decoding="async"
-          onLoad={() => {
-            loadedUrlRef.current = logo ?? null;
-          }}
-          onError={() => setFailedUrl(logo ?? null)}
-        />
-      ) : (
-        letter
-      )}
-    </span>
-  );
+	return (
+		<span
+			className={`${styles.box} ${showImage && !broken ? styles.boxImage : ''}`}
+			style={{ width: size, height: size, fontSize: Math.round(size / 2) }}
+			aria-hidden="true"
+		>
+			{showImage && !broken ? (
+				<img
+					className={styles.img}
+					src={logo}
+					alt=""
+					decoding="async"
+					onLoad={() => {
+						loadedUrlRef.current = logo ?? null;
+					}}
+					onError={() => setFailedUrl(logo ?? null)}
+				/>
+			) : (
+				letter
+			)}
+		</span>
+	);
 };

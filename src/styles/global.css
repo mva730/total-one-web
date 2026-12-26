@@ -5,127 +5,128 @@
  */
 
 :root {
-  /* ---- tokens.ts palette ---- */
-  --c-green: rgba(56, 177, 15, 0.65);
-  --c-green-light: rgb(60, 216, 69);
-  --c-prob-70: #27c14a;
-  --c-prob-60: #1ac5e1;
-  --c-prob-50: #ffc516;
-  --c-prob-50-light: #ec861b;
-  --c-prob-below-50: #ff3232;
-  --c-red: rgb(255, 31, 55);
-  --c-red-light: rgba(255, 0, 24, 0.56);
-  --c-yellow: rgb(255, 213, 0);
-  --c-primary: #00283c;
-  --c-primary-row: #002034;
-  --c-primary-light: #f8f9fa;
-  --c-secondary: #6c757d;
-  --c-success: #28a745;
-  --c-danger: #dc3545;
-  --c-warning: #ffc107;
-  --c-info: #17a2b8;
-  --c-blue: #2f80ed;
-  --c-white: #ffffff;
-  --c-black: #000000;
-  --c-gray-100: #f8f9fa;
-  --c-gray-200: #e9ecef;
-  --c-gray-300: #dee2e6;
-  --c-gray-400: #ced4da;
-  --c-gray-500: #adb5bd;
-  --c-gray-550: #8d959d;
-  --c-gray-600: #6c757d;
-  --c-gray-700: #495057;
-  --c-gray-800: #343a40;
-  --c-gray-900: #212529;
-  --c-border-world: #0068aa;
-  --c-border-countries: #008073;
-  --c-border-other: #686868;
+	/* ---- tokens.ts palette ---- */
+	--c-green: rgba(56, 177, 15, 0.65);
+	--c-green-light: rgb(60, 216, 69);
+	--c-prob-70: #27c14a;
+	--c-prob-60: #1ac5e1;
+	--c-prob-50: #ffc516;
+	--c-prob-50-light: #ec861b;
+	--c-prob-below-50: #ff3232;
+	--c-red: rgb(255, 31, 55);
+	--c-red-light: rgba(255, 0, 24, 0.56);
+	--c-yellow: rgb(255, 213, 0);
+	--c-primary: #00283c;
+	--c-primary-row: #002034;
+	--c-primary-light: #f8f9fa;
+	--c-secondary: #6c757d;
+	--c-success: #28a745;
+	--c-danger: #dc3545;
+	--c-warning: #ffc107;
+	--c-info: #17a2b8;
+	--c-blue: #2f80ed;
+	--c-white: #ffffff;
+	--c-black: #000000;
+	--c-gray-100: #f8f9fa;
+	--c-gray-200: #e9ecef;
+	--c-gray-300: #dee2e6;
+	--c-gray-400: #ced4da;
+	--c-gray-500: #adb5bd;
+	--c-gray-550: #8d959d;
+	--c-gray-600: #6c757d;
+	--c-gray-700: #495057;
+	--c-gray-800: #343a40;
+	--c-gray-900: #212529;
+	--c-border-world: #0068aa;
+	--c-border-countries: #008073;
+	--c-border-other: #686868;
 
-  /* Акцент меню и документов (раньше был жёлтый). */
-  --accent-blue: #2f80ed;
-  --accent-blue-text: #6cb0ff;
+	/* Акцент меню и документов (раньше был жёлтый). */
+	--accent-blue: #2f80ed;
+	--accent-blue-text: #6cb0ff;
 
-  /* Бейджи плана — цвет как у вероятностей в списке матчей:
+	/* Бейджи плана — цвет как у вероятностей в списке матчей:
      PREMIUM TRIAL = 70%, PREMIUM = 90% (фон 20%, как у ячеек). */
-  --badge-trial: #1ac5e1;
-  --badge-premium: #27c14a;
+	--badge-trial: #1ac5e1;
+	--badge-premium: #27c14a;
 
-  /* ---- semantic theme variables (dark by default) ---- */
-  /* В тёмной теме весь фон — как у заголовка лиги; темнее остаются только
+	/* ---- semantic theme variables (dark by default) ---- */
+	/* В тёмной теме весь фон — как у заголовка лиги; темнее остаются только
      строки матчей (--bg-row). */
-  --bg: var(--bg-elevated);
-  --bg-row: var(--c-primary-row);
-  /* Фон попапов и меню: в тёмной теме — как у лиги, в светлой — как было. */
-  --bg-dialog: var(--bg-elevated);
-  /* Поля ввода — как строка матча, темнее панели меню. */
-  --bg-field: var(--c-primary-row);
-  --bg-elevated: #013b57;
-  --bg-hover: rgba(255, 255, 255, 0.06);
-  --bg-page: #00141f;
-  --text: var(--c-white);
-  --text-muted: var(--c-gray-300);
-  --text-dim: var(--c-gray-500);
-  /* Разделители на новых тёмных фонах: полупрозрачный белый виден и на
+	--bg: var(--bg-elevated);
+	--bg-row: var(--c-primary-row);
+	/* Фон попапов и меню: в тёмной теме — как у лиги, в светлой — как было. */
+	--bg-dialog: var(--bg-elevated);
+	/* Поля ввода — как строка матча, темнее панели меню. */
+	--bg-field: var(--c-primary-row);
+	--bg-elevated: #013b57;
+	--bg-hover: rgba(255, 255, 255, 0.06);
+	--bg-page: #00141f;
+	--text: var(--c-white);
+	--text-muted: var(--c-gray-300);
+	--text-dim: var(--c-gray-500);
+	/* Разделители на новых тёмных фонах: полупрозрачный белый виден и на
      строке матча, и на фоне лиги. */
-  --border: rgba(255, 255, 255, 0.16);
-  --accent: var(--c-yellow);
-  --chip-bg: rgba(255, 255, 255, 0.08);
-  --chip-active-bg: var(--c-yellow);
-  --chip-active-text: var(--c-gray-900);
-  --logo-bg: var(--c-gray-400);
-  --dimmed-bg: var(--c-gray-800);
-  --dimmed-text: var(--c-gray-700);
-  --overlay: rgba(0, 0, 0, 0.7);
-  /* Подсказки онбординга: фон заметно отличается от --bg, иначе карточка
+	--border: rgba(255, 255, 255, 0.16);
+	--accent: var(--c-yellow);
+	--chip-bg: rgba(255, 255, 255, 0.08);
+	--chip-active-bg: var(--c-yellow);
+	--chip-active-text: var(--c-gray-900);
+	--logo-bg: var(--c-gray-400);
+	--dimmed-bg: var(--c-gray-800);
+	--dimmed-text: var(--c-gray-700);
+	--overlay: rgba(0, 0, 0, 0.7);
+	/* Подсказки онбординга: фон заметно отличается от --bg, иначе карточка
      сливается с экраном. */
-  --tip-bg: #0d4a68;
-  /* Фон карточки онбординга: спокойный синий, текст белый. */
-  --tour-bg: #4a87d2;
-  --live: var(--c-red);
-  --scrollbar-thumb: var(--c-gray-400);
-  --scrollbar-track: var(--c-gray-800);
+	--tip-bg: #0d4a68;
+	/* Фон карточки онбординга: спокойный синий, текст белый. */
+	--tour-bg: #4a87d2;
+	--live: var(--c-red);
+	--scrollbar-thumb: var(--c-gray-400);
+	--scrollbar-track: var(--c-gray-800);
 
-  /* ---- layout ---- */
-  --app-max-width: 480px;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+	/* ---- layout ---- */
+	--app-max-width: 480px;
+	--safe-top: env(safe-area-inset-top, 0px);
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
 
-  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
-    Arial, sans-serif;
+	--font-ui:
+		system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+		sans-serif;
 
-  color-scheme: dark;
+	color-scheme: dark;
 }
 
 :root.theme-light {
-  --accent-blue-text: #1a6fd4;
-  --badge-trial: #17a2b8;
-  --badge-premium: #28a745;
-  /* Panels + league headers share gray-200 (same as RN light). */
-  --bg: var(--c-gray-200);
-  --bg-row: var(--c-gray-100);
-  --bg-dialog: var(--c-gray-100);
-  --bg-field: var(--c-gray-200);
-  --bg-elevated: var(--c-gray-200);
-  --bg-hover: rgba(0, 0, 0, 0.05);
-  --bg-page: var(--c-gray-300);
-  --text: var(--c-gray-900);
-  --text-muted: var(--c-gray-700);
-  --text-dim: var(--c-gray-600);
-  --border: var(--c-gray-300);
-  --chip-bg: rgba(0, 0, 0, 0.06);
-  --chip-active-bg: var(--c-primary);
-  --chip-active-text: var(--c-white);
-  --logo-bg: transparent;
-  --dimmed-bg: var(--c-gray-400);
-  --dimmed-text: var(--c-gray-500);
-  /* Darker thumb so it stays visible on light rows (iPhone light theme). */
-  --scrollbar-thumb: var(--c-gray-700);
-  --scrollbar-track: var(--c-gray-300);
-  /* На светлой теме — белая карточка поверх серого приложения. */
-  --tip-bg: var(--c-white);
-  --tour-bg: #4a87d2;
+	--accent-blue-text: #1a6fd4;
+	--badge-trial: #17a2b8;
+	--badge-premium: #28a745;
+	/* Panels + league headers share gray-200 (same as RN light). */
+	--bg: var(--c-gray-200);
+	--bg-row: var(--c-gray-100);
+	--bg-dialog: var(--c-gray-100);
+	--bg-field: var(--c-gray-200);
+	--bg-elevated: var(--c-gray-200);
+	--bg-hover: rgba(0, 0, 0, 0.05);
+	--bg-page: var(--c-gray-300);
+	--text: var(--c-gray-900);
+	--text-muted: var(--c-gray-700);
+	--text-dim: var(--c-gray-600);
+	--border: var(--c-gray-300);
+	--chip-bg: rgba(0, 0, 0, 0.06);
+	--chip-active-bg: var(--c-primary);
+	--chip-active-text: var(--c-white);
+	--logo-bg: transparent;
+	--dimmed-bg: var(--c-gray-400);
+	--dimmed-text: var(--c-gray-500);
+	/* Darker thumb so it stays visible on light rows (iPhone light theme). */
+	--scrollbar-thumb: var(--c-gray-700);
+	--scrollbar-track: var(--c-gray-300);
+	/* На светлой теме — белая карточка поверх серого приложения. */
+	--tip-bg: var(--c-white);
+	--tour-bg: #4a87d2;
 
-  color-scheme: light;
+	color-scheme: light;
 }
 
 /* ---- reset ---- */
@@ -133,57 +134,57 @@
 *,
 *::before,
 *::after {
-  box-sizing: border-box;
+	box-sizing: border-box;
 }
 
 html,
 body,
 #root {
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  overscroll-behavior: none;
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	overscroll-behavior: none;
 }
 
 html {
-  /* Web equivalent of RN NonScaleText (allowFontScaling={false}).
+	/* Web equivalent of RN NonScaleText (allowFontScaling={false}).
      `none` (not 100%) — на старых Android Chrome только оно полностью
      отключает системный масштаб шрифта и font boosting. */
-  -webkit-text-size-adjust: none;
-  text-size-adjust: none;
-  font-size: 14px;
-  -webkit-tap-highlight-color: transparent;
+	-webkit-text-size-adjust: none;
+	text-size-adjust: none;
+	font-size: 14px;
+	-webkit-tap-highlight-color: transparent;
 }
 
 button,
 input,
 select,
 textarea {
-  -webkit-text-size-adjust: none;
-  text-size-adjust: none;
-  font-size: inherit;
+	-webkit-text-size-adjust: none;
+	text-size-adjust: none;
+	font-size: inherit;
 }
 
 /* Свой pressed-фон рисует JS-состояние; системный tap-highlight на тач-экранах
    залипает на элементе после возврата с экрана матча. */
 html,
 body {
-  -webkit-tap-highlight-color: transparent;
+	-webkit-tap-highlight-color: transparent;
 }
 
 body {
-  font-family: var(--font-ui);
-  font-size: 14px;
-  line-height: 1.3;
-  color: var(--text);
-  background: var(--bg-page);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-  cursor: default;
-  user-select: none;
-  -webkit-user-select: none;
+	font-family: var(--font-ui);
+	font-size: 14px;
+	line-height: 1.3;
+	color: var(--text);
+	background: var(--bg-page);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+	cursor: default;
+	user-select: none;
+	-webkit-user-select: none;
 }
 
 h1,
@@ -191,44 +192,44 @@ h2,
 h3,
 h4,
 p {
-  margin: 0;
+	margin: 0;
 }
 
 button {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  padding: 0;
-  margin: 0;
-  cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
+	font: inherit;
+	color: inherit;
+	background: none;
+	border: 0;
+	padding: 0;
+	margin: 0;
+	cursor: pointer;
+	-webkit-appearance: none;
+	appearance: none;
 }
 
 button:disabled {
-  cursor: default;
+	cursor: default;
 }
 
 img {
-  display: block;
-  max-width: 100%;
+	display: block;
+	max-width: 100%;
 }
 
 a {
-  color: inherit;
+	color: inherit;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
 }
 
 /* ---- mobile-first app shell ---- */
 
 #root {
-  display: flex;
-  justify-content: center;
+	display: flex;
+	justify-content: center;
 }
 
 /*
@@ -236,100 +237,101 @@ a {
  * матча: возврат «назад» = снять слой, состояние и прокрутка остаются на месте.
  */
 .app-screen {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
 }
 
 .app-overlay {
-  position: absolute;
-  top: var(--safe-top);
-  right: 0;
-  bottom: 0;
-  left: 0;
-  /* Выше загрузочных оверлеев списка (z-index 20 в states), иначе спиннер
+	position: absolute;
+	top: var(--safe-top);
+	right: 0;
+	bottom: 0;
+	left: 0;
+	/* Выше загрузочных оверлеев списка (z-index 20 в states), иначе спиннер
    * бутящегося списка рисуется поверх уже открытого экрана матча. */
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  /* Тот же эффект, что у смены режимов нижними кнопками: экран матча
+	z-index: 30;
+	display: flex;
+	flex-direction: column;
+	/* Тот же эффект, что у смены режимов нижними кнопками: экран матча
    * проявляется плавно, а не появляется рывком. */
-  animation: overlayIn 0.4s ease-in-out;
+	animation: overlayIn 0.4s ease-in-out;
 }
 
 @keyframes overlayIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-overlay {
-    animation: none;
-  }
+	.app-overlay {
+		animation: none;
+	}
 }
 
 .app-shell {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: var(--app-max-width);
-  height: 100%;
-  height: 100dvh;
-  overflow: hidden;
-  background: var(--bg);
-  color: var(--text);
-  padding-top: var(--safe-top);
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	max-width: var(--app-max-width);
+	height: 100%;
+	height: 100dvh;
+	overflow: hidden;
+	background: var(--bg);
+	color: var(--text);
+	padding-top: var(--safe-top);
 }
 
 @media (min-width: 481px) {
-  .app-shell {
-    box-shadow: 0 0 0 1px var(--border), 0 0 40px rgba(0, 0, 0, 0.35);
-  }
+	.app-shell {
+		box-shadow:
+			0 0 0 1px var(--border),
+			0 0 40px rgba(0, 0, 0, 0.35);
+	}
 }
 
 /* Native list scrollbar — colors from theme tokens (--scrollbar-*). */
 .list-scroll {
-  scrollbar-width: auto;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+	scrollbar-width: auto;
+	scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 .list-scroll::-webkit-scrollbar {
-  width: 16px;
+	width: 16px;
 }
 
 .list-scroll::-webkit-scrollbar-track {
-  background: var(--scrollbar-track);
+	background: var(--scrollbar-track);
 }
 
 .list-scroll::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb);
-  border-radius: 8px;
+	background: var(--scrollbar-thumb);
+	border-radius: 8px;
 }
 
 .list-scroll::-webkit-scrollbar-thumb:active {
-  background: var(--c-gray-800);
+	background: var(--c-gray-800);
 }
 
 :root.theme-light .list-scroll::-webkit-scrollbar-thumb:active,
 .theme-light .list-scroll::-webkit-scrollbar-thumb:active {
-  background: var(--c-gray-900);
+	background: var(--c-gray-900);
 }
 
 .visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  border: 0;
-  white-space: nowrap;
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	border: 0;
+	white-space: nowrap;
 }
-
