@@ -346,61 +346,52 @@ export const Tour = () => {
         <CoachTip
           anchor={anchor}
           centered={step.centered}
+          badge={t('tour.step', { n: index + 1, total: TOUR_STEPS.length })}
           title={t(step.title)}
           text={t(step.text)}
           ringSelector={step.ring}
           revision={revision}
-          action={
-            step.centered ? (
-              // На первом шаге — явная возможность отложить знакомство.
-              <button type="button" className={styles.later} onClick={finish}>
-                {t('tour.later')}
+          footer={
+            <>
+              {/* Выход — крестиком, чтобы не путался с навигацией по шагам. */}
+              <button
+                type="button"
+                className={styles.close}
+                onClick={finish}
+                aria-label={t('tour.skip')}
+              >
+                ×
               </button>
-            ) : undefined
+
+              {index === 0 ? (
+                // На первом шаге — явная возможность отложить знакомство.
+                <button
+                  type="button"
+                  className={styles.later}
+                  onClick={finish}
+                >
+                  {t('tour.later')}
+                </button>
+              ) : (
+                <button type="button" className={styles.back} onClick={prev}>
+                  {t('tour.back')}
+                </button>
+              )}
+
+              <button
+                type="button"
+                className={styles.next}
+                onClick={() => {
+                  if (isLast) finish();
+                  else next();
+                }}
+              >
+                {isLast ? t('tour.done') : t('tour.next')}
+              </button>
+            </>
           }
         />
       )}
-
-      <div
-        className={styles.bar}
-        data-tour-ui="bar"
-        // Всегда на одном месте: 59 px нижнего меню плюс воздух. На экране
-        // матча меню нет, но иначе панель «прыгает» вниз при переходе.
-        style={{ bottom: 'calc(var(--safe-bottom) + 72px)' }}
-      >
-        {/* Выход — крестиком слева, чтобы не путался с навигацией по шагам. */}
-        <button
-          type="button"
-          className={styles.close}
-          onClick={finish}
-          aria-label={t('tour.skip')}
-        >
-          ×
-        </button>
-
-        <span className={styles.badge}>
-          {t('tour.step', { n: index + 1, total: TOUR_STEPS.length })}
-        </span>
-
-        <div className={styles.actions}>
-          {index > 0 && (
-            <button type="button" className={styles.back} onClick={prev}>
-              {t('tour.back')}
-            </button>
-          )}
-
-          <button
-            type="button"
-            className={styles.next}
-            onClick={() => {
-              if (isLast) finish();
-              else next();
-            }}
-          >
-            {isLast ? t('tour.done') : t('tour.next')}
-          </button>
-        </div>
-      </div>
     </>
   );
 };

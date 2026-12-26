@@ -60,8 +60,10 @@ type CoachTipProps = {
   ringSelector?: string | false;
   /** Счётчик от тура: меняется — пересчитываем позицию (после скролла/нажатий). */
   revision?: number;
-  /** Кнопка внизу карточки (например, «Пройду позже»). */
-  action?: ReactNode;
+  /** Счётчик шага над заголовком. */
+  badge?: string;
+  /** Кнопки шага внизу карточки. */
+  footer?: ReactNode;
 };
 
 /**
@@ -76,7 +78,8 @@ export const CoachTip = ({
   text,
   ringSelector,
   revision = 0,
-  action,
+  badge,
+  footer,
 }: CoachTipProps) => {
   const tipRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
@@ -255,9 +258,10 @@ export const CoachTip = ({
             aria-hidden="true"
           />
         )}
+        {badge && <span className={styles.badge}>{badge}</span>}
         <h3 className={styles.title}>{title}</h3>
         <p className={styles.text}>{text}</p>
-        {action && <div className={styles.action}>{action}</div>}
+        {footer && <div className={styles.footer}>{footer}</div>}
       </div>
     </>
   );
