@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { useTourStore } from '../../stores/tour';
 import { CoachTip } from '../coach-tip/coach-tip';
@@ -36,6 +36,7 @@ export const Tour = () => {
   const [ready, setReady] = useState(false);
   /** Растёт после скролла/нажатия: заставляет карточку пересчитать позицию. */
   const [revision, setRevision] = useState(0);
+  const busy = useTourStore(s => s.busy);
 
   // Выход из тура (Готово, Пропустить, Esc) всегда возвращает в расписание
   // на сегодня: после шагов можно оказаться на матче или в режиме точности.
@@ -105,6 +106,28 @@ export const Tour = () => {
       ? element
       : null;
   }, [step]);
+
+  /** Актуальный резолвер якоря для эффекта загрузки. */
+  const resolveRef = useRef(resolveAnchor);
+  useEffect(() => {
+    resolveRef.current = resolveAnchor;
+  });
+
+  // Смена даты или режима: пока экран грузит данные, подпись скрыта, а как
+  // только загрузка снялась — показываем её по актуальному якорю.
+  useEffect(() => {
+    if (busy) {
+      setAnchor(previous => (previous === null ? previous : null));
+      return;
+    }
+
+    const state = useTourStore.getState();
+    if (state.status !== 'running') return;
+    if (TOUR_STEPS[state.index]?.centered) return;
+
+    setAnchor(resolveRef.current());
+    setRevision(value => value + 1);
+  }, [busy]);
 
   // Шаг: сначала действия страницы, затем ждём, пока цель появится в DOM.
   useEffect(() => {
@@ -240,16 +263,10 @@ export const Tour = () => {
     let timer: number | undefined;
     const scroller = document.querySelector('.list-scroll');
 
-    // Пока грузятся данные (смена даты, режима) — подпись не показываем.
-    const isBusy = () => !!document.querySelector('[data-busy="true"]');
-
     // Пересчёт по факту: якорь мог смениться, а вёрстка — съехать.
     const show = () => {
-      if (isBusy()) {
-        // Ждём завершения загрузки небольшими шагами, чтобы не пропустить момент.
-        scheduleShow(120);
-        return;
-      }
+      // Пока экран грузит данные, подпись не показываем вовсе.
+      if (useTourStore.getState().busy) return;
 
       setAnchor(previous => {
         const nextAnchor = resolveAnchor();

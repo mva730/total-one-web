@@ -438,6 +438,7 @@ export const MatchesPage = () => {
   const filtersExpand = useTourStore(s => s.filtersExpand);
   const filtersCollapse = useTourStore(s => s.filtersCollapse);
   const isTourRunning = useTourStore(s => s.status === 'running');
+  const setTourBusy = useTourStore(s => s.setBusy);
 
   // Пока идёт онбординг, лиги всегда раскрыты: иначе после смены даты строки
   // с вероятностями пропадут и подсказке будет не к чему цепляться.
@@ -545,6 +546,11 @@ export const MatchesPage = () => {
   // спиннер поверх него не нужен. Плюс спиннер, пока грузим детали матча.
   const loading = (isAppLoading || matchLoading) && bootPhase !== 'waiting';
 
+  // Онбординг знает о загрузке напрямую: пока идут данные, подпись скрыта.
+  useEffect(() => {
+    setTourBusy(loading);
+  }, [loading, setTourBusy]);
+
   const emptyState = useMemo(() => {
     if (loading) return null;
     const hasBefore = matchesToDisplay.length > 0;
@@ -646,8 +652,7 @@ export const MatchesPage = () => {
   if (bootPhase !== 'ready') return <BootScreen />;
 
   return (
-    // data-busy — сигнал онбордингу: пока данные грузятся, подпись не показываем.
-    <div className={styles.page} data-busy={loading ? 'true' : undefined}>
+    <div className={styles.page}>
       <AppHeader
         mode={currentMode}
         count={filteredMatches.length}

@@ -26,7 +26,10 @@ interface TourState {
   filtersExpand: number;
   /** Сигнал TopControls свернуть панель фильтров. */
   filtersCollapse: number;
+  /** Экран грузит данные (смена даты/режима) — подпись в это время не показываем. */
+  busy: boolean;
   start: () => void;
+  setBusy: (busy: boolean) => void;
   next: () => void;
   prev: () => void;
   stop: () => void;
@@ -41,8 +44,10 @@ export const useTourStore = create<TourState>(set => ({
   actions: null,
   filtersExpand: 0,
   filtersCollapse: 0,
+  busy: false,
 
   start: () => set({ status: 'running', index: 0 }),
+  setBusy: busy => set({ busy }),
   next: () => set(state => ({ index: state.index + 1 })),
   prev: () => set(state => ({ index: Math.max(state.index - 1, 0) })),
   stop: () => set({ status: 'idle', index: 0 }),
