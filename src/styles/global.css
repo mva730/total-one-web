@@ -51,8 +51,12 @@
   --badge-premium: #27c14a;
 
   /* ---- semantic theme variables (dark by default) ---- */
-  --bg: var(--c-primary);
+  /* В тёмной теме весь фон — как у заголовка лиги; темнее остаются только
+     строки матчей (--bg-row). */
+  --bg: var(--bg-elevated);
   --bg-row: var(--c-primary-row);
+  /* Фон попапов и меню: в тёмной теме — как у лиги, в светлой — как было. */
+  --bg-dialog: var(--bg-elevated);
   --bg-elevated: #013b57;
   --bg-hover: rgba(255, 255, 255, 0.06);
   --bg-page: #00141f;
@@ -95,6 +99,7 @@
   /* Panels + league headers share gray-200 (same as RN light). */
   --bg: var(--c-gray-200);
   --bg-row: var(--c-gray-100);
+  --bg-dialog: var(--c-gray-100);
   --bg-elevated: var(--c-gray-200);
   --bg-hover: rgba(0, 0, 0, 0.05);
   --bg-page: var(--c-gray-300);
