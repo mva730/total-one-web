@@ -6,6 +6,8 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
 	testDir: './e2e/tests',
+	// Один вход тестовым логином на прогон, дальше сессия из storageState.
+	globalSetup: './e2e/support/global-setup.ts',
 	timeout: 60_000,
 	expect: { timeout: 10_000 },
 	fullyParallel: false,
@@ -24,6 +26,7 @@ export default defineConfig({
 		// быть не должно.
 		headless: false,
 		baseURL: 'http://localhost:5173',
+		storageState: 'e2e/.auth/test-user.json',
 		// Русская локаль: тексты шагов и меню проверяем на русском.
 		locale: 'ru-RU',
 		timezoneId: 'Europe/Moscow',

@@ -20,6 +20,8 @@ const SETTLE_DELAY = 300;
 /** Повторный показ, если якорь не нашёлся сразу (вёрстка ещё меняется). */
 const SHOW_RETRIES = 12;
 const SHOW_RETRY_DELAY = 150;
+/** Сколько кадров ищем якорь, если узел заменили без мутаций. */
+const REATTACH_FRAMES = 10;
 /** Верхняя и нижняя «мёртвые зоны»: подпись не должна уезжать под шапку и панель. */
 const TOP_SAFE = 96;
 const BOTTOM_SAFE = 96;
@@ -196,20 +198,39 @@ export const Tour = () => {
 			return;
 		}
 
+		let frame = 0;
+
+		// Узел могли заменить без новых мутаций: пробуем найти якорь ещё
+		// несколько кадров, иначе карточка осталась бы спрятанной.
+		const reattach = (left: number) => {
+			const next = resolveAnchor();
+
+			if (next) {
+				dispatch({ type: 'reanchor', anchor: next });
+				return;
+			}
+
+			if (left > 0) {
+				frame = requestAnimationFrame(() => reattach(left - 1));
+			}
+		};
+
 		const observer = new MutationObserver(() => {
 			if (anchor.isConnected) {
 				return;
 			}
 
-			const next = resolveAnchor();
-
-			if (next) {
-				dispatch({ type: 'reanchor', anchor: next });
-			}
+			reattach(REATTACH_FRAMES);
 		});
 		observer.observe(document.body, { childList: true, subtree: true });
 
-		return () => observer.disconnect();
+		return () => {
+			observer.disconnect();
+
+			if (frame) {
+				cancelAnimationFrame(frame);
+			}
+		};
 	}, [anchor, centered, resolveAnchor]);
 
 	/** Снимает ожидание шага: его выставляет эффект шага, зовёт эффект загрузки. */

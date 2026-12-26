@@ -31,3 +31,6 @@ test-results
 playwright-report
 allure-results
 allure-report
+
+# E2E session
+e2e/.auth

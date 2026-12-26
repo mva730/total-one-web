@@ -3,12 +3,14 @@ import { step } from 'allure-js-commons';
 import { TourContext } from '../../../components/ui/contexts/tour.context';
 
 test.describe('Позитивные E2E-тесты входа', () => {
+	// Сессия нужна анонимная: вход проверяем сами.
+	test.use({ storageState: { cookies: [], origins: [] } });
+
 	let ctx: TourContext;
 
 	test.beforeEach(async ({ page }) => {
 		ctx = new TourContext(page);
-		// Без автоматического входа: сессию открывает сам тест через меню.
-		await ctx.openApp({ login: false });
+		await ctx.openApp();
 	});
 
 	test.afterEach(async () => {
