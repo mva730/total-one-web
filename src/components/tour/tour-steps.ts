@@ -54,8 +54,8 @@ export const TOUR_STEPS: TourStep[] = [
     // прячется, пока список прокручивают.
     ring: '[data-tour="prob-cell"]',
     dynamic: 'firstVisible',
-    // Список уже на сегодня после приветствия — только режим расписания.
-    prepare: ['ensureSchedule'],
+    // Список уже на дне тура — переключаем режим и сворачиваем фильтры.
+    prepare: ['closeFilters', 'ensureSchedule'],
   },
   {
     id: 'filters',
