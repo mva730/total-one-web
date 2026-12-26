@@ -43,18 +43,8 @@ registerRoute(
 
 self.skipWaiting();
 
-// После активации новой версии перезагружаем открытые окна PWA, чтобы они
-// не остались на старом JS (например, со старыми API-путями). Повторной
-// активации без нового деплоя не будет, поэтому цикла здесь нет.
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    (async () => {
-      const windows = await self.clients.matchAll({ type: 'window' });
-      await Promise.all(
-        windows.map(client =>
-          client.navigate(client.url).catch(() => undefined),
-        ),
-      );
-    })(),
-  );
-});
+// Окна не трогаем: принудительный navigate на активации перезагружал
+// приложение в самый неудачный момент (первый визит: SW встаёт через пару
+// секунд, ровно когда пользователь открывает матч — переход срывался).
+// За обновление оболочки отвечает controllerchange в main.tsx: он
+// перезагружает страницу один раз и только если контроллер уже был.
