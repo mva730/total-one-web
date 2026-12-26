@@ -17,6 +17,10 @@ import { daysUntil } from '../../utils/days-left';
 import {
 	MENU_CLOSE,
 	MENU_DIALOG,
+	MENU_EMAIL_INPUT,
+	MENU_PD_CONSENT,
+	MENU_SEND_CODE,
+	MENU_SIGNED_IN,
 	MENU_START_TOUR,
 } from '../../shared/constants/testids';
 import { ConfirmPopup } from '../confirm-popup/confirm-popup';
@@ -644,7 +648,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 				<div className={styles.body}>
 					<div className={styles.accountPanel}>
 						{signedIn ? (
-							<section className={styles.section}>
+							<section className={styles.section} data-testid={MENU_SIGNED_IN}>
 								<h3 className={`${styles.sectionTitle} ${styles.accountTitle}`}>
 									{t('account.title')}
 									{busy && (
@@ -794,6 +798,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 											type="text"
 											inputMode="email"
 											autoComplete="email"
+											data-testid={MENU_EMAIL_INPUT}
 											placeholder={t('account.emailPlaceholder')}
 											value={emailInput}
 											onChange={(e) => setEmailInput(e.target.value)}
@@ -803,6 +808,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 									<label className={styles.consent}>
 										<input
 											type="checkbox"
+											data-testid={MENU_PD_CONSENT}
 											checked={pdConsent}
 											onChange={(e) => {
 												setPdConsent(e.target.checked);
@@ -830,6 +836,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 									<button
 										type="submit"
 										className={styles.primary}
+										data-testid={MENU_SEND_CODE}
 										disabled={isLoading || cooldownActive}
 									>
 										{cooldownActive

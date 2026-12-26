@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { mockApi } from '../../../common/helpers/api-mock';
+import { DISCLAIMER_VERSION } from '../../../../src/services/unified-cache';
 import {
 	DISCLAIMER_ACCEPT,
 	DISCLAIMER_DIALOG,
@@ -13,10 +13,13 @@ import { TourPage } from '../pages/tour.page';
 const FIRST_RUN_FLAGS = {
 	'totalone:user_settings_disclaimer': {
 		hasSeenDisclaimer: true,
-		disclaimerVersion: 2,
+		disclaimerVersion: DISCLAIMER_VERSION,
 	},
 	'totalone:user_settings_onboarding': { hasSeenOnboarding: true },
 };
+
+/** Тестовый логин: сервер открывает сессию без кода и без лимита запросов. */
+const TEST_LOGIN = '110';
 
 /**
  * Контекст онбординга: собирает page object'ы и бизнес-шаги сценария тура,
@@ -37,7 +40,7 @@ export class TourContext {
 
 	/**
 	 * Открывает приложение в состоянии «пользователь уже видел дисклеймер и
-	 * онбординг»: тур стартует только по кнопке, список матчей загружен.
+	 * онбординг», входит тестовым логином и раскрывает лиги.
 	 */
 	async openApp(): Promise<void> {
 		await this.matches.page.addInitScript((flags) => {
@@ -49,8 +52,6 @@ export class TourContext {
 			}
 		}, FIRST_RUN_FLAGS);
 
-		// Сначала подменяем API, потом открываем приложение.
-		await mockApi(this.matches.page);
 		await this.matches.open('/');
 
 		// Страховка: если флаг дисклеймера не сработал, закрываем его сами.
@@ -62,7 +63,20 @@ export class TourContext {
 		}
 
 		await this.matches.waitForMatches();
+		await this.loginAsTestUser();
 		await this.matches.expandLeagues();
+	}
+
+	/** Входит тестовым логином, чтобы не попадать в лимит запросов API. */
+	async loginAsTestUser(): Promise<void> {
+		await this.matches.menuButton.click();
+		await this.menu.waitForOpen();
+		await this.menu.login(TEST_LOGIN);
+
+		if (await this.menu.dialog.isVisible()) {
+			await this.menu.closeButton.click();
+			await this.menu.dialog.waitFor({ state: 'hidden' });
+		}
 	}
 
 	/** Запускает онбординг из меню (кнопка «Запустить онбординг»). */

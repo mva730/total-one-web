@@ -25,7 +25,8 @@ export interface UserSettingsCache extends CacheableData {
 }
 
 /** Новая редакция отказа: прежнее «видел» больше не считается согласием. */
-const DISCLAIMER_VERSION = 2;
+/** Версия дисклеймера: при её росте модалка показывается заново. */
+export const DISCLAIMER_VERSION = 2;
 
 interface CacheableData {
 	timestamp: number;

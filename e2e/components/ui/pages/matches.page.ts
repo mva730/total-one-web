@@ -69,13 +69,13 @@ export class MatchesPage extends BasePage {
 
 	/** Раскрывает все лиги, чтобы в списке появились строки матчей. */
 	async expandLeagues(): Promise<void> {
-		await this.navExpand.click();
+		await this.clickAction(this.navExpand);
 		await this.matchRows.first().waitFor({ state: 'visible' });
 	}
 
 	/** Раскрывает или сворачивает панель фильтров. */
 	async toggleFilters(): Promise<void> {
-		await this.filtersToggle.click();
+		await this.clickAction(this.filtersToggle);
 	}
 
 	/** Геометрия строк матчей, которые сейчас отрисованы. */
@@ -119,6 +119,6 @@ export class MatchesPage extends BasePage {
 
 	/** Открывает матч по порядковому номеру строки в списке. */
 	async openMatch(index = 0): Promise<void> {
-		await this.matchRows.nth(index).click();
+		await this.clickAction(this.matchRows.nth(index));
 	}
 }

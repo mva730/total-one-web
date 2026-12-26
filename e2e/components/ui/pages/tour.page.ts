@@ -47,17 +47,17 @@ export class TourPage extends BasePage {
 
 	/** Нажимает «Далее» (на последнем шаге кнопка называется «Готово»). */
 	async next(): Promise<void> {
-		await this.nextButton.click();
+		await this.clickAction(this.nextButton);
 	}
 
 	/** Возвращается на предыдущий шаг. */
 	async back(): Promise<void> {
-		await this.backButton.click();
+		await this.clickAction(this.backButton);
 	}
 
 	/** Выходит из онбординга. */
 	async exit(): Promise<void> {
-		await this.exitButton.click();
+		await this.clickAction(this.exitButton);
 	}
 
 	/** Ждёт, что карточка показывает указанный номер шага. */
