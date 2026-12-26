@@ -3,11 +3,11 @@
 
 .back {
   /* «Назад» — рядом с «Далее», тоже кнопкой. */
-  padding: 9px 14px;
+  padding: 7px 12px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.18);
   color: var(--c-white);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   touch-action: manipulation;
   transition: opacity 0.16s ease;
@@ -20,11 +20,11 @@
 /* Выход из онбординга — обычная кнопка с подложкой, прижата влево. */
 .exit {
   margin-right: auto;
-  padding: 9px 14px;
+  padding: 7px 12px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.18);
   color: var(--c-white);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   touch-action: manipulation;
   transition: opacity 0.16s ease;
@@ -35,11 +35,11 @@
 }
 
 .next {
-  padding: 9px 16px;
+  padding: 8px 14px;
   border-radius: 8px;
   background: var(--c-white);
   color: var(--accent-blue);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   touch-action: manipulation;
   transition: opacity 0.16s ease;

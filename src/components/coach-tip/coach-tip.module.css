@@ -22,8 +22,8 @@
   width: calc(100% - 24px);
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
+  gap: 5px;
+  padding: 10px 12px;
   border: 1px solid transparent;
   border-radius: 10px;
   /* Тот же синий, что у кнопок меню, но приглушённый; текст белый. */
@@ -36,7 +36,7 @@
 }
 
 .badge {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--c-white);
@@ -45,7 +45,7 @@
 
 .title {
   flex: none;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   color: var(--c-white);
 }
@@ -53,9 +53,9 @@
 .text {
   min-height: 0;
   overflow-y: auto;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.4;
   color: var(--c-white);
   /* Текст шагов многострочный: сохраняем переводы строк, списки и отступы. */
   white-space: pre-wrap;
@@ -67,7 +67,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
 @keyframes tipIn {

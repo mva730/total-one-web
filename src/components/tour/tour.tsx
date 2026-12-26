@@ -3,6 +3,7 @@ import { useI18n } from '../../i18n';
 import { useTourStore } from '../../stores/tour';
 import { CoachTip } from '../coach-tip/coach-tip';
 import styles from './tour.module.css';
+import { isScrollGuarded } from './scroll-guard';
 import { TOUR_STEPS } from './tour-steps';
 
 /** Сколько ждём появления цели шага, прежде чем тихо его пропустить. */
@@ -306,6 +307,8 @@ export const Tour = () => {
     const handleScroll = () => {
       // Карточку-приветствие прокрутка не прячет.
       if (step.centered) return;
+      // Прокрутка, которую сделала сама карточка, — не действие пользователя.
+      if (isScrollGuarded()) return;
       // Сброс прокрутки пришедшим списком — не пользовательский скролл.
       if (performance.now() < ignoreScrollUntil.current) return;
       hideNow();

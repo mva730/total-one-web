@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { guardScroll } from '../tour/scroll-guard';
 import styles from './coach-tip.module.css';
 
 /** Отступы карточки от краёв — как у панели шагов (12 px). */
@@ -82,6 +83,8 @@ export const CoachTip = ({
   footer,
 }: CoachTipProps) => {
   const tipRef = useRef<HTMLDivElement>(null);
+  /** Якорь, под который уже прокручивали экран: второй раз не дёргаем. */
+  const scrolledForRef = useRef<HTMLElement | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
   /** Локальный пересчёт: счётчик изменился — сразу перерисовываем рамки. */
   const [localRevision, setLocalRevision] = useState(0);
@@ -218,17 +221,36 @@ export const CoachTip = ({
       const bottomLimit = host.height - BAR_RESERVE;
       const spaceAbove = anchorRect.top - host.top - GAP - HEADER_SAFE;
       const spaceBelow = bottomLimit - (anchorRect.bottom - host.top) - GAP;
-      const above = spaceAbove > spaceBelow;
+      const available = Math.max(spaceAbove, spaceBelow, 140);
 
-      const space = Math.max(above ? spaceAbove : spaceBelow, 140);
-      const maxHeight = Math.min(height, space);
+      // Не влезает рядом с подсвеченным — подводим подсветку к верху экрана
+      // и пересчитываем. Один раз на якорь, чтобы не было цикла.
+      if (height > available && scrolledForRef.current !== anchor) {
+        scrolledForRef.current = anchor ?? null;
+        const first = ringUnion ? visible[0] : anchor;
+        if (first) {
+          guardScroll();
+          first.scrollIntoView({ block: 'start' });
+          requestAnimationFrame(measure);
+          return;
+        }
+      }
+
+      const above = spaceAbove > spaceBelow;
+      // Высота — по содержимому; ограничиваем только экраном (шапка + панель).
+      const freeScreen = host.height - HEADER_SAFE - BAR_RESERVE;
+      const placedHeight = Math.min(height, freeScreen);
 
       const nextLayout: Layout = {
         top: above
-          ? Math.max(HEADER_SAFE, anchorRect.top - host.top - GAP - maxHeight)
+          ? Math.max(
+              HEADER_SAFE,
+              anchorRect.top - host.top - GAP - placedHeight,
+            )
           : anchorRect.bottom - host.top + GAP,
         left,
-        maxHeight,
+        // Прокрутка внутри нужна, только если содержимое выше экрана.
+        maxHeight: placedHeight < height ? placedHeight : undefined,
         rings,
       };
       setLayout(previous =>
@@ -265,6 +287,7 @@ export const CoachTip = ({
         style={{
           top: layout ? layout.top : -9999,
           left: layout ? layout.left : 0,
+          // Ограничение ставим, только если содержимое правда не влезает.
           maxHeight: layout?.maxHeight,
           visibility: layout ? 'visible' : 'hidden',
         }}
