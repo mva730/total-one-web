@@ -22,6 +22,8 @@ export type TourStep = {
   prepare?: Array<keyof TourActions>;
   /** Подсветить все видимые элементы по селектору (false — без рамок). */
   ring?: string | false;
+  /** Одна общая рамка вокруг всех найденных элементов, а не по каждой. */
+  ringUnion?: boolean;
   /** Якорь «первый видимый»: при прокрутке подпись переезжает на следующий. */
   dynamic?: 'firstVisible';
   /** Не прятать подпись при нажатиях: на этом шаге фильтры как раз и трогают. */
@@ -72,7 +74,11 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'matchTabs',
-    target: '[data-tour="match-tabs"]',
+    // Первый шаг анализа: верхние вкладки вместе с таблицей показателей
+    // (якорь — таблица, чтобы она раскрылась, если была свёрнута).
+    target: '[data-tour="match-stats"]',
+    ring: '[data-tour="match-tabs"], [data-tour="match-stats"]',
+    ringUnion: true,
     title: 'tour.matchTabsTitle',
     text: 'tour.matchTabsText',
     // Вкладки на экране матча — часть шага: при нажатиях подпись не убираем.
@@ -83,12 +89,11 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'matchStats',
+    // Та же таблица целиком, с заголовками — второй шаг про показатели.
     target: '[data-tour="match-stats"]',
     title: 'tour.matchStatsTitle',
     text: 'tour.matchStatsText',
-    // Здесь единственное нажатие — свернуть/раскрыть таблицу: на время
-    // анимации подпись прячем, потом она возвращается на новое место.
-    // Возврат с шага точности: расписание и тот же пример матча.
+    keepOnClick: true,
     prepare: ['ensureSchedule', 'openExampleMatch'],
   },
   {

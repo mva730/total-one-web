@@ -280,11 +280,17 @@
   padding: 10px 12px;
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--bg-field);
   color: var(--text);
-  /* iOS/PWA зумит поле при фокусе, если шрифт меньше 16px. */
-  font-size: 16px;
+  /* iOS/PWA зумит поле при фокусе, если шрифт меньше 16px — там вернём 16. */
+  font-size: 15px;
   outline: none;
+}
+
+@supports (-webkit-touch-callout: none) {
+  .input {
+    font-size: 16px;
+  }
 }
 
 .input:focus {
@@ -304,7 +310,7 @@
   padding: 0;
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--bg-field);
   color: var(--text);
   font-family: inherit;
   font-size: 20px;
@@ -447,10 +453,10 @@
   padding: 10px 12px;
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--bg-field);
   color: var(--text);
-  /* iOS/PWA зумит поле при фокусе, если шрифт меньше 16px. */
-  font-size: 16px;
+  /* iOS/PWA зумит поле при фокусе, если шрифт меньше 16px — там вернём 16. */
+  font-size: 15px;
   font-family: inherit;
   resize: vertical;
   outline: none;
@@ -458,6 +464,12 @@
 
 .supportTextarea:focus {
   border-color: var(--accent-blue-text);
+}
+
+@supports (-webkit-touch-callout: none) {
+  .supportTextarea {
+    font-size: 16px;
+  }
 }
 
 .counter {

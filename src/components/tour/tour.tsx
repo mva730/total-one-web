@@ -397,6 +397,7 @@ export const Tour = () => {
           title={t(step.title)}
           text={t(step.text)}
           ringSelector={step.ring}
+          ringUnion={step.ringUnion}
           revision={revision}
           footer={
             <>

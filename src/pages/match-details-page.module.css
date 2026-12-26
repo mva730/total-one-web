@@ -25,7 +25,8 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px 8px 0;
-  background: var(--bg-row);
+  /* Шапка матча — общий тон темы, как у остальных панелей. */
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
 

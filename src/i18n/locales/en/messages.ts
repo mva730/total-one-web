@@ -192,10 +192,10 @@ export const enMessages = {
     probTitle: 'Probabilities are calculated for every match',
     probText:
       '0.5 is the chance of a goal in the first half, 1.5 is for the match. The calculation is based on the history of more than 30 recent games of each team. These probabilities do not guarantee the outcome. For example, “0.5: 80%” means that in 1 out of 5 games no goal will be scored in the first half.',
-    filtersTitle: 'Finding high-scoring matches',
+    filtersTitle: 'Finding productive matches',
     filtersText:
       'The 70, 80 and 90 filters cut off matches with low probability: the higher the threshold, the more matches are filtered out, but the more accurate the prediction. For live games where the score is still 0:0 there is a “0:0” filter and filtering by half.',
-    matchTabsTitle: 'How a match is analysed',
+    matchTabsTitle: 'Match analysis',
     matchTabsText:
       'The model looks at five statistical datasets: head-to-head meetings (H2H), the home team’s home games, the away team’s away games and the recent games of each team. Goal probabilities for a particular match are calculated from the results of those meetings.',
     matchStatsTitle: 'Form and metrics',
@@ -310,7 +310,8 @@ export const enMessages = {
     errorAlreadyActive: 'The subscription is already active',
     errorUnknown: 'Something went wrong. Try again.',
     supportTitle: 'Support',
-    supportPlaceholder: 'Describe your issue (max 1000 characters)',
+    supportPlaceholder:
+      'Send us your wishes and suggestions for improving the service, as well as any problems you find',
     supportSend: 'Send',
     supportSending: 'Sending…',
     supportSent: 'Message sent',
@@ -321,7 +322,7 @@ export const enMessages = {
     supportStatusDone: 'Done',
     supportStatusWontDo: "Won't do",
     supportReply: 'Support reply',
-    legalTitle: 'Legal documents',
+    aboutTitle: 'About the app',
     privacy: 'Privacy Policy',
     offer: 'Public Offer',
     startOnboarding: 'Start the tour',

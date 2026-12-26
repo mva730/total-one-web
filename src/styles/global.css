@@ -57,13 +57,17 @@
   --bg-row: var(--c-primary-row);
   /* Фон попапов и меню: в тёмной теме — как у лиги, в светлой — как было. */
   --bg-dialog: var(--bg-elevated);
+  /* Поля ввода — как строка матча, темнее панели меню. */
+  --bg-field: var(--c-primary-row);
   --bg-elevated: #013b57;
   --bg-hover: rgba(255, 255, 255, 0.06);
   --bg-page: #00141f;
   --text: var(--c-white);
   --text-muted: var(--c-gray-300);
   --text-dim: var(--c-gray-500);
-  --border: var(--c-gray-800);
+  /* Разделители на новых тёмных фонах: полупрозрачный белый виден и на
+     строке матча, и на фоне лиги. */
+  --border: rgba(255, 255, 255, 0.16);
   --accent: var(--c-yellow);
   --chip-bg: rgba(255, 255, 255, 0.08);
   --chip-active-bg: var(--c-yellow);
@@ -100,6 +104,7 @@
   --bg: var(--c-gray-200);
   --bg-row: var(--c-gray-100);
   --bg-dialog: var(--c-gray-100);
+  --bg-field: var(--c-gray-200);
   --bg-elevated: var(--c-gray-200);
   --bg-hover: rgba(0, 0, 0, 0.05);
   --bg-page: var(--c-gray-300);

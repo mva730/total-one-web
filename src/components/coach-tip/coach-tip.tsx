@@ -17,10 +17,8 @@ type Rect = { top: number; left: number; width: number; height: number };
 type Layout = {
   top: number;
   left: number;
-  /** Смещение стрелки от левого края карточки. */
-  arrowX: number;
-  /** Карточка над якорем (стрелка вниз) или под ним (стрелка вверх). */
-  above: boolean;
+  /** Высота карточки: если текст не влезает рядом с якорем — он скроллится. */
+  maxHeight?: number;
   /** Рамки подсветки: одна или все видимые элементы по селектору. */
   rings: Rect[];
 };
@@ -34,8 +32,7 @@ const isSameLayout = (a: Layout | null, b: Layout): boolean => {
   if (
     a.top !== b.top ||
     a.left !== b.left ||
-    a.above !== b.above ||
-    a.arrowX !== b.arrowX ||
+    a.maxHeight !== b.maxHeight ||
     a.rings.length !== b.rings.length
   ) {
     return false;
@@ -58,6 +55,8 @@ type CoachTipProps = {
   text: string;
   /** Подсветить все видимые элементы по селектору, а не только якорь. */
   ringSelector?: string | false;
+  /** Одна рамка вокруг всех найденных элементов (общий прямоугольник). */
+  ringUnion?: boolean;
   /** Счётчик от тура: меняется — пересчитываем позицию (после скролла/нажатий). */
   revision?: number;
   /** Счётчик шага над заголовком. */
@@ -77,6 +76,7 @@ export const CoachTip = ({
   title,
   text,
   ringSelector,
+  ringUnion = false,
   revision = 0,
   badge,
   footer,
@@ -157,16 +157,36 @@ export const CoachTip = ({
         return !!probe && (node === probe || node.contains(probe));
       };
 
-      const rings = nodes
-        .filter(node => {
-          const rect = node.getBoundingClientRect();
-          if (rect.height < 2) return false;
-          // Дешёвый отсев по вьюпорту; перекрытие (залипший заголовок,
-          // панель тура, шапка) отсекает isFree.
-          if (rect.bottom <= 0 || rect.top >= window.innerHeight) return false;
-          return isFree(node, rect);
-        })
-        .map(node => toLocal(node.getBoundingClientRect()));
+      const visible = nodes.filter(node => {
+        const rect = node.getBoundingClientRect();
+        if (rect.height < 2) return false;
+        // Дешёвый отсев по вьюпорту; перекрытие (залипший заголовок,
+        // панель тура, шапка) отсекает isFree.
+        if (rect.bottom <= 0 || rect.top >= window.innerHeight) return false;
+        return isFree(node, rect);
+      });
+
+      // Общая рамка: один прямоугольник вокруг всех найденных элементов.
+      const rings = ringUnion
+        ? (() => {
+            if (visible.length === 0) return [];
+            const rects = visible.map(node => node.getBoundingClientRect());
+            const left = Math.min(...rects.map(r => r.left));
+            const top = Math.min(...rects.map(r => r.top));
+            const right = Math.max(...rects.map(r => r.right));
+            const bottom = Math.max(...rects.map(r => r.bottom));
+            return [
+              toLocal({
+                left,
+                top,
+                right,
+                bottom,
+                width: right - left,
+                height: bottom - top,
+              } as DOMRect),
+            ];
+          })()
+        : visible.map(node => toLocal(node.getBoundingClientRect()));
 
       // Центрированный режим: карточка просто по центру, без стрелки.
       if (centered) {
@@ -181,8 +201,6 @@ export const CoachTip = ({
             PAD,
             Math.max(PAD, host.width - width - PAD),
           ),
-          arrowX: 0,
-          above: true,
           rings,
         };
         setLayout(previous =>
@@ -192,22 +210,25 @@ export const CoachTip = ({
       }
 
       const anchorRect = (anchor as HTMLElement).getBoundingClientRect();
-      // Карточка теперь во всю ширину: стоит по тем же полям, что и панель
-      // шагов, а на нужный элемент указывает стрелка.
-      const centerX = anchorRect.left - host.left + anchorRect.width / 2;
+      // Карточка во всю ширину: те же поля, что у панели шагов.
       const left = PAD;
-      // Сверху карточку ставим только если она не залезет под шапку.
-      const aboveTop = anchorRect.top - host.top - GAP - height;
-      const above = aboveTop >= HEADER_SAFE;
 
-      // Длинная карточка не должна уезжать под панель шагов и за край экрана.
-      const rawTop = above ? aboveTop : anchorRect.bottom - host.top + GAP;
-      const maxTop = Math.max(PAD, host.height - height - BAR_RESERVE);
+      // Место над и под якорем: карточка не должна перекрывать то, что
+      // подсвечиваем. Если текст не влезает — ограничиваем высоту и скроллим.
+      const bottomLimit = host.height - BAR_RESERVE;
+      const spaceAbove = anchorRect.top - host.top - GAP - HEADER_SAFE;
+      const spaceBelow = bottomLimit - (anchorRect.bottom - host.top) - GAP;
+      const above = spaceAbove > spaceBelow;
+
+      const space = Math.max(above ? spaceAbove : spaceBelow, 140);
+      const maxHeight = Math.min(height, space);
+
       const nextLayout: Layout = {
-        top: clamp(rawTop, PAD, maxTop),
+        top: above
+          ? Math.max(HEADER_SAFE, anchorRect.top - host.top - GAP - maxHeight)
+          : anchorRect.bottom - host.top + GAP,
         left,
-        arrowX: clamp(centerX - left, 16, width - 16),
-        above,
+        maxHeight,
         rings,
       };
       setLayout(previous =>
@@ -218,7 +239,7 @@ export const CoachTip = ({
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [anchor, centered, ringSelector, revision, localRevision]);
+  }, [anchor, centered, ringSelector, ringUnion, revision, localRevision]);
 
   return (
     <>
@@ -244,20 +265,12 @@ export const CoachTip = ({
         style={{
           top: layout ? layout.top : -9999,
           left: layout ? layout.left : 0,
+          maxHeight: layout?.maxHeight,
           visibility: layout ? 'visible' : 'hidden',
         }}
         role="note"
         aria-label={title}
       >
-        {!centered && (
-          <span
-            className={`${styles.arrow} ${
-              layout?.above ? styles.arrowDown : styles.arrowUp
-            }`}
-            style={{ left: layout?.arrowX }}
-            aria-hidden="true"
-          />
-        )}
         {badge && <span className={styles.badge}>{badge}</span>}
         <h3 className={styles.title}>{title}</h3>
         <p className={styles.text}>{text}</p>

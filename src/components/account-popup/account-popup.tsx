@@ -222,11 +222,11 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) return;
 
-    const base = parseRgb(theme === 'dark' ? Colors.primary : Colors.gray200);
+    const base = parseRgb(theme === 'dark' ? '#013b57' : Colors.gray200);
     const dimmed = `rgb(${base
       .map(channel => Math.round(channel * 0.3))
       .join(', ')})`;
-    const normal = theme === 'dark' ? Colors.primary : Colors.gray200;
+    const normal = theme === 'dark' ? '#013b57' : Colors.gray200;
 
     // Сразу — чтобы панель начала темнеть одновременно с оверлеем.
     meta.setAttribute('content', dimmed);
@@ -1013,6 +1013,7 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
           </section>
 
           <section className={styles.section}>
+            <h3 className={styles.sectionTitle}>{t('account.aboutTitle')}</h3>
             <button
               type="button"
               className={styles.primary}
@@ -1020,12 +1021,6 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
             >
               {t('account.startOnboarding')}
             </button>
-          </section>
-
-          <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>
-              {t('account.legalTitle')}
-            </h3>
             <div className={styles.legalLinks}>
               <a href={privacyHref}>{t('account.privacy')}</a>
               <a href={offerHref}>{t('account.offer')}</a>
