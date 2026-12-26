@@ -43,12 +43,13 @@
 
 .title {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--c-white);
 }
 
 .text {
   font-size: 15px;
+  font-weight: 500;
   line-height: 1.5;
   color: var(--c-white);
   /* Текст шагов многострочный: сохраняем переводы строк и списки. */
