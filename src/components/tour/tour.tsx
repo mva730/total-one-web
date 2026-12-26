@@ -116,17 +116,22 @@ export const Tour = () => {
     resolveRef.current = resolveAnchor;
   });
 
-  // Смена даты или режима: пока экран грузит данные, подпись скрыта, а как
-  // только загрузка снялась — показываем её по актуальному якорю.
+  // Смена даты или режима: пока экран грузит данные, подпись скрыта (включая
+  // карточку-приветствие), а как только загрузка снялась — показываем снова.
   useEffect(() => {
     if (busy) {
       setAnchor(previous => (previous === null ? previous : null));
+      setReady(false);
       return;
     }
 
     const state = useTourStore.getState();
     if (state.status !== 'running') return;
-    if (TOUR_STEPS[state.index]?.centered) return;
+
+    if (TOUR_STEPS[state.index]?.centered) {
+      setReady(true);
+      return;
+    }
 
     // Сброс прокрутки пришедшим списком — не пользовательский скролл.
     ignoreScrollUntil.current = performance.now() + 500;
@@ -263,8 +268,7 @@ export const Tour = () => {
   // вёрстка устоялась. Ждём реальные события (scrollend, transitionend,
   // изменение размера списка), 300 мс — только фолбэк.
   useEffect(() => {
-    // Центрированный шаг не прячем и не пересчитываем — он всегда на экране.
-    if (!step || step.centered) return;
+    if (!step) return;
 
     let timer: number | undefined;
     const scroller = document.querySelector('.list-scroll');
@@ -273,6 +277,12 @@ export const Tour = () => {
     const show = () => {
       // Пока экран грузит данные, подпись не показываем вовсе.
       if (useTourStore.getState().busy) return;
+
+      // Центрированная карточка не привязана к элементу — просто показываем.
+      if (step.centered) {
+        setReady(true);
+        return;
+      }
 
       setAnchor(previous => {
         const nextAnchor = resolveAnchor();
@@ -288,11 +298,14 @@ export const Tour = () => {
 
     const hideNow = () => {
       setAnchor(previous => (previous === null ? previous : null));
+      setReady(false);
     };
 
     // Пользователь начал двигать список — прячем, 300 мс это только фолбэк
     // на случай, если события «всё устоялось» не будет.
     const handleScroll = () => {
+      // Карточку-приветствие прокрутка не прячет.
+      if (step.centered) return;
       // Сброс прокрутки пришедшим списком — не пользовательский скролл.
       if (performance.now() < ignoreScrollUntil.current) return;
       hideNow();
