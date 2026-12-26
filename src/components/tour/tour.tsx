@@ -171,8 +171,12 @@ export const Tour = () => {
     // координаты «плывут», поэтому ждём её окончания.
     const panelAnimating = () =>
       document.getAnimations().some(animation => {
+        // Панели: transition высоты.
         const property = (animation as CSSTransition).transitionProperty;
-        return property === 'grid-template-rows';
+        if (property === 'grid-template-rows') return true;
+        // Вкладки экрана матча: содержимое проявляется анимацией tabFade —
+        // рамку и подпись показываем только после неё.
+        return (animation as CSSAnimation).animationName === 'tabFade';
       });
 
     const waitForTarget = () => {

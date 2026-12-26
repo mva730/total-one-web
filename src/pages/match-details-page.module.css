@@ -203,13 +203,13 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  animation: tabFade 0.28s ease;
+  animation: tabFade 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 @keyframes tabFade {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
