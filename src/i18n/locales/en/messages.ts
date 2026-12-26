@@ -191,7 +191,7 @@ export const enMessages = {
       'A tool that estimates the probability of the following events in football matches:\n\n• Over 0.5 goals in the first half (1 or more goals scored)\n• Over 1.5 goals in the match (2 or more goals scored)\n• Over 2.5 goals in the match (3+ goals, premium users only)\n\nThis tour explains how the model estimates the probabilities and shows you how to use the app.',
     probTitle: 'Probabilities are calculated for every match',
     probText:
-      '0.5 is the chance of a goal in the first half, 1.5 is for the match. The calculation is based on the history of more than 30 recent games of each team. These probabilities do not guarantee the outcome. For example, “0.5: 80%” means that in 1 out of 5 games no goal will be scored in the first half.',
+      '0.5 is the chance of a goal in the first half, 1.5 is 2+ goals in the match. The calculation is based on the history of more than 30 recent games of each team. These probabilities do not guarantee the outcome. For example, “0.5: 80%” means that in 1 out of 5 games no goal will be scored in the first half.',
     filtersTitle: 'Finding productive matches',
     filtersText:
       'The 70, 80 and 90 filters cut off matches with low probability: the higher the threshold, the more matches are filtered out, but the more accurate the prediction. For live games where the score is still 0:0 there is a “0:0” filter and filtering by half.',
