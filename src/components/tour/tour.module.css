@@ -2,8 +2,10 @@
  * их цвета: карточка синяя, подписи белые. */
 
 .back {
-  padding: 8px 10px;
+  /* «Назад» — рядом с «Далее», тоже кнопкой. */
+  padding: 9px 14px;
   border-radius: 8px;
+  background: rgba(255, 255, 255, 0.18);
   color: var(--c-white);
   font-size: 13px;
   font-weight: 700;
@@ -15,8 +17,9 @@
   opacity: 0.6;
 }
 
-/* Выход из онбординга — обычная кнопка с подложкой. */
+/* Выход из онбординга — обычная кнопка с подложкой, прижата влево. */
 .exit {
+  margin-right: auto;
   padding: 9px 14px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.18);
@@ -32,7 +35,6 @@
 }
 
 .next {
-  margin-left: auto;
   padding: 9px 16px;
   border-radius: 8px;
   background: var(--c-white);
