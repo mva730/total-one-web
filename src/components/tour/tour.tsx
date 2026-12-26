@@ -353,9 +353,9 @@ export const Tour = () => {
           revision={revision}
           footer={
             <>
-              {/* Выход текстом; на первом шаге — «Пройду позже». */}
+              {/* Выход из онбординга. */}
               <button type="button" className={styles.exit} onClick={finish}>
-                {index === 0 ? t('tour.later') : t('tour.skip')}
+                {t('tour.skip')}
               </button>
 
               {index > 0 && (

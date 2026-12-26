@@ -185,7 +185,6 @@ export const enMessages = {
     next: 'Next',
     back: 'Back',
     skip: 'Exit',
-    later: "I'll do it later",
     done: 'Done',
     welcomeTitle: 'Welcome to TotalOne!',
     welcomeText:

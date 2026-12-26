@@ -187,7 +187,6 @@ export const ruMessages: Messages = {
     next: 'Далее',
     back: 'Назад',
     skip: 'Выйти',
-    later: 'Пройду позже',
     done: 'Готово',
     welcomeTitle: 'Добро пожаловать в TotalOne!',
     welcomeText:

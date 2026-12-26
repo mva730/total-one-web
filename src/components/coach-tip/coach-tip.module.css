@@ -37,20 +37,20 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--c-gray-900);
-  opacity: 0.75;
+  color: var(--c-white);
+  opacity: 0.8;
 }
 
 .title {
   font-size: 16px;
   font-weight: 700;
-  color: var(--c-gray-900);
+  color: var(--c-white);
 }
 
 .text {
   font-size: 15px;
   line-height: 1.5;
-  color: var(--c-gray-900);
+  color: var(--c-white);
   /* Текст шагов многострочный: сохраняем переводы строк и списки. */
   white-space: pre-line;
 }
