@@ -24,8 +24,8 @@ export type TourStep = {
   ring?: string | false;
   /** Одна общая рамка вокруг всех найденных элементов, а не по каждой. */
   ringUnion?: boolean;
-  /** Якорь — первый матч первой лиги в списке (не первый видимый). */
-  dynamic?: 'first';
+  /** Якорь — первый матч, который сейчас виден на экране. */
+  dynamic?: 'firstVisible';
   /** Карточку ставим строго под якорем, а не туда, где больше места. */
   below?: boolean;
 };
@@ -51,9 +51,9 @@ export const TOUR_STEPS: TourStep[] = [
     target: '[data-tour="prob-column"]',
     title: 'tour.probTitle',
     text: 'tour.probText',
-    // Подсвечиваем все проценты; подпись стоит под первым матчем первой лиги.
+    // Подсвечиваем все проценты; подпись стоит под первым видимым матчем.
     ring: '[data-tour="prob-cell"]',
-    dynamic: 'first',
+    dynamic: 'firstVisible',
     below: true,
     // Список уже на дне тура — переключаем режим и сворачиваем фильтры.
     prepare: ['closeFilters', 'ensureSchedule'],

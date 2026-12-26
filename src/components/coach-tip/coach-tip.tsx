@@ -230,8 +230,10 @@ export const CoachTip = ({
       const available = Math.max(spaceAbove, spaceBelow, 140);
 
       // Не влезает рядом с подсвеченным — подводим подсветку к верху экрана
-      // и пересчитываем. Один раз на якорь, чтобы не было цикла.
-      if (height > available && scrolledForRef.current !== anchor) {
+      // и пересчитываем. Один раз на якорь, чтобы не было цикла. Для карточки
+      // «строго под якорем» этого не делаем: она ужимается по месту, иначе
+      // такая прокрутка зацикливалась бы со сменой якоря.
+      if (!below && height > available && scrolledForRef.current !== anchor) {
         scrolledForRef.current = anchor ?? null;
         const first = ringUnion ? visible[0] : anchor;
         if (first) {
