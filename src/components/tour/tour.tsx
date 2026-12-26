@@ -107,6 +107,9 @@ export const Tour = () => {
       : null;
   }, [step]);
 
+  /** После загрузки список сам сбрасывает прокрутку — не считаем это скроллом. */
+  const ignoreScrollUntil = useRef(0);
+
   /** Актуальный резолвер якоря для эффекта загрузки. */
   const resolveRef = useRef(resolveAnchor);
   useEffect(() => {
@@ -124,6 +127,9 @@ export const Tour = () => {
     const state = useTourStore.getState();
     if (state.status !== 'running') return;
     if (TOUR_STEPS[state.index]?.centered) return;
+
+    // Сброс прокрутки пришедшим списком — не пользовательский скролл.
+    ignoreScrollUntil.current = performance.now() + 500;
 
     setAnchor(resolveRef.current());
     setRevision(value => value + 1);
@@ -287,6 +293,8 @@ export const Tour = () => {
     // Пользователь начал двигать список — прячем, 300 мс это только фолбэк
     // на случай, если события «всё устоялось» не будет.
     const handleScroll = () => {
+      // Сброс прокрутки пришедшим списком — не пользовательский скролл.
+      if (performance.now() < ignoreScrollUntil.current) return;
       hideNow();
       scheduleShow(SETTLE_DELAY);
     };

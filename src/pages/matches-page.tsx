@@ -440,6 +440,14 @@ export const MatchesPage = () => {
   const isTourRunning = useTourStore(s => s.status === 'running');
   const setTourBusy = useTourStore(s => s.setBusy);
 
+  // Пока идёт онбординг, список всегда в развёрнутом состоянии — без эффектов
+  // и лишних перерисовок: просто считаем все лиги раскрытыми.
+  const tourExpandedLeagues = useMemo(
+    () => (isTourRunning ? leagueIdsOf(filteredMatches) : expandedLeagues),
+    [isTourRunning, filteredMatches, expandedLeagues],
+  );
+  const tourAllExpanded = isTourRunning || isAllExpanded;
+
   const tourActionsRef = useRef<TourActions | null>(null);
 
   useEffect(() => {
@@ -535,22 +543,6 @@ export const MatchesPage = () => {
   useEffect(() => {
     setTourBusy(loading);
   }, [loading, setTourBusy]);
-
-  // Онбординг: раскрываем лиги ОДИН раз на дату, уже после загрузки данных.
-  // Иначе список перерисовывается на каждом обновлении и мигает.
-  const tourExpandedDateRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!isTourRunning || loading) return;
-    if (tourExpandedDateRef.current === selectedDate) return;
-
-    const ids = leagueIdsOf(getMatchesByDate(selectedDate));
-    if (ids.size === 0) return;
-
-    tourExpandedDateRef.current = selectedDate;
-    setIsAllExpanded(true);
-    setExpandedLeagues(ids);
-  }, [isTourRunning, loading, selectedDate, getMatchesByDate]);
 
 
   const emptyState = useMemo(() => {
@@ -740,8 +732,8 @@ export const MatchesPage = () => {
             sortOrder={sortOrder}
             renderMatchRow={renderMatchRow}
             showLiveOnly={filters.showLiveOnly}
-            isAllExpanded={isAllExpanded}
-            expandedLeagues={expandedLeagues}
+            isAllExpanded={tourAllExpanded}
+            expandedLeagues={tourExpandedLeagues}
             onToggleLeague={handleToggleLeague}
             scrollResetKey={scrollResetKey}
           />
@@ -755,7 +747,7 @@ export const MatchesPage = () => {
           showFavourites={filters.showFavourites}
           showAccuracy={filters.showAccuracy}
           showSchedule={filters.showSchedule}
-          isAllExpanded={isAllExpanded}
+          isAllExpanded={tourAllExpanded}
           onToggleAllExpanded={handleToggleAllExpanded}
           onShowLive={handleShowLive}
           onShowFavourites={handleShowFavourites}
