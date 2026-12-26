@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { guardScroll } from '../tour/scroll-guard';
 import styles from './coach-tip.module.css';
 
 /** Отступы карточки от краёв — как у панели шагов (12 px). */
@@ -228,6 +229,7 @@ export const CoachTip = ({
         scrolledForRef.current = anchor ?? null;
         const first = ringUnion ? visible[0] : anchor;
         if (first) {
+          guardScroll();
           first.scrollIntoView({ block: 'start' });
           requestAnimationFrame(measure);
           return;

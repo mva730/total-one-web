@@ -3,19 +3,27 @@ import { useI18n } from '../../i18n';
 import { useTourStore } from '../../stores/tour';
 import { CoachTip } from '../coach-tip/coach-tip';
 import styles from './tour.module.css';
+import { isScrollGuarded } from './scroll-guard';
 import { TOUR_STEPS } from './tour-steps';
 
 /** Сколько ждём появления цели шага, прежде чем тихо его пропустить. */
 const TARGET_TIMEOUT = 4000;
+/**
+ * Единая пауза-фолбэк: ждём события (scrollend, transitionend, ResizeObserver),
+ * а если их не случилось — показываем подпись через это время.
+ */
+const SETTLE_DELAY = 300;
+/** Повторный показ, если якорь не нашёлся сразу (вёрстка ещё меняется). */
+const SHOW_RETRIES = 12;
+const SHOW_RETRY_DELAY = 150;
 /** Верхняя и нижняя «мёртвые зоны»: подпись не должна уезжать под шапку и панель. */
 const TOP_SAFE = 96;
 const BOTTOM_SAFE = 96;
 
 /**
  * Сценарий-онбординг: сам переводит приложение на нужный экран и подсвечивает
- * элемент подписью. Навигация на время тура заблокирована, поэтому подпись
- * никуда не пропадает: она просто пересчитывает положение, когда вёрстка
- * двигается.
+ * элемент подписью. Управление — в нижней панели (шаг, «Назад», «Далее»,
+ * «Пропустить»); интерфейс не блокируется, поэтому всё можно потрогать.
  */
 export const Tour = () => {
   const { t } = useI18n();
@@ -104,6 +112,9 @@ export const Tour = () => {
       : null;
   }, [step]);
 
+  /** После загрузки список сам сбрасывает прокрутку — не считаем это скроллом. */
+  const ignoreScrollUntil = useRef(0);
+
   /** Актуальный резолвер якоря для эффекта загрузки. */
   const resolveRef = useRef(resolveAnchor);
   useEffect(() => {
@@ -126,6 +137,9 @@ export const Tour = () => {
       setReady(true);
       return;
     }
+
+    // Сброс прокрутки пришедшим списком — не пользовательский скролл.
+    ignoreScrollUntil.current = performance.now() + 500;
 
     setAnchor(resolveRef.current());
     setRevision(value => value + 1);
@@ -259,46 +273,130 @@ export const Tour = () => {
     };
   }, [step, actions, index, isLast, next, finish, resolveAnchor]);
 
-  // Вёрстка двигается (прокрутка, раскрытие панелей, ресайз) — подпись не
-  // прячем, а просто пересчитываем её положение на следующем кадре.
+  // Прокрутка и нажатия: подпись сразу убираем, а показываем снова, когда
+  // вёрстка устоялась. Ждём реальные события (scrollend, transitionend,
+  // изменение размера списка), 300 мс — только фолбэк.
   useEffect(() => {
     if (!step) return;
 
-    let raf = 0;
-    const recalc = () => {
-      raf = 0;
-      // Пока экран грузит данные, подпись не нужна — её покажет эффект загрузки.
-      if (useTourStore.getState().busy) return;
-
-      if (step.centered) {
-        setReady(true);
-        return;
-      }
-
-      const nextAnchor = resolveAnchor();
-      if (nextAnchor) setAnchor(nextAnchor);
-      setRevision(value => value + 1);
-    };
-
-    const schedule = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(recalc);
-    };
-
+    let timer: number | undefined;
     const scroller = document.querySelector('.list-scroll');
-    const observer = scroller ? new ResizeObserver(schedule) : null;
+
+    // Пересчёт по факту: якорь мог смениться, а вёрстка — съехать.
+    // Если якоря пока нет (вёрстка не устоялась), пробуем ещё раз — иначе
+    // подпись могла бы остаться скрытой до следующего действия пользователя.
+    const show = (delay: number, left: number) => {
+      timer = window.setTimeout(() => {
+        // Пока экран грузит данные, подпись не показываем вовсе:
+        // её покажет эффект загрузки, когда данные придут.
+        if (useTourStore.getState().busy) return;
+
+        // Центрированная карточка не привязана к элементу — просто показываем.
+        if (step.centered) {
+          setReady(true);
+          return;
+        }
+
+        const nextAnchor = resolveAnchor();
+        if (nextAnchor) {
+          setAnchor(previous =>
+            previous === nextAnchor ? previous : nextAnchor,
+          );
+          setRevision(value => value + 1);
+          return;
+        }
+
+        if (left > 0) show(SHOW_RETRY_DELAY, left - 1);
+      }, delay);
+    };
+
+    const scheduleShow = (delay: number) => {
+      if (timer) window.clearTimeout(timer);
+      show(delay, SHOW_RETRIES);
+    };
+
+    const hideNow = () => {
+      setAnchor(previous => (previous === null ? previous : null));
+      setReady(false);
+    };
+
+    // Пользователь начал двигать список — прячем, 300 мс это только фолбэк
+    // на случай, если события «всё устоялось» не будет.
+    const handleScroll = () => {
+      // Карточку-приветствие прокрутка не прячет.
+      if (step.centered) return;
+      // Прокрутка, которую сделала сама карточка, — не действие пользователя.
+      if (isScrollGuarded()) return;
+      // Сброс прокрутки пришедшим списком — не пользовательский скролл.
+      if (performance.now() < ignoreScrollUntil.current) return;
+      hideNow();
+      scheduleShow(SETTLE_DELAY);
+    };
+
+    // Нажатие: интерфейс живой, поэтому клик, который меняет вёрстку, прячет
+    // подпись — иначе рамки «плывут». Когда экран устоялся, она вернётся.
+    // Клики по строкам матчей ничего не меняют и подпись не убирают.
+    const handleClick = (event: Event) => {
+      const target = event.target;
+      // Клики по самому туру (карточка, панель) ничего не прячут.
+      if (target instanceof Element && target.closest('[data-tour-ui]')) return;
+      // Программный клик (тур сам раскрывает свёрнутую панель) — не нажатие
+      // пользователя: подпись из-за него не прячем.
+      if (!event.isTrusted) return;
+      // Клик по строке матча вёрстку не меняет (на время тура матч не
+      // открывается) — подпись оставляем на месте.
+      if (target instanceof Element && target.closest('[data-tour-row]')) return;
+
+      hideNow();
+      scheduleShow(SETTLE_DELAY);
+    };
+
+    // Событие «всё устоялось»: показываем сразу, фолбэк отменяем.
+    const handleSettled = () => {
+      if (timer) window.clearTimeout(timer);
+      show(0, SHOW_RETRIES);
+    };
+
+    // transitionend ловим только от раскрытия панелей (grid-template-rows),
+    // иначе его дёргают микро-анимации кнопок.
+    const handleTransitionEnd = (event: TransitionEvent) => {
+      if (event.propertyName !== 'grid-template-rows') return;
+      handleSettled();
+    };
+
+    // Размер списка изменился (раскрылась панель, пришли данные) — сразу
+    // пересчитываем рамки, иначе они остаются на старых координатах.
+    const handleListResize = () => {
+      setRevision(value => value + 1);
+      scheduleShow(SETTLE_DELAY);
+    };
+
+    // Ресайз окна — тоже меняет вёрстку, прячем.
+    const handleWindowResize = () => {
+      hideNow();
+      scheduleShow(SETTLE_DELAY);
+    };
+
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('click', handleClick, true);
+    window.addEventListener('resize', handleWindowResize);
+    // scrollend есть не везде — это ускоритель, фолбэк остаётся выше.
+    window.addEventListener('scrollend' as string, handleSettled);
+    scroller?.addEventListener('scrollend' as string, handleSettled);
+    window.addEventListener('transitionend', handleTransitionEnd, true);
+
+    const observer = scroller ? new ResizeObserver(handleListResize) : null;
     if (scroller && observer) observer.observe(scroller);
 
-    window.addEventListener('scroll', schedule, true);
-    window.addEventListener('resize', schedule);
-    window.addEventListener('transitionend', schedule, true);
-
     return () => {
-      if (raf) cancelAnimationFrame(raf);
+      if (timer) window.clearTimeout(timer);
       observer?.disconnect();
-      window.removeEventListener('scroll', schedule, true);
-      window.removeEventListener('resize', schedule);
-      window.removeEventListener('transitionend', schedule, true);
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('click', handleClick, true);
+      window.removeEventListener('resize', handleWindowResize);
+      window.removeEventListener('scrollend' as string, handleSettled);
+      scroller?.removeEventListener('scrollend' as string, handleSettled);
+      window.removeEventListener('transitionend', handleTransitionEnd, true);
     };
   }, [step, resolveAnchor]);
 
