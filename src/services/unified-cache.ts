@@ -20,8 +20,12 @@ interface TopLeaguesCache extends CacheableData {
 // ✅ УПРОЩЕННЫЙ ИНТЕРФЕЙС ДЛЯ НАСТРОЕК
 export interface UserSettingsCache extends CacheableData {
 	hasSeenDisclaimer?: boolean;
+	disclaimerVersion?: number;
 	hasSeenOnboarding?: boolean;
 }
+
+/** Новая редакция отказа: прежнее «видел» больше не считается согласием. */
+const DISCLAIMER_VERSION = 2;
 
 interface CacheableData {
 	timestamp: number;
@@ -190,7 +194,10 @@ export class UnifiedMatchesCache {
 	async getHasSeenDisclaimer(): Promise<boolean> {
 		try {
 			const cached = await this.userSettingsCache.getOrRestore('disclaimer');
-			return cached?.hasSeenDisclaimer || false;
+			return (
+				cached?.hasSeenDisclaimer === true &&
+				cached.disclaimerVersion === DISCLAIMER_VERSION
+			);
 		} catch (error) {
 			console.error('❌ Error getting disclaimer status:', error);
 			return false;
@@ -200,6 +207,7 @@ export class UnifiedMatchesCache {
 	async setHasSeenDisclaimer(hasSeen: boolean): Promise<void> {
 		await this.userSettingsCache.set('disclaimer', {
 			hasSeenDisclaimer: hasSeen,
+			disclaimerVersion: hasSeen ? DISCLAIMER_VERSION : 0,
 		});
 	}
 

@@ -563,10 +563,66 @@
 	text-decoration: underline;
 }
 
+.consent {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	color: var(--text);
+	font-size: 12px;
+	line-height: 1.4;
+	cursor: pointer;
+}
+
+.consent input {
+	flex: none;
+	appearance: none;
+	width: 18px;
+	height: 18px;
+	margin: 1px 0 0;
+	border: 1px solid var(--border);
+	border-radius: 5px;
+	background: var(--bg-field);
+	display: grid;
+	place-content: center;
+}
+
+.consent input::before {
+	content: '';
+	width: 9px;
+	height: 5px;
+	border: solid var(--c-white);
+	border-width: 0 0 2px 2px;
+	transform: rotate(-45deg) translate(0, -1px) scale(0);
+}
+
+.consent input:checked {
+	border-color: var(--accent-blue);
+	background: var(--accent-blue);
+}
+
+.consent input:checked::before {
+	transform: rotate(-45deg) translate(0, -1px) scale(1);
+}
+
+.consent input:focus-visible {
+	outline: none;
+	border-color: var(--accent-blue-text);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-blue) 25%, transparent);
+}
+
+.consent input:disabled {
+	opacity: 0.55;
+}
+
+.consent a {
+	color: var(--accent-blue-text);
+	text-decoration: underline;
+}
+
 .legalNotice {
 	margin: 0;
-	color: var(--text-muted);
-	font-size: 11px;
+	color: var(--text);
+	font-size: 12px;
 	line-height: 1.4;
 }
 
@@ -586,7 +642,8 @@
 .segment,
 .segmentActive,
 .legalLinks a,
-.legalNotice a {
+.legalNotice a,
+.consent a {
 	touch-action: manipulation;
 	transition:
 		background-color 0.16s ease,
@@ -625,7 +682,8 @@
 }
 
 .legalLinks a:active,
-.legalNotice a:active {
+.legalNotice a:active,
+.consent a:active {
 	filter: brightness(1.35);
 }
 
@@ -683,7 +741,8 @@
 	.segment,
 	.segmentActive,
 	.legalLinks a,
-	.legalNotice a {
+	.legalNotice a,
+	.consent a {
 		transition: none;
 	}
 }
@@ -709,7 +768,8 @@
 	}
 
 	.legalLinks a:hover,
-	.legalNotice a:hover {
+	.legalNotice a:hover,
+	.consent a:hover {
 		filter: brightness(1.2);
 	}
 }

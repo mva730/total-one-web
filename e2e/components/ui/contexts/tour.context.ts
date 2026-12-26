@@ -11,7 +11,10 @@ import { TourPage } from '../pages/tour.page';
 
 /** Флаги первого запуска: без дисклеймера и без автостарта онбординга. */
 const FIRST_RUN_FLAGS = {
-	'totalone:user_settings_disclaimer': { hasSeenDisclaimer: true },
+	'totalone:user_settings_disclaimer': {
+		hasSeenDisclaimer: true,
+		disclaimerVersion: 2,
+	},
 	'totalone:user_settings_onboarding': { hasSeenOnboarding: true },
 };
 

@@ -170,15 +170,18 @@ export const enMessages = {
 		report7Days: 'days',
 	},
 	disclaimer: {
-		title: 'Important Disclaimer',
-		lead: 'Please be aware:',
+		title: 'Important notice',
+		lead: 'Please read before using the app:',
 		item1:
-			'This app is not affiliated with, endorsed by, or connected to any sports league, team, or organization. All team names, league names, any logos and any trademarks are the property of their respective owners and are used here for informational and identification purposes only.',
+			'The service is informational and analytical only. Probabilities and accuracy reports do not guarantee an outcome or any result.',
 		item2:
-			'This app provides statistical football data for informational and analytical purposes only.',
+			'You make every decision yourself, including any financial decision, and you bear the consequences. The service is not a bookmaker and does not accept bets.',
 		item3:
-			'This app does not facilitate, promote, or encourage real or simulated gambling, betting, or wagering of any kind.',
-		agree: 'Understand and Agree',
+			'The service is only for persons over 18. It does not organise, promote or encourage gambling, betting or wagering.',
+		item4:
+			'Team names, league names, logos and trademarks belong to their owners and are used only for information and identification.',
+		fullText: 'Full disclaimer',
+		agree: 'I am over 18 and understand',
 	},
 	tour: {
 		step: 'Step {{n}} of {{total}}',
@@ -227,8 +230,7 @@ export const enMessages = {
 		planPremium: 'PREMIUM',
 		subscribeTitle: 'Subscription',
 		trialHint: 'Premium subscription for 1 day',
-		subscribeHint:
-			'{{price}} for {{days}} days. Paid via YooKassa, no auto-renewals.',
+		subscribeHint: '{{price}} for {{days}} days. No auto-renewals.',
 		payBuy: 'Buy {{days}} days of access',
 		payExtend: 'Extend access for {{days}} days',
 		payLoading: 'Loading price…',
@@ -269,12 +271,16 @@ export const enMessages = {
 		supportReply: 'Support reply',
 		aboutTitle: 'About the app',
 		privacy: 'Privacy Policy',
-		offer: 'Public Offer',
+		offer: 'User agreement',
+		consent: 'Consent to data processing',
+		disclaimer: 'Disclaimer',
 		startOnboarding: 'Start the tour',
-		legalConsentPrefix: 'By requesting a code you accept',
-		privacyConsent: 'the Privacy Policy',
-		offerConsent: 'the Public Offer',
-		legalAnd: 'and',
+		pdConsentPrefix: 'I give',
+		pdConsentLink: 'consent to personal data processing',
+		legalNoticePrefix: 'By requesting a code you accept the',
+		offerConsent: 'user agreement',
+		paymentLegal: 'Service materials do not guarantee any result.',
+		errorConsentRequired: 'Confirm consent to personal data processing',
 		premiumBadge: 'Premium',
 	},
 	toast: {

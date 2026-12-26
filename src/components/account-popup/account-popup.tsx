@@ -69,6 +69,7 @@ const errorKeyByCode: Record<string, string> = {
 	invalid_code: 'account.errorInvalidCode',
 	code_attempts_exhausted: 'account.errorCodeAttempts',
 	rate_limited: 'account.errorRateLimited',
+	consent_required: 'account.errorConsentRequired',
 	payments_unavailable: 'account.errorPaymentsUnavailable',
 	payment_create_failed: 'account.errorPaymentCreate',
 	payment_sync_failed: 'account.errorPaymentSync',
@@ -140,18 +141,21 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 		startTour();
 	};
 
-	// Прямые ссылки /privacy и /offer ведут на русскую версию, английская —
-	// под /en/. Тему передаём параметром: страницы документов статические и
-	// не видят состояние приложения.
+	// Прямые ссылки /privacy, /consent, /offer и /disclaimer ведут на русскую
+	// версию, английская — под /en/. Тему передаём параметром: страницы
+	// документов статические и не видят состояние приложения.
 	const legalPrefix = locale === 'ru' ? '' : '/en';
 	const themeQuery = `?theme=${theme}`;
 	const privacyHref = `${legalPrefix}/privacy/${themeQuery}`;
+	const consentHref = `${legalPrefix}/consent/${themeQuery}`;
 	const offerHref = `${legalPrefix}/offer/${themeQuery}`;
+	const disclaimerHref = `${legalPrefix}/disclaimer/${themeQuery}`;
 	const settingsLocale = useSettingsStore((s) => s.locale);
 	const setSettingsLocale = useSettingsStore((s) => s.setLocale);
 
 	const [step, setStep] = useState<Step>('email');
 	const [emailInput, setEmailInput] = useState(email ?? '');
+	const [pdConsent, setPdConsent] = useState(false);
 	// Шесть независимых ячеек: каждую можно поправить отдельно.
 	const [codeDigits, setCodeDigits] = useState<string[]>(() =>
 		Array(CODE_LENGTH).fill(''),
@@ -391,6 +395,10 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 		// Пауза после отправки/429: не долбим сервер повторными запросами.
 		if (cooldownActive) {
 			usePremium.setState({ error: 'rate_limited' });
+			return;
+		}
+		if (!pdConsent) {
+			usePremium.setState({ error: 'consent_required' });
 			return;
 		}
 		const normalized = emailInput.trim().toLowerCase();
@@ -747,6 +755,10 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 													: t('account.payLoading')}
 											</button>
 										</div>
+										<p className={styles.legalNotice}>
+											{t('account.paymentLegal')}{' '}
+											<a href={disclaimerHref}>{t('account.disclaimer')}</a>
+										</p>
 
 										{subscriptionAction === 'pay' && (
 											<StatusLine error={errorText} />
@@ -788,12 +800,28 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 											disabled={isLoading}
 										/>
 									</label>
-									<p className={styles.legalNotice}>
-										{t('account.legalConsentPrefix')}{' '}
-										<a href={privacyHref}>{t('account.privacyConsent')}</a>{' '}
-										{t('account.legalAnd')}{' '}
-										<a href={offerHref}>{t('account.offerConsent')}</a>
-									</p>
+									<label className={styles.consent}>
+										<input
+											type="checkbox"
+											checked={pdConsent}
+											onChange={(e) => {
+												setPdConsent(e.target.checked);
+												if (e.target.checked && error === 'consent_required') {
+													clearError();
+												}
+											}}
+											disabled={isLoading}
+										/>
+										<span>
+											{t('account.pdConsentPrefix')}{' '}
+											<a
+												href={consentHref}
+												onClick={(event) => event.stopPropagation()}
+											>
+												{t('account.pdConsentLink')}
+											</a>
+										</span>
+									</label>
 									{errorText && (
 										<p className={styles.error} role="alert">
 											{errorText}
@@ -808,6 +836,10 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 											? t('account.resendIn', { time: cooldownLabel() })
 											: t('account.sendCode')}
 									</button>
+									<p className={styles.legalNotice}>
+										{t('account.legalNoticePrefix')}{' '}
+										<a href={offerHref}>{t('account.offerConsent')}</a>
+									</p>
 								</form>
 							</section>
 						) : (
@@ -1086,7 +1118,9 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 						</button>
 						<div className={styles.legalLinks}>
 							<a href={privacyHref}>{t('account.privacy')}</a>
+							<a href={consentHref}>{t('account.consent')}</a>
 							<a href={offerHref}>{t('account.offer')}</a>
+							<a href={disclaimerHref}>{t('account.disclaimer')}</a>
 						</div>
 					</section>
 				</div>

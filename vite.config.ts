@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 /**
@@ -14,9 +14,64 @@ const normalizeBase = (value?: string): string => {
 
 const BASE = normalizeBase(process.env.VITE_BASE_PATH);
 
+const LEGAL_PAGE = /^\/(?:en\/)?(?:privacy|consent|offer|disclaimer|about)\/?$/;
+
+/** Как nginx: /privacy и /privacy/ отдают public/privacy/index.html, а не SPA. */
+const legalPages = (base: string): Plugin => {
+	const basePrefix = base === '/' ? '' : base.replace(/\/$/, '');
+
+	const rewrite = (url?: string): string | null => {
+		if (!url) {
+			return null;
+		}
+		const queryAt = url.indexOf('?');
+		const pathname = queryAt === -1 ? url : url.slice(0, queryAt);
+		const search = queryAt === -1 ? '' : url.slice(queryAt);
+		const prefixes = basePrefix ? ['', basePrefix] : [''];
+
+		for (const prefix of prefixes) {
+			if (prefix && !pathname.startsWith(prefix)) {
+				continue;
+			}
+			const rest = prefix ? pathname.slice(prefix.length) || '/' : pathname;
+			if (!LEGAL_PAGE.test(rest)) {
+				continue;
+			}
+			const page = rest.endsWith('/') ? rest : `${rest}/`;
+			return `${prefix}${page}index.html${search}`;
+		}
+		return null;
+	};
+
+	const attach = (middlewares: {
+		use: (
+			fn: (req: { url?: string }, res: unknown, next: () => void) => void,
+		) => void;
+	}) => {
+		middlewares.use((req, _res, next) => {
+			const nextUrl = rewrite(req.url);
+			if (nextUrl) {
+				req.url = nextUrl;
+			}
+			next();
+		});
+	};
+
+	return {
+		name: 'legal-pages',
+		configureServer(server) {
+			attach(server.middlewares);
+		},
+		configurePreviewServer(server) {
+			attach(server.middlewares);
+		},
+	};
+};
+
 export default defineConfig({
 	base: BASE,
 	plugins: [
+		legalPages(BASE),
 		react(),
 		VitePWA({
 			strategies: 'injectManifest',
