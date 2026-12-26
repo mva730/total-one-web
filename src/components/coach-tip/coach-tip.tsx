@@ -152,15 +152,18 @@ export const CoachTip = ({
             ? Array.from(document.querySelectorAll<HTMLElement>(ringSelector))
             : [anchor];
 
-      // Рамку рисуем, только если центр элемента не перекрыт (залипший
-      // заголовок лиги, панель тура). Кромки не проверяем: у инлайн-элементов
-      // вроде счётчика матчей они заходят на соседние строки шапки.
+      // Рамку рисуем, если центр элемента не перекрыт (залипший заголовок
+      // лиги). Кромки не проверяем: у инлайн-элементов вроде счётчика матчей
+      // они заходят на соседние строки шапки. Подпись самого тура перекрытием
+      // не считаем — подсветка под ней остаётся.
       const isFree = (node: HTMLElement, rect: DOMRect) => {
         const probe = document.elementFromPoint(
           rect.left + rect.width / 2,
           rect.top + rect.height / 2,
         );
-        return !!probe && (node === probe || node.contains(probe));
+        if (!probe) return false;
+        if (node === probe || node.contains(probe)) return true;
+        return !!probe.closest('[data-tour-ui]');
       };
 
       const visible = nodes.filter(node => {

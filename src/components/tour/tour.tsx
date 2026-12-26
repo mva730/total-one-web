@@ -102,20 +102,8 @@ export const Tour = () => {
   /** После загрузки список сам сбрасывает прокрутку — не считаем это скроллом. */
   const ignoreScrollUntil = useRef(0);
 
-  /**
-   * Шаг «первый матч первой лиги» живёт в начале списка: прокрутка списка
-   * должна стоять в нуле. Возвращает true, если её пришлось поправить —
-   * тогда показ нужно повторить (свёртывание фильтров над списком сдвигает
-   * scrollTop из-за browser scroll anchoring).
-   */
-  const pinListTop = useCallback((): boolean => {
-    if (step?.dynamic !== 'first') return false;
-    const scroller = document.querySelector<HTMLElement>('.list-scroll');
-    if (!scroller || scroller.scrollTop === 0) return false;
-    guardScroll();
-    scroller.scrollTop = 0;
-    return true;
-  }, [step]);
+  /** Снимает ожидание шага: его выставляет эффект шага, зовёт эффект загрузки. */
+  const stopWaitingRef = useRef<(() => void) | null>(null);
 
   /** Актуальный резолвер якоря для эффекта загрузки. */
   const resolveRef = useRef(resolveAnchor);
@@ -137,6 +125,7 @@ export const Tour = () => {
 
     if (TOUR_STEPS[state.index]?.centered) {
       setReady(true);
+      stopWaitingRef.current?.();
       return;
     }
 
@@ -145,15 +134,21 @@ export const Tour = () => {
 
     setAnchor(resolveRef.current());
     setRevision(value => value + 1);
+    // Экран уже готов — аварийный пропуск шага не нужен.
+    stopWaitingRef.current?.();
   }, [busy]);
 
-  // Шаг: сначала действия страницы, затем ждём, пока цель появится в DOM.
+  // Шаг: сначала действия страницы, затем — по событиям — показываем подпись.
+  // Никакого опроса: ждём окончание анимаций вёрстки (transitionend),
+  // изменения в DOM и размер списка, и рисуем, когда всё стихло.
   useEffect(() => {
     if (!step || !actions) return;
 
     let cancelled = false;
-    let timer: number | undefined;
-    let settleTimer: number | undefined;
+    let failSafe: number | undefined;
+    let observer: MutationObserver | null = null;
+    let resizeObserver: ResizeObserver | null = null;
+
     setAnchor(null);
     setReady(false);
 
@@ -166,36 +161,67 @@ export const Tour = () => {
         : null;
     if (scrollerEl) scrollerEl.style.overflowAnchor = 'none';
 
-    // Показываем якорь и один раз пересчитываем его после анимаций вёрстки
-    // (например, сворачивание фильтров при возврате на шаг назад) — иначе
-    // рамки остаются на старых местах.
-    let topFixes = 0;
-    const showAnchor = () => {
-      // Список должен стоять в начале, иначе карточка окажется не под первым
-      // матчем — поправляем прокрутку и пересчитываем ещё раз.
-      if (topFixes < 3 && pinListTop()) {
-        topFixes += 1;
-        requestAnimationFrame(() => {
-          if (!cancelled) showAnchor();
-        });
+    /** Список для шага «первый матч» держим в начале прокрутки. */
+    const pinListTop = () => {
+      if (step.dynamic !== 'first') return;
+      const scroller = document.querySelector<HTMLElement>('.list-scroll');
+      if (!scroller || scroller.scrollTop === 0) return;
+      guardScroll();
+      scroller.scrollTop = 0;
+    };
+
+    /** Доезжает ли ещё вёрстка: анимации панели фильтров или самой цели. */
+    const layoutAnimating = () => {
+      const panels = [
+        document.querySelector('[data-tour="filter-thresholds"]'),
+        step.target ? document.querySelector(step.target) : null,
+      ].filter((node): node is Element => !!node);
+      if (panels.length === 0) return false;
+
+      return document.getAnimations().some(animation => {
+        if (!(animation instanceof CSSTransition)) return false;
+        if (animation.playState !== 'running') return false;
+        const node = (animation.effect as KeyframeEffect | null)?.target;
+        return (
+          !!node &&
+          panels.some(panel => panel === node || panel.contains(node as Node))
+        );
+      });
+    };
+
+    const stopWaiting = () => {
+      if (failSafe !== undefined) window.clearTimeout(failSafe);
+      failSafe = undefined;
+      observer?.disconnect();
+      observer = null;
+      resizeObserver?.disconnect();
+      resizeObserver = null;
+      window.removeEventListener('transitionend', draw, true);
+      window.removeEventListener('scrollend' as string, draw);
+    };
+
+    /** Действие закончилось — рисуем. */
+    const draw = () => {
+      if (cancelled) return;
+      // Данные ещё грузятся — покажет эффект загрузки, когда придут.
+      if (useTourStore.getState().busy) return;
+      // Вёрстка ещё едет — дождёмся события об окончании.
+      if (layoutAnimating()) return;
+
+      if (step.centered) {
+        setReady(true);
+        stopWaiting();
         return;
       }
-      // Уже показанную карточку пустой якорь не гасит: вёрстка могла ещё
-      // меняться (панель раскрывается) — просто оставляем подпись как есть.
+
+      pinListTop();
+
       const nextAnchor = resolveAnchor();
-      if (nextAnchor) setAnchor(nextAnchor);
-      if (settleTimer) window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(() => {
-        if (cancelled) return;
-        // Финальная сверка начала списка: анимации схлопывания панелей
-        // успевают сдвинуть прокрутку уже после первого показа.
-        if (topFixes < 3 && pinListTop()) {
-          topFixes += 1;
-          showAnchor();
-          return;
-        }
-        setRevision(value => value + 1);
-      }, 350);
+      if (!nextAnchor) return;
+
+      setAnchor(nextAnchor);
+      setRevision(value => value + 1);
+      stopWaiting();
     };
 
     const skipStep = () => {
@@ -203,87 +229,7 @@ export const Tour = () => {
       else next();
     };
 
-    // Панели раскрываются/сворачиваются анимацией высоты: пока она идёт,
-    // координаты «плывут», поэтому ждём её окончания.
-    const panelAnimating = () =>
-      document.getAnimations().some(animation => {
-        // Панели: transition высоты.
-        const property = (animation as CSSTransition).transitionProperty;
-        return property === 'grid-template-rows';
-      });
-
-    const waitForTarget = () => {
-      const target = step.target;
-      if (!target) return;
-      const startedAt = performance.now();
-      /** Верх списка на прошлом опросе: ждём, пока он перестанет ездить. */
-      let lastListTop: number | null = null;
-
-      const poll = () => {
-        if (cancelled) return;
-
-        if (panelAnimating()) {
-          timer = window.setTimeout(poll, 100);
-          return;
-        }
-
-        // Шаг про первый матч: фильтры над списком могут схлопываться, а
-        // прокрутка — подтягиваться. Пока список едет, карточку не ставим,
-        // иначе она поедет вместе с ним и потом прыгнет под матч.
-        if (step.dynamic === 'first') {
-          const scroller = document.querySelector<HTMLElement>('.list-scroll');
-          const listTop = scroller
-            ? Math.round(scroller.getBoundingClientRect().top)
-            : null;
-          if (listTop !== lastListTop) {
-            lastListTop = listTop;
-            timer = window.setTimeout(poll, 100);
-            return;
-          }
-        }
-
-        const element = document.querySelector<HTMLElement>(target);
-        // Ждём не только появления, но и раскрытия (панель фильтров
-        // анимируется высотой), иначе подпись встанет по нулевому прямоугольнику.
-        if (element && element.getBoundingClientRect().height > 1) {
-          const collapsed = element.querySelector<HTMLButtonElement>(
-            '[aria-expanded="false"]',
-          );
-          if (!collapsed) {
-            showAnchor();
-            return;
-          }
-
-          // Панель могут раскрыть сами действия шага (сигнал из тура) —
-          // даём кадр-два и проверяем ещё раз, чтобы не закрыть её кликом.
-          window.setTimeout(() => {
-            if (cancelled || !element.isConnected) return;
-            const stillCollapsed = element.querySelector<HTMLButtonElement>(
-              '[aria-expanded="false"]',
-            );
-            if (!stillCollapsed) {
-              showAnchor();
-              return;
-            }
-            stillCollapsed.click();
-            window.setTimeout(() => {
-              if (!cancelled) showAnchor();
-            }, 380);
-          }, 260);
-          return;
-        }
-
-        // Цель не появилась (нет матчей, нет сети, нет данных) — шаг не
-        // показываем, идём дальше.
-        if (performance.now() - startedAt > TARGET_TIMEOUT) {
-          skipStep();
-          return;
-        }
-        timer = window.setTimeout(poll, 120);
-      };
-
-      poll();
-    };
+    stopWaitingRef.current = stopWaiting;
 
     void (async () => {
       for (const action of step.prepare ?? []) {
@@ -291,27 +237,22 @@ export const Tour = () => {
         if (cancelled) return;
       }
 
-      // Центрированная карточка ни к чему не привязана — показываем сразу.
-      if (step.centered) {
-        setReady(true);
-        return;
-      }
+      if (step.dynamic === 'first') pinListTop();
 
-      // Шаг «первый матч первой лиги»: список должен стоять в начале, иначе
-      // карточка окажется не под первым матчем. Ставим до поиска цели.
-      if (step.dynamic === 'first') {
-        const scroller = document.querySelector<HTMLElement>('.list-scroll');
-        if (scroller && scroller.scrollTop !== 0) {
-          guardScroll();
-          scroller.scrollTo({ top: 0 });
-          await new Promise<void>(resolve => {
-            requestAnimationFrame(() =>
-              requestAnimationFrame(() => resolve()),
-            );
-          });
-          if (cancelled) return;
-        }
-      }
+      // Свёрнутую панель внутри цели раскрываем сами — но только после того,
+      // как отрисовались действия шага (openFilters/openAccuracy), иначе
+      // увидим ещё старое «свёрнуто» и закроем панель обратно.
+      await new Promise<void>(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      });
+      if (cancelled) return;
+
+      const collapsed = step.target
+        ? document
+            .querySelector<HTMLElement>(step.target)
+            ?.querySelector<HTMLButtonElement>('[aria-expanded="false"]')
+        : null;
+      collapsed?.click();
 
       // Один раз подводим цель к экрану, если она вне «рабочей» полосы.
       // Дальше подпись за прокруткой не гоняется — иначе откатывала бы её.
@@ -320,21 +261,47 @@ export const Tour = () => {
         : null;
       if (target) {
         const rect = target.getBoundingClientRect();
-        if (rect.bottom < TOP_SAFE || rect.top > window.innerHeight - BOTTOM_SAFE) {
+        if (
+          rect.bottom < TOP_SAFE ||
+          rect.top > window.innerHeight - BOTTOM_SAFE
+        ) {
           target.scrollIntoView({ block: 'center' });
         }
       }
 
-      waitForTarget();
+      // Слушаем события, а не опрашиваем: DOM, размер списка, конец анимаций.
+      observer = new MutationObserver(() => draw());
+      observer.observe(document.body, { childList: true, subtree: true });
+
+      const scroller = document.querySelector('.list-scroll');
+      if (scroller) {
+        resizeObserver = new ResizeObserver(() => draw());
+        resizeObserver.observe(scroller);
+      }
+
+      window.addEventListener('transitionend', draw, true);
+      // scrollend есть не везде — просто ускоряет показ, не обязателен.
+      window.addEventListener('scrollend' as string, draw);
+
+      draw();
+
+      // Страховка на случай, если цель так и не появилась (нет матчей, нет
+      // сети): шаг пропускаем. Один таймер, без опроса. Центрированному шагу
+      // цель не нужна — он показывается сразу.
+      if (!step.centered) {
+        failSafe = window.setTimeout(() => {
+          if (!cancelled) skipStep();
+        }, TARGET_TIMEOUT);
+      }
     })();
 
     return () => {
       cancelled = true;
-      if (timer) window.clearTimeout(timer);
-      if (settleTimer) window.clearTimeout(settleTimer);
+      stopWaiting();
+      stopWaitingRef.current = null;
       if (scrollerEl) scrollerEl.style.overflowAnchor = '';
     };
-  }, [step, actions, index, isLast, next, finish, resolveAnchor, pinListTop]);
+  }, [step, actions, index, isLast, next, finish, resolveAnchor]);
 
   // Прокрутка и нажатия: подпись сразу убираем, а показываем снова, когда
   // вёрстка устоялась. Ждём реальные события (scrollend, transitionend,
@@ -464,7 +431,7 @@ export const Tour = () => {
       scroller?.removeEventListener('scrollend' as string, handleSettled);
       window.removeEventListener('transitionend', handleTransitionEnd, true);
     };
-  }, [step, resolveAnchor, pinListTop]);
+  }, [step, resolveAnchor]);
 
   useEffect(() => {
     if (!step) return;
