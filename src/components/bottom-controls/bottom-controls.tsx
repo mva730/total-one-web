@@ -118,8 +118,9 @@ export const BottomControls = ({
           key={type}
           type="button"
           className={`${styles.button} ${active ? styles.active : ''}`}
-          // На время онбординга «Свернуть/Развернуть» не работает.
-          disabled={error || (tourActive && type === 'expand')}
+          // На время онбординга навигация заблокирована: активный режим
+          // (мы уже здесь) остаётся доступным, остальные кнопки — нет.
+          disabled={error || (tourActive && (type === 'expand' || !active))}
           aria-current={active ? 'page' : undefined}
           onClick={onClick}
         >

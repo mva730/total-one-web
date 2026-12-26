@@ -22,6 +22,7 @@ import { SPECIAL_STATUSES } from '../shared/constants';
 import { getTeamForm } from '../utils/match-form-utils';
 import { useI18n } from '../i18n';
 import { usePremium } from '../stores/premium';
+import { useTourStore } from '../stores/tour';
 import { getMatchStatusInfo } from '../utils/match-row-utils';
 import { waitForMinLoading } from '../utils/time-utils';
 import {
@@ -593,6 +594,8 @@ export const MatchDetailsPage = () => {
 
   // Direct link / reload: details are not cached yet -> fetch them right away,
   // не дожидаясь загрузки списка матчей.
+  // На время онбординга с экрана матча не уходим: экраны ведёт тур.
+  const tourRunning = useTourStore(s => s.status === 'running');
   const [detailsKey, setDetailsKey] = useState(0);
   const [detailsLoading, setDetailsLoading] = useState(
     () => Number.isFinite(fixtureId) && !cachedDetails,
@@ -743,6 +746,7 @@ export const MatchDetailsPage = () => {
         <AppHeader
           title={t('matchDetails.match')}
           onBack={handleBack}
+          backDisabled={tourRunning}
           hideAccount
         />
         <EmptyState
@@ -769,6 +773,7 @@ export const MatchDetailsPage = () => {
           title={leagueName(match.league.name)}
           subtitle={`${country(match.league.country)} — ${kickoff}`}
           onBack={handleBack}
+          backDisabled={tourRunning}
           hideAccount
           leading={
             <TeamLogo

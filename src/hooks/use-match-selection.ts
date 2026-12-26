@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useMatchesContext } from '../contexts/matches-context';
 import { UnifiedMatchesCache } from '../services/unified-cache';
+import { useTourStore } from '../stores/tour';
 import { waitForMinLoading, waitForNextPaint } from '../utils/time-utils';
 import type { IFixtureData } from '../types';
 
@@ -27,7 +28,16 @@ export const useMatchSelection = () => {
   const [matchLoading, setMatchLoading] = useState(false);
 
   const handleSelectMatch = useCallback(
-    async (match: IFixtureData) => {
+    async (match: IFixtureData, options?: { fromTour?: boolean }) => {
+      // На время онбординга экраны ведёт тур: обычные нажатия по строкам
+      // матчей не открывают экран, иначе подпись шага потеряется.
+      if (
+        !options?.fromTour &&
+        useTourStore.getState().status === 'running'
+      ) {
+        return;
+      }
+
       const fixtureId = match.fixture.id;
       const cache = UnifiedMatchesCache.getInstance();
 

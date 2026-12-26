@@ -513,7 +513,7 @@ export const MatchesPage = () => {
         // Уже на этом матче (шаг «назад» между вкладками и показателями) —
         // не пушим историю повторно.
         if (location.pathname === `/match/${match.fixture.id}`) return;
-        await handleSelectMatch(match);
+        await handleSelectMatch(match, { fromTour: true });
       },
       backToList: () => {
         if (location.pathname !== '/') navigate('/');
@@ -688,6 +688,7 @@ export const MatchesPage = () => {
             availableDates={availableDates}
             selectedDate={selectedDate}
             onSelectDate={date => void handleDateChange(date)}
+            locked={isTourRunning}
           />
         )}
 

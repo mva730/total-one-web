@@ -6,4 +6,6 @@ export interface DateSelectorProps {
   onSelectDate: (date: string) => void;
   today: string;
   currentMode?: ViewMode;
+  /** Заблокировано (например, на время онбординга): кроме текущей даты. */
+  locked?: boolean;
 }

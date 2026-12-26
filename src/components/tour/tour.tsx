@@ -13,6 +13,9 @@ const TARGET_TIMEOUT = 4000;
  * а если их не случилось — показываем подпись через это время.
  */
 const SETTLE_DELAY = 300;
+/** Повторный показ, если якорь не нашёлся сразу (вёрстка ещё меняется). */
+const SHOW_RETRIES = 12;
+const SHOW_RETRY_DELAY = 150;
 /** Верхняя и нижняя «мёртвые зоны»: подпись не должна уезжать под шапку и панель. */
 const TOP_SAFE = 96;
 const BOTTOM_SAFE = 96;
@@ -59,6 +62,7 @@ export const Tour = () => {
   const resolveAnchor = useCallback((): HTMLElement | null => {
     const target = step?.target;
     if (!target) return null;
+
     const vh = window.innerHeight;
 
     if (step.dynamic === 'firstVisible') {
@@ -155,7 +159,10 @@ export const Tour = () => {
     // (например, сворачивание фильтров при возврате на шаг назад) — иначе
     // рамки остаются на старых местах.
     const showAnchor = () => {
-      setAnchor(resolveAnchor());
+      // Уже показанную карточку пустой якорь не гасит: вёрстка могла ещё
+      // меняться (панель раскрывается) — просто оставляем подпись как есть.
+      const nextAnchor = resolveAnchor();
+      if (nextAnchor) setAnchor(nextAnchor);
       if (settleTimer) window.clearTimeout(settleTimer);
       settleTimer = window.setTimeout(() => {
         if (!cancelled) setRevision(value => value + 1);
@@ -276,26 +283,36 @@ export const Tour = () => {
     const scroller = document.querySelector('.list-scroll');
 
     // Пересчёт по факту: якорь мог смениться, а вёрстка — съехать.
-    const show = () => {
-      // Пока экран грузит данные, подпись не показываем вовсе.
-      if (useTourStore.getState().busy) return;
+    // Если якоря пока нет (вёрстка не устоялась), пробуем ещё раз — иначе
+    // подпись могла бы остаться скрытой до следующего действия пользователя.
+    const show = (delay: number, left: number) => {
+      timer = window.setTimeout(() => {
+        // Пока экран грузит данные, подпись не показываем вовсе:
+        // её покажет эффект загрузки, когда данные придут.
+        if (useTourStore.getState().busy) return;
 
-      // Центрированная карточка не привязана к элементу — просто показываем.
-      if (step.centered) {
-        setReady(true);
-        return;
-      }
+        // Центрированная карточка не привязана к элементу — просто показываем.
+        if (step.centered) {
+          setReady(true);
+          return;
+        }
 
-      setAnchor(previous => {
         const nextAnchor = resolveAnchor();
-        return previous === nextAnchor ? previous : nextAnchor;
-      });
-      setRevision(value => value + 1);
+        if (nextAnchor) {
+          setAnchor(previous =>
+            previous === nextAnchor ? previous : nextAnchor,
+          );
+          setRevision(value => value + 1);
+          return;
+        }
+
+        if (left > 0) show(SHOW_RETRY_DELAY, left - 1);
+      }, delay);
     };
 
     const scheduleShow = (delay: number) => {
       if (timer) window.clearTimeout(timer);
-      timer = window.setTimeout(show, delay);
+      show(delay, SHOW_RETRIES);
     };
 
     const hideNow = () => {
@@ -324,6 +341,9 @@ export const Tour = () => {
       const target = event.target;
       // Клики по самому туру (карточка, панель) ничего не прячут.
       if (target instanceof Element && target.closest('[data-tour-ui]')) return;
+      // Программный клик (тур сам раскрывает свёрнутую панель) — не нажатие
+      // пользователя: подпись из-за него не прячем.
+      if (!event.isTrusted) return;
 
       const isCollapseToggle =
         target instanceof Element && !!target.closest('[aria-expanded]');
@@ -334,7 +354,7 @@ export const Tour = () => {
     // Событие «всё устоялось»: показываем сразу, фолбэк отменяем.
     const handleSettled = () => {
       if (timer) window.clearTimeout(timer);
-      show();
+      show(0, SHOW_RETRIES);
     };
 
     // transitionend ловим только от раскрытия панелей (grid-template-rows),
@@ -391,9 +411,13 @@ export const Tour = () => {
 
   if (!step) return null;
 
+  // Навигация на время тура заблокирована, поэтому экран шага не теряется:
+  // показываем карточку, как только экран не грузится.
+  const cardVisible = !busy && (step.centered ? ready : !!anchor);
+
   return (
     <>
-      {(step.centered ? ready : !!anchor) && (
+      {cardVisible && (
         <CoachTip
           anchor={anchor}
           centered={step.centered}
@@ -430,6 +454,7 @@ export const Tour = () => {
           }
         />
       )}
+
     </>
   );
 };

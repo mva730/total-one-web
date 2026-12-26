@@ -13,6 +13,8 @@ export interface AppHeaderProps {
   /** Selected date (YYYY-MM-DD or WEEKLY_REPORT_DAY). */
   selectedDate?: string;
   onBack?: () => void;
+  /** «Назад» недоступна (например, на время онбординга). */
+  backDisabled?: boolean;
   /** Optional logo shown before the title. */
   leading?: ReactNode;
   /** Optional content on the right (e.g. league badge). */

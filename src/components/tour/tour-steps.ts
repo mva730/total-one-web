@@ -28,7 +28,6 @@ export type TourStep = {
   dynamic?: 'firstVisible';
   /** Не прятать подпись при нажатиях: на этом шаге фильтры как раз и трогают. */
   keepOnClick?: boolean;
-
 };
 
 /**

@@ -21,6 +21,11 @@
   justify-content: center;
 }
 
+.locked {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .item {
   display: flex;
   flex-direction: column;

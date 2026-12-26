@@ -14,6 +14,7 @@ export const AppHeader = ({
   count,
   selectedDate,
   onBack,
+  backDisabled = false,
   leading,
   trailing,
   hideAccount = false,
@@ -65,6 +66,7 @@ export const AppHeader = ({
           type="button"
           className={styles.back}
           onClick={onBack}
+          disabled={backDisabled}
           aria-label={t('common.back')}
         >
           ‹

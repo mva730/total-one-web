@@ -16,6 +16,12 @@
   transform: scale(0.97);
 }
 
+/* На время онбординга меню недоступно. */
+.accountButton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .accountButtonPremium {
   border-color: color-mix(in srgb, var(--c-green, #38c172) 55%, var(--border));
   background: color-mix(in srgb, var(--c-green, #38c172) 18%, var(--c-gray-200));
