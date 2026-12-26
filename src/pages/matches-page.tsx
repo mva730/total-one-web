@@ -477,10 +477,14 @@ export const MatchesPage = () => {
         setIsAllExpanded(true);
         setExpandedLeagues(leagueIdsOf(getMatchesByDate(tourDate)));
       },
-      // Возврат назад с шагов матча/точности: только режим расписания, дату
-      // тура (субботу) не трогаем — данные уже есть.
+      // Возврат назад с шагов матча/точности: режим расписания, дату тура
+      // (субботу) не трогаем. Но если в выбранной дате лежит маркер отчёта
+      // точности ('LAST 7 DAYS'), подставляем день тура — иначе «Invalid Date».
       ensureSchedule: () => {
         if (!filters.showSchedule) setScheduleMode();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) {
+          setSelectedDate(nearestSaturday(today));
+        }
       },
       // Выход из тура: расписание на сегодня.
       goToToday: () => {
@@ -493,9 +497,9 @@ export const MatchesPage = () => {
       // игра, иначе — по порядку групп списка (избранные турниры, мировые и
       // топовые лиги, крупные лиги и кубки стран), иначе первый в списке.
       openExampleMatch: async () => {
-        // Берём расписание на сегодня напрямую из контекста: так выбор не
+        // Берём расписание дня тура напрямую из контекста: так выбор не
         // зависит от текущего режима (точность/лайв) и от порядка отрисовки.
-        const list = getMatchesByDate(today);
+        const list = getMatchesByDate(nearestSaturday(today));
         const favouriteIds = new Set(
           getFavouriteMatches().map(m => m.fixture.id),
         );
