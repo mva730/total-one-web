@@ -1,11 +1,11 @@
 /* Кнопки шага живут в самой карточке (см. coach-tip.module.css) — здесь только
- * их цвета: карточка синяя, как основные кнопки меню, текст белый. */
+ * их цвета: карточка синяя, подписи тёмные. */
 
 .back,
 .later {
   padding: 8px 10px;
   border-radius: 8px;
-  color: var(--c-white);
+  color: var(--c-gray-900);
   font-size: 13px;
   font-weight: 700;
   touch-action: manipulation;
@@ -17,24 +17,18 @@
   opacity: 0.6;
 }
 
-/* Крестик выхода — крупный глиф, как в меню приложения. */
-.close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  /* Глиф «×» сидит ниже центра строки: приподнимаем его оптически. */
-  padding-bottom: 4px;
+/* Выход из онбординга — текстом, без крестика. */
+.exit {
+  padding: 8px 10px;
   border-radius: 8px;
-  color: var(--c-white);
-  font-size: 24px;
-  line-height: 1;
+  color: var(--c-gray-900);
+  font-size: 13px;
+  font-weight: 700;
   touch-action: manipulation;
   transition: opacity 0.16s ease;
 }
 
-.close:active {
+.exit:active {
   opacity: 0.6;
 }
 

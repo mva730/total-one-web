@@ -186,7 +186,7 @@ export const ruMessages: Messages = {
     step: 'Шаг {{n}} из {{total}}',
     next: 'Далее',
     back: 'Назад',
-    skip: 'Выход',
+    skip: 'Выйти',
     later: 'Пройду позже',
     done: 'Готово',
     welcomeTitle: 'Добро пожаловать в TotalOne!',

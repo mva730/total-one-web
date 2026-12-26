@@ -353,26 +353,12 @@ export const Tour = () => {
           revision={revision}
           footer={
             <>
-              {/* Выход — крестиком, чтобы не путался с навигацией по шагам. */}
-              <button
-                type="button"
-                className={styles.close}
-                onClick={finish}
-                aria-label={t('tour.skip')}
-              >
-                ×
+              {/* Выход текстом; на первом шаге — «Пройду позже». */}
+              <button type="button" className={styles.exit} onClick={finish}>
+                {index === 0 ? t('tour.later') : t('tour.skip')}
               </button>
 
-              {index === 0 ? (
-                // На первом шаге — явная возможность отложить знакомство.
-                <button
-                  type="button"
-                  className={styles.later}
-                  onClick={finish}
-                >
-                  {t('tour.later')}
-                </button>
-              ) : (
+              {index > 0 && (
                 <button type="button" className={styles.back} onClick={prev}>
                   {t('tour.back')}
                 </button>
