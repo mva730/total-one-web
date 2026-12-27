@@ -8,7 +8,9 @@ import {
 	TOUR_NEXT,
 } from '../../shared/constants/testids';
 import styles from './tour.module.css';
+import { resolveTourAnchor, BOTTOM_SAFE, TOP_SAFE } from './tour-anchor';
 import { TOUR_STEPS } from './tour-steps';
+import { INITIAL_VIEW, viewReducer } from './tour-view';
 
 /** Сколько ждём появления цели шага, прежде чем тихо его пропустить. */
 const TARGET_TIMEOUT = 6000;
@@ -22,43 +24,6 @@ const SHOW_RETRIES = 12;
 const SHOW_RETRY_DELAY = 150;
 /** Сколько кадров ищем якорь, если узел заменили без мутаций. */
 const REATTACH_FRAMES = 10;
-/** Верхняя и нижняя «мёртвые зоны»: подпись не должна уезжать под шапку и панель. */
-const TOP_SAFE = 96;
-const BOTTOM_SAFE = 96;
-
-/**
- * Единственное состояние показа подсказки: все решения «показать/спрятать»
- * проходят через редьюсер, а не через набор флагов в разных эффектах.
- */
-type TourView = {
-	anchor: HTMLElement | null;
-	ready: boolean;
-	hidden: boolean;
-};
-
-type TourViewAction =
-	| { type: 'hide' }
-	| { type: 'show'; anchor: HTMLElement | null; ready?: boolean }
-	| { type: 'reanchor'; anchor: HTMLElement };
-
-const INITIAL_VIEW: TourView = { anchor: null, ready: false, hidden: true };
-
-const viewReducer = (state: TourView, action: TourViewAction): TourView => {
-	switch (action.type) {
-		case 'hide':
-			return { anchor: null, ready: false, hidden: true };
-
-		case 'show':
-			return {
-				anchor: action.anchor,
-				ready: action.ready ?? state.ready,
-				hidden: false,
-			};
-
-		case 'reanchor':
-			return { ...state, anchor: action.anchor };
-	}
-};
 
 /**
  * Сценарий-онбординг: сам переводит приложение на нужный экран и подсвечивает
@@ -114,79 +79,10 @@ export const Tour = () => {
 	 * по порядку элемент: при прокрутке подпись сама переезжает на следующий
 	 * матч, а не висит над пустотой.
 	 */
-	const resolveAnchor = useCallback((): HTMLElement | null => {
-		const target = step?.target;
-		if (!target) {
-			return null;
-		}
-
-		const vh = window.innerHeight;
-
-		// Шаг про вероятности: якорь — третий сверху матч, который виден на
-		// экране. Карточка встаёт над ним и показывает, что именно считает модель.
-		if (step.anchor === 'thirdVisible') {
-			const nodes = Array.from(document.querySelectorAll<HTMLElement>(target));
-			const visible: HTMLElement[] = [];
-
-			for (const node of nodes) {
-				const row = node.closest<HTMLElement>('[role="button"]') ?? node;
-				const rect = row.getBoundingClientRect();
-				if (rect.height < 40) {
-					continue;
-				}
-				// Строка должна быть на экране: под шапкой и над панелью шага.
-				if (rect.bottom < TOP_SAFE + 40) {
-					continue;
-				}
-				if (rect.top > vh - BOTTOM_SAFE) {
-					continue;
-				}
-
-				// И не под залипшим заголовком лиги. Сама карточка тура перекрытием
-				// не считается: иначе она вытесняла бы якорь вниз и уезжала за ним.
-				const probe = document.elementFromPoint(
-					rect.left + rect.width / 2,
-					Math.min(rect.bottom, vh - BOTTOM_SAFE) - 6,
-				);
-				if (!probe) {
-					continue;
-				}
-				const onRow = row === probe || row.contains(probe);
-				const byTour = !!probe.closest('[data-tour-ui]');
-				if (!onRow && !byTour) {
-					continue;
-				}
-
-				visible.push(node);
-			}
-
-			// Третий сверху; если матчей меньше — последний видимый.
-			return visible[2] ?? visible[visible.length - 1] ?? null;
-		}
-
-		const element = document.querySelector<HTMLElement>(target);
-		if (!element) {
-			return null;
-		}
-
-		const rect = element.getBoundingClientRect();
-		if (rect.width < 2 || rect.height < 2) {
-			return null;
-		}
-		if (rect.bottom < 0 || rect.top > vh) {
-			return null;
-		}
-
-		// Проверяем, что элемент реально виден: под открытым экраном матча строка
-		// списка остаётся смонтированной.
-		const probe = document.elementFromPoint(
-			rect.left + rect.width / 2,
-			rect.top + rect.height / 2,
-		);
-		return probe && (element === probe || element.contains(probe))
-			? element
-			: null;
-	}, [step]);
+	const resolveAnchor = useCallback(
+		(): HTMLElement | null => resolveTourAnchor(step),
+		[step],
+	);
 
 	/** После загрузки список сам сбрасывает прокрутку — не считаем это скроллом. */
 	const ignoreScrollUntil = useRef(0);

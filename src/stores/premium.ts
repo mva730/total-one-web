@@ -11,6 +11,7 @@ import {
 	startTrial as startTrialRequest,
 	verifyLoginCode,
 } from '../services/account-api';
+import { isYooKassaConfirmationUrl } from '../utils/payment-url';
 
 /** Цена и срок, которые показывает кнопка оплаты. */
 export interface SubscriptionPlan {
@@ -281,6 +282,11 @@ export const usePremium = create<PremiumState>((set) => ({
 
 		if (!result.ok || !result.data?.confirmation_url) {
 			set({ isLoading: false, error: extractErrorCode(result) });
+			return false;
+		}
+
+		if (!isYooKassaConfirmationUrl(result.data.confirmation_url)) {
+			set({ isLoading: false, error: 'payment_create_failed' });
 			return false;
 		}
 
