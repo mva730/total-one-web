@@ -124,14 +124,15 @@ export const MatchesPage = () => {
 	// полей — перезапрашиваем стартовые дни. Спиннер здесь ожидаем.
 	const prevPremiumRef = useRef(isPremium);
 	useEffect(() => {
+		// Пока список грузится, не фиксируем статус: иначе покупка во время
+		// загрузки запишет isPremium и после спиннера перезапрос уже не случится.
 		if (isAppLoading) {
-			prevPremiumRef.current = isPremium;
 			return;
 		}
 
 		const wasPremium = prevPremiumRef.current;
 		prevPremiumRef.current = isPremium;
-		if (!wasPremium && isPremium) {
+		if (wasPremium !== isPremium) {
 			void (async () => {
 				await reloadMatchesOnAppStart();
 				// Открытая дата могла быть вне трёх стартовых дней — добираем её.

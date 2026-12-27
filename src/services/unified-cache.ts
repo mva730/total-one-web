@@ -183,7 +183,8 @@ export class UnifiedMatchesCache {
 		);
 		this.favouriteIdsCache = new CacheManager<FavouriteIdsCache>(
 			'favourite_ids',
-			7 * 24 * 60 * 60 * 1000, // 7 дней
+			// Избранное — пользовательские данные, а не кэш матчей.
+			100 * 365 * 24 * 60 * 60 * 1000,
 		);
 		this.userSettingsCache = new CacheManager<UserSettingsCache>(
 			'user_settings',

@@ -61,7 +61,7 @@ e2e/
 Copy `.env.example` → `.env`:
 
 ```
-VITE_API_HOST=https://totalone.pro
+VITE_API_HOST=
 ```
 
 ## Architecture
