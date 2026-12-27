@@ -20,10 +20,11 @@ registerRoute(
 		{
 			// SPA на всём origin домена PWA; API и картинки идут отдельными локациями
 			allowlist: [/^\//],
-			// Админка, API и правовые документы не должны попадать в кэш PWA:
+			// Админка, Grafana, API и правовые документы не должны попадать в кэш PWA:
 			// документы всегда должны открываться с сервера, а не из оболочки SPA.
 			denylist: [
 				/\/admin(\/|$)/,
+				/\/monitoring(\/|$)/,
 				/^\/(auth|subscription|admin-ui)\//,
 				/^\/(en\/)?(privacy|consent|offer|disclaimer|about)\/?$/,
 			],
