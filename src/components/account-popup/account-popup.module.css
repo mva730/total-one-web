@@ -296,6 +296,21 @@
 	border-color: var(--accent-blue-text);
 }
 
+/* В тёмной теме общая граница 16% белого на поле почти не видна. */
+:global(html.theme-dark) .input,
+:global(html.theme-dark) .codeCell,
+:global(html.theme-dark) .supportTextarea,
+:global(html.theme-dark) .consent input:not(:checked) {
+	border-color: rgba(255, 255, 255, 0.42);
+}
+
+:global(html.theme-dark) .input:focus,
+:global(html.theme-dark) .codeCell:focus,
+:global(html.theme-dark) .supportTextarea:focus,
+:global(html.theme-dark) .consent input:focus-visible {
+	border-color: var(--accent-blue-text);
+}
+
 .codeCells {
 	display: grid;
 	grid-template-columns: repeat(6, 1fr);
