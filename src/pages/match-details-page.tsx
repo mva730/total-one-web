@@ -32,7 +32,6 @@ export const MatchDetailsPage = () => {
 		toggleFavourite,
 		reportConnectionError,
 		clearConnectionError,
-		showMatchNotice,
 		sl,
 	} = useMatchesContext();
 
@@ -148,10 +147,9 @@ export const MatchDetailsPage = () => {
 					setMatchByDirectLink(result.details.fixture);
 				}
 				setDetailsKey((k) => k + 1);
-			} else if (result.unavailable || result.notFound) {
-				// Карточку без данных не открываем: список и тот же попап с ОК.
-				showMatchNotice('detailsUnavailable');
-				navigate('/', { replace: true });
+			} else if (result.notFound) {
+				// Такого матча нет — никакого «Повторите запрос позже» и авто-ретраев.
+				setFailure('not-found');
 			} else if (result.offline) {
 				// Ответа не было — это потеря связи, а не ошибка запроса.
 				setFailure('offline');
@@ -170,8 +168,6 @@ export const MatchDetailsPage = () => {
 		loadingStartedAt,
 		reportConnectionError,
 		clearConnectionError,
-		showMatchNotice,
-		navigate,
 	]);
 
 	const favourite = isFavourite(fixtureId);

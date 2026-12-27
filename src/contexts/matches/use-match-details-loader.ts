@@ -20,8 +20,8 @@ interface UseMatchDetailsLoaderParams {
 
 /**
  * Загрузка деталей матча (enriched): кладёт ответ в кеш и различает причины
- * неудачи — 404 (карточки ещё нет / матча нет) и «ответа не было»
- * (сеть/таймаут), чтобы список показал попап вместо перехода в матч.
+ * неудачи — 404 (матча нет) и «ответа не было» (сеть/таймаут), чтобы экран
+ * показал «Матч не найден» или ожидание подключения вместо общего текста.
  *
  * Баннер «Восстанавливаем подключение…» снимает вызывающая сторона — после
  * перехода в матч, чтобы он не исчезал на глазах перед сменой экрана.
@@ -41,8 +41,9 @@ export const useMatchDetailsLoader = ({
 				);
 
 				// undefined — запрос отменён, null — обогащённых данных нет.
+				// Неполную карточку не показываем: для экрана это то же, что 404.
 				if (!result) {
-					return { success: false, unavailable: true };
+					return { success: false, notFound: true };
 				}
 
 				cache.setMatchDetailsScreenCacheSync(fixtureId, result);
@@ -54,23 +55,13 @@ export const useMatchDetailsLoader = ({
 					error,
 				);
 
-				const response = (
-					error as {
-						response?: { status?: number; data?: { error?: string } };
-					}
-				)?.response;
-				const status = response?.status;
+				const status = (error as { response?: { status?: number } })?.response
+					?.status;
 
-				// Сервер ответил, значит связь есть. Неполный матч и отсутствие
-				// записи оба приходят как 404, различаем по коду ошибки.
+				// 404 — такого матча нет. Сервер ответил, значит связь есть.
 				if (status === 404) {
 					setError(null);
-					// Текущий прод ещё отвечает Fixture not found и на неполный матч —
-					// карточку в обоих случаях не открываем.
-					if (response?.data?.error === 'Fixture not found') {
-						return { success: false, notFound: true };
-					}
-					return { success: false, unavailable: true };
+					return { success: false, notFound: true };
 				}
 
 				// Ответа нет (сеть/таймаут) — поднимаем баннер и просим экран показать

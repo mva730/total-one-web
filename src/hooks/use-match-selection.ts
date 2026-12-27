@@ -11,8 +11,7 @@ import type { IFixtureData } from '../types';
  *  1) показываем спиннер поверх списка;
  *  2) проверяем navigator.onLine — нет сети → попап, остаёмся на списке;
  *  3) запрос деталей: успех → прячем спиннер и открываем матч,
- *     нет полной карточки → остаёмся на списке, «Данные будут доступны позже»,
- *     иная неудача → «Повторите запрос позже».
+ *     неудача → прячем спиннер и показываем «Повторите запрос позже».
  * Баннер «Восстанавливаем подключение…» ведёт за собой loadMatchDetails.
  * В router state ничего не передаём: экрану нужен только id из URL, а данные
  * он берёт из enriched (из кеша, если детали уже грузили).
@@ -23,7 +22,7 @@ export const useMatchSelection = () => {
 		loadMatchDetails,
 		reportConnectionError,
 		clearConnectionError,
-		showMatchNotice,
+		showConnectionNotice,
 	} = useMatchesContext();
 	const [matchLoading, setMatchLoading] = useState(false);
 
@@ -40,7 +39,7 @@ export const useMatchSelection = () => {
 
 			if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 				reportConnectionError(new Error('offline'));
-				showMatchNotice('requestFailed');
+				showConnectionNotice();
 				return;
 			}
 
@@ -62,15 +61,12 @@ export const useMatchSelection = () => {
 					navigate(`/match/${fixtureId}`);
 					// Баннер снимаем после перехода — иначе виден «прыжок».
 					clearConnectionError();
-				} else if (result.unavailable || result.notFound) {
-					// Матч из списка без полной карточки: остаёмся здесь.
-					showMatchNotice('detailsUnavailable');
 				} else {
-					showMatchNotice('requestFailed');
+					showConnectionNotice();
 				}
 			} catch (error) {
 				console.error('Match selection error:', error);
-				showMatchNotice('requestFailed');
+				showConnectionNotice();
 			} finally {
 				setMatchLoading(false);
 			}
@@ -80,7 +76,7 @@ export const useMatchSelection = () => {
 			loadMatchDetails,
 			reportConnectionError,
 			clearConnectionError,
-			showMatchNotice,
+			showConnectionNotice,
 		],
 	);
 

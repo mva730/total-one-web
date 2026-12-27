@@ -13,8 +13,6 @@ export interface LoadMatchDetailsResult {
 	details?: IInternalEnrichedFixture;
 	/** Матча нет в API (404) — показываем «Матч не найден», а не сетевую ошибку. */
 	notFound?: boolean;
-	/** Матч есть, но форма/H2H ещё не прогреты — карточку не открываем. */
-	unavailable?: boolean;
 	/** Ответа не было (сеть/таймаут) — экран показывает ожидание подключения. */
 	offline?: boolean;
 }
@@ -25,14 +23,10 @@ export interface MatchesContextType {
 	reportConnectionError: (error: unknown) => void;
 	/** Снять баннер «Восстанавливаем подключение…» после успешного запроса. */
 	clearConnectionError: () => void;
-	/**
-	 * Сообщение существующего NoticePopup на списке:
-	 * requestFailed — нет сети / запрос деталей не удался;
-	 * detailsUnavailable — матч есть, полной карточки ещё нет.
-	 */
-	matchNotice: 'requestFailed' | 'detailsUnavailable' | null;
-	showMatchNotice: (kind: 'requestFailed' | 'detailsUnavailable') => void;
-	dismissMatchNotice: () => void;
+	/** Попап «Повторите запрос позже» (нет сети при попытке открыть матч). */
+	connectionNotice: boolean;
+	showConnectionNotice: () => void;
+	dismissConnectionNotice: () => void;
 	isInitialLoadComplete: boolean;
 	startLiveUpdates: () => void;
 	getMatchesByDate: (date: string) => IFixtureData[];
