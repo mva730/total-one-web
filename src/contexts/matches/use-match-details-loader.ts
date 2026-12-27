@@ -41,8 +41,9 @@ export const useMatchDetailsLoader = ({
 				);
 
 				// undefined — запрос отменён, null — обогащённых данных нет.
+				// Неполную карточку не показываем: для экрана это то же, что 404.
 				if (!result) {
-					return { success: false };
+					return { success: false, notFound: true };
 				}
 
 				cache.setMatchDetailsScreenCacheSync(fixtureId, result);

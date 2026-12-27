@@ -163,11 +163,12 @@ export class FootballApiService {
 
 				const enrichedFixture = response.data;
 
-				const hasEnrichment = (data: IInternalEnrichedFixture): boolean => {
-					// eslint-disable-next-line @typescript-eslint/no-unused-vars
-					const { fixture, ...rest } = data;
-					return Object.keys(rest).length > 0;
-				};
+				const hasEnrichment = (data: IInternalEnrichedFixture): boolean =>
+					Array.isArray(data?.homeTeamLastMatches) &&
+					Array.isArray(data?.awayTeamLastMatches) &&
+					Array.isArray(data?.homeTeamMatchesAtHome) &&
+					Array.isArray(data?.awayTeamMatchesAway) &&
+					Array.isArray(data?.headToHead);
 
 				this.releaseController(requestKey, controller);
 
