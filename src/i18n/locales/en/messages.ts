@@ -148,7 +148,7 @@ export const enMessages = {
 		tableAway: 'Away Matches — {{team}}',
 		tableLast: 'Last Matches — {{team}}',
 		limitedData: 'Limited data available: {{error}}',
-		detailsUnavailable: 'Match details are not available yet',
+		detailsUnavailable: 'Data will be available later',
 		requestFailed: 'Please repeat the request later',
 	},
 	stats: {

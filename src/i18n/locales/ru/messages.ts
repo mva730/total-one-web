@@ -150,7 +150,7 @@ export const ruMessages: Messages = {
 		tableAway: 'Гостевые — {{team}}',
 		tableLast: 'Последние — {{team}}',
 		limitedData: 'Доступны ограниченные данные: {{error}}',
-		detailsUnavailable: 'Подробности матча пока недоступны',
+		detailsUnavailable: 'Данные будут доступны позже',
 		requestFailed: 'Повторите запрос позже',
 	},
 	stats: {

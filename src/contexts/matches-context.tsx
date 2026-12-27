@@ -42,12 +42,14 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
 	const [isWaitingForConnection, setWaitingForConnection] = useState(false);
 	const [error, setError] = useState<ContextError>(null);
 
-	const [connectionNotice, setConnectionNotice] = useState(false);
-	const showConnectionNotice = useCallback(() => setConnectionNotice(true), []);
-	const dismissConnectionNotice = useCallback(
-		() => setConnectionNotice(false),
+	const [matchNotice, setMatchNotice] = useState<
+		'requestFailed' | 'detailsUnavailable' | null
+	>(null);
+	const showMatchNotice = useCallback(
+		(kind: 'requestFailed' | 'detailsUnavailable') => setMatchNotice(kind),
 		[],
 	);
+	const dismissMatchNotice = useCallback(() => setMatchNotice(null), []);
 
 	const clearConnectionError = useCallback(() => setError(null), []);
 
@@ -174,9 +176,9 @@ export const MatchesProvider: React.FC<{ children: React.ReactNode }> = ({
 		sl: slRef.current,
 		reportConnectionError,
 		clearConnectionError,
-		connectionNotice,
-		showConnectionNotice,
-		dismissConnectionNotice,
+		matchNotice,
+		showMatchNotice,
+		dismissMatchNotice,
 		loadWeeklyReportData,
 		getSingleMatch,
 		getWeeklyReportMatches,

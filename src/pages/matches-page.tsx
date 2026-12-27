@@ -65,8 +65,8 @@ export const MatchesPage = () => {
 		handleShowSchedule,
 		handleShowAccuracy,
 		bootLoading,
-		connectionNotice,
-		dismissConnectionNotice,
+		matchNotice,
+		dismissMatchNotice,
 	} = useMatchesPage();
 
 	const renderMatchRow = (match: IFixtureData) => (
@@ -204,10 +204,14 @@ export const MatchesPage = () => {
 			{loading && <LoadingState label={t('common.processingData')} />}
 			{bootLoading && <LoadingState label={t('common.processingData')} />}
 
-			{connectionNotice && (
+			{matchNotice && (
 				<NoticePopup
-					message={t('matchDetails.requestFailed')}
-					onClose={dismissConnectionNotice}
+					message={t(
+						matchNotice === 'detailsUnavailable'
+							? 'matchDetails.detailsUnavailable'
+							: 'matchDetails.requestFailed',
+					)}
+					onClose={dismissMatchNotice}
 				/>
 			)}
 		</div>

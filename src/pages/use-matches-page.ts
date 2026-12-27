@@ -72,8 +72,8 @@ export const useMatchesPage = () => {
 		version,
 		loadMatchesForDate,
 		reloadMatchesOnAppStart,
-		connectionNotice,
-		dismissConnectionNotice,
+		matchNotice,
+		dismissMatchNotice,
 		sl,
 	} = useMatchesContext();
 
@@ -621,7 +621,7 @@ export const useMatchesPage = () => {
 		handleShowSchedule,
 		handleShowAccuracy,
 		bootLoading,
-		connectionNotice,
-		dismissConnectionNotice,
+		matchNotice,
+		dismissMatchNotice,
 	};
 };
