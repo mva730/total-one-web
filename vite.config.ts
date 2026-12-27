@@ -3,8 +3,8 @@ import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 /**
- * База сборки: '/' для totalone.pro, '/web/' для превью на mva730.
- * Задаётся через VITE_BASE_PATH, чтобы один и тот же код собирался под оба URL.
+ * База сборки. Для totalone.pro это '/'.
+ * VITE_BASE_PATH оставлен, чтобы при необходимости собрать приложение не с корня.
  */
 const normalizeBase = (value?: string): string => {
 	const raw = (value ?? '/').trim() || '/';
@@ -126,8 +126,7 @@ export default defineConfig({
 		host: true,
 		// В проде /health, /fixtures, /logos и /flags проксирует nginx на API.
 		// Здесь то же самое, чтобы дев-режим был same-origin и без CORS.
-		// totalone.pro — актуальный вход (mva730.fvds.ru остался для iOS-клиента,
-		// но его DNS периодически отдаёт SERVFAIL и дев-прокси падает с ENOTFOUND).
+		// totalone.pro — единственный публичный вход.
 		proxy: {
 			'/health': 'https://totalone.pro',
 			'/fixtures': 'https://totalone.pro',

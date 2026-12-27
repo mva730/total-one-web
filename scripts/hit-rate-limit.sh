@@ -2,7 +2,7 @@
 # Hit express apiLimiter on /fixtures (200 / 2 min per IP) until 429.
 set -euo pipefail
 
-HOST="${1:-https://mva730.fvds.ru}"
+HOST="${1:-https://totalone.pro}"
 N="${2:-250}"
 
 # /fixtures/by-dates кэшируется в nginx на 15 секунд, а ключ кэша включает полный

@@ -28,7 +28,7 @@ import { useTourStore } from './stores/tour';
 
 const MATCH_ROUTE = '/match/:id';
 
-/** '/' для totalone.pro, '/web' для превью (см. VITE_BASE_PATH). */
+/** Базовый путь приложения, обычно '/' (см. VITE_BASE_PATH). */
 const BASENAME = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
 /* Disclaimer — модалка уровня приложения: она не должна попадать под inert

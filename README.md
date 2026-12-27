@@ -70,27 +70,19 @@ VITE_API_HOST=https://totalone.pro
 - `src/pages`, `src/components` — web UI (CSS modules)
 - PWA via `vite-plugin-pwa` (manifest + Workbox)
 
-## Deploy on mva730.fvds.ru
+## Deploy on totalone.pro
 
-PWA lives at **`/web/`** so the existing iOS client keeps using API on the same host (`/fixtures`, `/health`, `/logos`) unchanged.
+PWA и API живут на корне `https://totalone.pro/`.
 
-On the VPS (repos as siblings: `total-one-web` + `total-one-server`):
+На VPS полный деплой делает скрипт:
 
 ```sh
-cd ~/total-one-server && git pull
-
-cd ~/total-one-web
-git pull
-yarn install --frozen-lockfile
-yarn deploy:local-copy
-
 cd ~/total-one-server
-docker compose exec nginx nginx -t
-docker compose up -d --force-recreate nginx
+bash scripts/deploy-prod.sh
 ```
 
-`--force-recreate` is required after pulling nginx config or replacing `public/web`:
-a plain reload keeps the old bind-mount inode if the file/dir was replaced by git/rsync.
+`--force-recreate` внутри скрипта нужен после обновления nginx или `public/web`:
+обычный reload оставляет старый inode bind-mount, если файл или каталог заменили через git/rsync.
 
-App: https://mva730.fvds.ru/web/  
-Local: http://localhost:5173/web/
+App: https://totalone.pro/  
+Local: http://localhost:5173/
