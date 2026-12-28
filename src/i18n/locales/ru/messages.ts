@@ -112,7 +112,7 @@ export const ruMessages: Messages = {
 		removeFavComp: 'Убрать из избранных турниров',
 	},
 	matchRow: {
-		favorite: 'Клуб TIER 1/2',
+		favorite: 'Фаворит',
 		addFav: 'В избранное',
 		removeFav: 'Убрать из избранного',
 	},

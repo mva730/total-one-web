@@ -154,7 +154,10 @@ const PredictionRow = ({
 									{team.name}
 								</span>
 								{isPremium && match.favorite === side && (
-									<Crown label={t('matchRow.favorite')} />
+									<Crown
+										label={t('matchRow.favorite')}
+										count={match.favoriteCrowns ?? 1}
+									/>
 								)}
 							</span>
 							{leagueLabel(team) && (

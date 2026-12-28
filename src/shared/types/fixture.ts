@@ -71,14 +71,16 @@ export interface IFixtureData {
 	isLive: boolean;
 	localDate: string;
 	/**
-	 * Матч с большой форой: команда TIER 1/2 против команды не из этого TIER.
+	 * Матч с форой: разные уровни лиг одной страны либо TIER 1/2 против не из TIER.
 	 * Считается на сервере (флаг `hcap` в light-фикстуре).
 	 */
 	isHandicapMatch?: boolean;
 	/** Команды из разных лиг — на экране матча показываем подписи лиг. */
 	isDifferentLeagues?: boolean;
-	/** Фаворит матча с форой: сторона из старшего TIER (корона у имени). */
+	/** Фаворит матча с форой: сторона из более высокой лиги или старшего TIER. */
 	favorite?: 'home' | 'away';
+	/** Число корон у фаворита: разница ступеней лиг, для TIER — 1. */
+	favoriteCrowns?: number;
 }
 
 export interface ExternalEnrichedFixture {

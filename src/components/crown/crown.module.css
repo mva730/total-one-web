@@ -1,4 +1,12 @@
+.crowns {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 1px;
+	color: var(--c-yellow);
+}
+
 .crown {
 	flex: none;
-	color: var(--c-yellow);
+	display: block;
 }

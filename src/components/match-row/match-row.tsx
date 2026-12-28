@@ -144,7 +144,10 @@ const MatchRowComponent = ({
 					{team.name}
 				</span>
 				{isPremium && match.favorite === side && (
-					<Crown label={t('matchRow.favorite')} />
+					<Crown
+						label={t('matchRow.favorite')}
+						count={match.favoriteCrowns ?? 1}
+					/>
 				)}
 			</div>
 		);
@@ -287,6 +290,7 @@ export const MatchRow = memo(MatchRowComponent, (prev, next) => {
 		a.score?.halftime?.away === b.score?.halftime?.away &&
 		a.isHandicapMatch === b.isHandicapMatch &&
 		a.favorite === b.favorite &&
+		a.favoriteCrowns === b.favoriteCrowns &&
 		evalEqual(a.evaluation, b.evaluation) &&
 		prev.isFavourite === next.isFavourite &&
 		prev.isTopLeague === next.isTopLeague &&

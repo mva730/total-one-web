@@ -70,6 +70,9 @@ export const MatchDetailsPage = () => {
 			isHandicapMatch: matchByDirectLink.isHandicapMatch,
 			isDifferentLeagues: matchByDirectLink.isDifferentLeagues,
 			favorite: matchByDirectLink.favorite ?? matchFromLivePolling.favorite,
+			favoriteCrowns:
+				matchByDirectLink.favoriteCrowns ??
+				matchFromLivePolling.favoriteCrowns,
 			teams: {
 				home: {
 					...matchFromLivePolling.teams.home,

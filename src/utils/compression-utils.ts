@@ -85,6 +85,10 @@ export class CompressionUtils {
 					: compressedData.fav === 2
 						? 'away'
 						: undefined,
+			favoriteCrowns:
+				typeof compressedData.crn === 'number' && compressedData.crn > 0
+					? compressedData.crn
+					: undefined,
 		};
 
 		return decompressed;
