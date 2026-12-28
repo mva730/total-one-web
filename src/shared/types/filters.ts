@@ -12,7 +12,7 @@ export interface FilterState {
 	showAccuracy: boolean;
 	showSchedule: boolean;
 	hideFinishedMatches: boolean;
-	/** Только матчи с большой форой (TIER 1/2 против команды не из этого TIER). */
+	/** Только матчи с форой: разные уровни домашних лиг одной страны. */
 	isHandicapMatch: boolean;
 
 	firstHalfTotal1Threshold: number | null;
