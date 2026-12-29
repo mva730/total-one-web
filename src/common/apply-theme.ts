@@ -1,9 +1,6 @@
 import { useEffect } from 'react';
 import { useSettingsStore } from '../stores/settings-store';
-import { Colors } from '../styles/tokens';
-
-/** Тёмная тема: тот же тон, что и --bg (#013b57) — статус-бар iOS совпадает. */
-const THEME_COLOR = { dark: '#013b57', light: Colors.gray200 } as const;
+import { APP_THEME_COLOR, isSplashActive, SPLASH_THEME_COLOR } from './splash';
 
 /** Mirrors the store theme onto <html>/<body> classes and the browser theme-color. */
 export const useApplyTheme = () => {
@@ -16,8 +13,12 @@ export const useApplyTheme = () => {
 			el.classList.add(`theme-${theme}`);
 		}
 		document.documentElement.dataset.theme = theme;
+		const splashActive = isSplashActive();
 		document
 			.querySelector('meta[name="theme-color"]')
-			?.setAttribute('content', THEME_COLOR[theme]);
+			?.setAttribute(
+				'content',
+				splashActive ? SPLASH_THEME_COLOR[theme] : APP_THEME_COLOR[theme],
+			);
 	}, [theme]);
 };

@@ -85,7 +85,8 @@ export default defineConfig({
 				'favicon-192.png',
 				'apple-touch-icon.png',
 				'pwa-512.png',
-				'splash.jpg',
+				'splash-light.png',
+				'splash-dark.png',
 			],
 			manifest: {
 				name: 'TotalOne',

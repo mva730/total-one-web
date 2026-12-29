@@ -24,6 +24,9 @@
 				var SETTINGS_KEY = 'totalone:settings-storage';
 				var LEGACY_KEY = 'settings-storage';
 				var THEME_COLORS = { dark: '#013b57', light: '#e9ecef' };
+				/* iOS красит панель вокруг островка из theme-color — на заставке
+				   он должен совпадать с фоном картинки, а не с шапкой приложения. */
+				var SPLASH_COLORS = { dark: '#013b57', light: '#f1f1f1' };
 				var root = document.documentElement;
 
 				var theme = null;
@@ -51,17 +54,28 @@
 				root.classList.add('theme-' + theme);
 				root.dataset.theme = theme;
 
-				var meta = document.querySelector('meta[name="theme-color"]');
-				if (meta) meta.setAttribute('content', THEME_COLORS[theme]);
-
+				var showSplash = true;
 				try {
 					if (window.sessionStorage.getItem(SPLASH_KEY) === '1') {
 						root.classList.add('app-splash-skip');
+						showSplash = false;
 					} else {
 						window.sessionStorage.setItem(SPLASH_KEY, '1');
 					}
 				} catch (error) {
 					/* приватный режим */
+				}
+
+				if (showSplash) {
+					root.classList.add('app-splash-active');
+				}
+
+				var meta = document.querySelector('meta[name="theme-color"]');
+				if (meta) {
+					meta.setAttribute(
+						'content',
+						showSplash ? SPLASH_COLORS[theme] : THEME_COLORS[theme],
+					);
 				}
 			})();
 		</script>
@@ -72,6 +86,16 @@
 			}
 			html.theme-dark {
 				background: #00141f;
+			}
+			/* Пока висит заставка, html/body и theme-color держат её фон —
+			   иначе на iOS вокруг островка видна полоса другого цвета. */
+			html.app-splash-active,
+			html.app-splash-active body {
+				background: #f1f1f1;
+			}
+			html.theme-dark.app-splash-active,
+			html.theme-dark.app-splash-active body {
+				background: #013b57;
 			}
 			/* Возврат в приложение в той же сессии — заставку не показываем. */
 			html.app-splash-skip .app-splash {
@@ -89,11 +113,21 @@
 				background: #f1f1f1;
 				transition: opacity 0.32s ease;
 			}
+			html.theme-dark .app-splash {
+				background: #013b57;
+			}
 			.app-splash-img {
 				width: 100%;
 				height: 100%;
 				object-fit: contain;
 				pointer-events: none;
+			}
+			.app-splash-img-dark,
+			html.theme-dark .app-splash-img-light {
+				display: none;
+			}
+			html.theme-dark .app-splash-img-dark {
+				display: block;
 			}
 			.app-splash-hide {
 				opacity: 0;
@@ -104,7 +138,16 @@
 	<body class="theme-light">
 		<!-- RN-style launch splash; removed by hideSplash() after boot starts. -->
 		<div id="app-splash" class="app-splash" aria-hidden="true">
-			<img class="app-splash-img" src="/splash.jpg" alt="" />
+			<img
+				class="app-splash-img app-splash-img-light"
+				src="/splash-light.png"
+				alt=""
+			/>
+			<img
+				class="app-splash-img app-splash-img-dark"
+				src="/splash-dark.png"
+				alt=""
+			/>
 		</div>
 		<div id="root"></div>
 		<script type="module" src="/src/main.tsx"></script>
