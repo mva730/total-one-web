@@ -162,8 +162,8 @@ export const ruMessages: Messages = {
 		expectedGoals: 'Ожидаемые голы',
 		firstHalfBlock: '1-й тайм',
 		fullTimeBlock: 'Матч',
-		gfFor: 'ЗМ (за)',
-		gaAgainst: 'ПМ (против)',
+		gfFor: 'GF (голов забито)',
+		gaAgainst: 'GA (голов пропущено)',
 	},
 	dateSelector: {
 		today: 'СЕГОДНЯ',
