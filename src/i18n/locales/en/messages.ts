@@ -191,7 +191,7 @@ export const enMessages = {
 		done: 'Done',
 		welcomeTitle: 'Welcome to TotalOne!',
 		welcomeText:
-			'A tool that estimates the probability of the following events in football matches:\n\n• Over 0.5 goals in the first half (1 or more goals scored)\n• Over 1.5 goals in the match (2 or more goals scored)\n• Over 2.5 goals in the match (3+ goals, premium users only)\n\nThis tour explains how the model estimates the probabilities and shows you how to use the app.',
+			'A tool that estimates the probability of the following events in football matches:\n\n• Over 0.5 goals in the first half (1 or more goals scored)\n• Over 1.5 goals in the match (2 or more goals scored)\n• Over 2.5 goals in the match (3+ goals, premium users only)\n\nThis tutorial explains how the model estimates the probabilities and shows you how to use the app.',
 		probTitle: 'Probabilities are calculated for every match',
 		probText:
 			'0.5 is the chance of a goal in the first half, 1.5 is 2+ goals in the match. The calculation is based on the history of more than 30 recent games of each team. These probabilities do not guarantee the outcome. For example, “0.5: 80%” means that in 1 out of 5 games no goal will be scored in the first half.',
@@ -209,7 +209,7 @@ export const enMessages = {
 			'An accuracy report is published every day. It shows how many predictions hit and how many missed for each filter threshold, plus the minimum odds above which the profit zone starts.',
 		menuTitle: 'User menu',
 		menuText:
-			'The user menu contains the language (RU, EN) and theme (dark, light) settings, as well as the option to pay for premium or use it free for 1 day. Premium unlocks the “over 2.5 goals in the match” probability and the “Handicap” filter for finding matches with a clear favourite or a dominant team.\n\nThe tour can always be found in the menu and taken again.',
+			'The user menu contains the language (RU, EN) and theme (dark, light) settings, as well as the option to pay for premium or use it free for 1 day. Premium unlocks the “over 2.5 goals in the match” probability and the “Handicap” filter for finding matches with a clear favourite or a dominant team.\n\nThe tutorial can always be found in the menu and taken again.',
 	},
 	account: {
 		menuTitle: 'Menu',
@@ -274,7 +274,7 @@ export const enMessages = {
 		offer: 'User agreement and public offer',
 		consent: 'Consent to personal data processing',
 		disclaimer: 'Disclaimer',
-		startOnboarding: 'Start the tour',
+		startOnboarding: 'Start tutorial',
 		pdConsentPrefix: 'I give',
 		pdConsentLink: 'Consent to personal data processing',
 		legalNoticePrefix: 'By requesting a code you accept the',
