@@ -160,8 +160,8 @@ export const enMessages = {
 		expectedGoals: 'Expected Goals',
 		firstHalfBlock: 'First Half',
 		fullTimeBlock: 'Full Time',
-		gfFor: 'AGF (goals for)',
-		gaAgainst: 'AGA (goals against)',
+		gfFor: 'AGF\ngoals for',
+		gaAgainst: 'AGA\ngoals against',
 	},
 	dateSelector: {
 		today: 'TODAY',
