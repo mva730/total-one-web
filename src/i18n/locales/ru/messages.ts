@@ -272,6 +272,7 @@ export const ruMessages: Messages = {
 		supportStatusWontDo: 'Отклонено',
 		supportReply: 'Ответ поддержки',
 		aboutTitle: 'О приложении',
+		legalTitle: 'Правовые документы',
 		privacy: 'Политика обработки персональных данных',
 		offer: 'Пользовательское соглашение и публичная оферта',
 		consent: 'Согласие на обработку персональных данных',

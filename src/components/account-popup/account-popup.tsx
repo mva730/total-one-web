@@ -7,6 +7,7 @@ import { useSettingsStore } from '../../stores/settings-store';
 import { Colors } from '../../styles/tokens';
 import { MENU_CLOSE, MENU_DIALOG } from '../../shared/constants/testids';
 import { AccountAbout } from './account-about';
+import { AccountLegal } from './account-legal';
 import { AccountLogin } from './account-login';
 import { parseRgb } from './account-popup-utils';
 import { AccountSettings } from './account-settings';
@@ -137,14 +138,16 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 					<AccountSettings />
 					<AccountSupport email={email} />
 					<AccountAbout
-						privacyHref={privacyHref}
-						consentHref={consentHref}
-						offerHref={offerHref}
-						disclaimerHref={disclaimerHref}
 						onStartTour={() => {
 							onClose();
 							startTour();
 						}}
+					/>
+					<AccountLegal
+						privacyHref={privacyHref}
+						consentHref={consentHref}
+						offerHref={offerHref}
+						disclaimerHref={disclaimerHref}
 					/>
 				</div>
 			</div>

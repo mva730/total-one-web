@@ -270,6 +270,7 @@ export const enMessages = {
 		supportStatusWontDo: "Won't do",
 		supportReply: 'Support reply',
 		aboutTitle: 'About the app',
+		legalTitle: 'Legal documents',
 		privacy: 'Personal Data Processing Policy',
 		offer: 'User agreement and public offer',
 		consent: 'Consent to personal data processing',
