@@ -14,7 +14,7 @@ const normalizeBase = (value?: string): string => {
 
 const BASE = normalizeBase(process.env.VITE_BASE_PATH);
 
-const LEGAL_PAGE = /^\/(?:en\/)?(?:privacy|consent|offer|disclaimer|about)\/?$/;
+const LEGAL_PAGE = /^\/(?:en\/)?(?:privacy|consent|offer|disclaimer)\/?$/;
 
 /** Как nginx: /privacy и /privacy/ отдают public/privacy/index.html, а не SPA. */
 const legalPages = (base: string): Plugin => {

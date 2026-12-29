@@ -26,7 +26,7 @@ registerRoute(
 				/\/admin(\/|$)/,
 				/\/monitoring(\/|$)/,
 				/^\/(auth|subscription|admin-ui)\//,
-				/^\/(en\/)?(privacy|consent|offer|disclaimer|about)\/?$/,
+				/^\/(en\/)?(privacy|consent|offer|disclaimer)\/?$/,
 			],
 		},
 	),
