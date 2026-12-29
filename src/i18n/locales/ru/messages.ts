@@ -280,7 +280,7 @@ export const ruMessages: Messages = {
 		pdConsentPrefix: 'Даю',
 		pdConsentLink: 'Согласие на обработку персональных данных',
 		legalNoticePrefix: 'Запрашивая код, вы принимаете',
-		offerConsent: 'Пользовательское соглашение',
+		offerConsent: 'Пользовательское соглашение и публичную оферту',
 		paymentLegal: 'Материалы сервиса не гарантируют результат.',
 		errorConsentRequired: 'Отметьте согласие на обработку персональных данных',
 		premiumBadge: 'Премиум',

@@ -278,7 +278,7 @@ export const enMessages = {
 		pdConsentPrefix: 'I give',
 		pdConsentLink: 'Consent to personal data processing',
 		legalNoticePrefix: 'By requesting a code you accept the',
-		offerConsent: 'User agreement',
+		offerConsent: 'User agreement and public offer',
 		paymentLegal: 'Service materials do not guarantee any result.',
 		errorConsentRequired: 'Confirm consent to personal data processing',
 		premiumBadge: 'Premium',
