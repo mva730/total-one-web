@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import styles from './toast.module.css';
 import { toastBus, type ToastPayload } from './toast-bus';
 
-const DEFAULT_DURATION = 2500;
+const DEFAULT_DURATION = 5000;
 
 /** Listens to toastBus and renders a 2-line bottom banner inside .app-shell. */
 export const ToastHost = () => {
