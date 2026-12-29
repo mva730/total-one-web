@@ -118,12 +118,6 @@
 	white-space: nowrap;
 }
 
-/* Двухстрочная подпись колонки: «AGF» / «голов за». */
-.colHeadStacked {
-	white-space: pre-line;
-	line-height: 1.15;
-}
-
 :global(.theme-light) .colHead {
 	color: var(--c-gray-700);
 }
