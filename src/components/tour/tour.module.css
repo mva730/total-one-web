@@ -1,5 +1,5 @@
 /* Кнопки шага живут в самой карточке (см. coach-tip.module.css) — здесь только
- * их цвета: карточка синяя, все три кнопки одинаковые — белые с синим текстом. */
+ * их цвета: все три кнопки одинаковые — белые, текст того же цвета, что фон карточки. */
 
 .back,
 .exit,
@@ -7,7 +7,7 @@
 	padding: 8px 14px;
 	border-radius: 8px;
 	background: var(--c-white);
-	color: var(--accent-blue);
+	color: var(--tour-bg);
 	font-size: 12px;
 	font-weight: 700;
 	touch-action: manipulation;

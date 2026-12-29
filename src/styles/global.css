@@ -80,7 +80,7 @@
      сливается с экраном. */
 	--tip-bg: #0d4a68;
 	/* Фон карточки онбординга: спокойный синий, текст белый. */
-	--tour-bg: #4a87d2;
+	--tour-bg: #3369ac;
 	--live: var(--c-red);
 	--scrollbar-thumb: var(--c-gray-400);
 	--scrollbar-track: var(--c-gray-800);
@@ -124,7 +124,7 @@
 	--scrollbar-track: var(--c-gray-300);
 	/* На светлой теме — белая карточка поверх серого приложения. */
 	--tip-bg: var(--c-white);
-	--tour-bg: #4a87d2;
+	--tour-bg: #3f7ebd;
 
 	color-scheme: light;
 }
