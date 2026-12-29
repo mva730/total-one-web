@@ -190,25 +190,25 @@ export const enMessages = {
 		done: 'Done',
 		welcomeTitle: 'Welcome to TotalOne!',
 		welcomeText:
-			'A tool that estimates the probability of the following events in football matches:\n\n• Over 0.5 goals in the first half (1 or more goals scored)\n• Over 1.5 goals in the match (2 or more goals scored)\n• Over 2.5 goals in the match (3+ goals, premium users only)\n\nThis tutorial explains how the model estimates the probabilities and shows you how to use the app.',
+			'A tool that estimates the probability of the following events in football matches:\n\n• 1 or more goals in the first half (over 0.5)\n• 2 or more goals in the match (over 1.5)\n• 3 or more goals in the match (over 2.5, premium users only)\n\nThis tutorial shows you how to use the app and explains how the model estimates the probabilities.',
 		probTitle: 'Probabilities are calculated for every match',
 		probText:
-			'0.5 is the chance of a goal in the first half, 1.5 is 2+ goals in the match. The calculation is based on the history of more than 30 recent games of each team. These probabilities do not guarantee the outcome. For example, “0.5: 80%” means that in 1 out of 5 games no goal will be scored in the first half.',
+			'The calculated probability values are shown on the right of each match row. 0.5 is the chance of a goal in the first half, 1.5 is 2 or more goals in the match. The calculation is based on the history of more than 30 recent games of each team. These values do not guarantee the outcome. For example, “0.5: 80%” means that in 1 out of 5 games no goal will be scored in the first half.',
 		filtersTitle: 'Finding productive matches',
 		filtersText:
-			'The 70, 80 and 90 filters cut off matches with low probability: the higher the threshold, the more matches are filtered out, but the more accurate the prediction. For live games where the score is still 0:0 there is a “0:0” filter and filtering by half.',
+			'The 70, 80 and 90 probability filters cut off matches with low probability: the higher the threshold, the more matches are filtered out, but the more accurate the prediction. To find live games where the score is still 0:0 there is a “0:0” filter and filtering by half.',
 		matchTabsTitle: 'Match analysis',
 		matchTabsText:
-			'The model looks at five statistical datasets: head-to-head meetings (H2H), the home team’s home games, the away team’s away games and the recent games of each team. Goal probabilities for a particular match are calculated from the results of those meetings.',
+			'The model looks at five statistical datasets:\n\n• Head-to-head meetings (H2H)\n• The home team’s home games\n• The away team’s away games\n• The recent games of each team\n\nGoal probabilities for a particular match are calculated from the results of those meetings.',
 		matchStatsTitle: 'Form and metrics',
 		matchStatsText:
-			'For each of the five datasets the following metrics are calculated: average goals scored and conceded in the first half and in the match over the last 5 and 10 games. They show the team’s form — for example, whether a team has started conceding more in the first half.',
+			'For each of the five datasets the following metrics are calculated: the average number of goals scored and conceded (AGF/AGA — Average Goals For / Against) in the first half and in the match over the last 5 and 10 games. They show the team’s form — for example, whether a team has started conceding more in the first half.',
 		accuracyTitle: 'Probability accuracy report',
 		accuracyText:
 			'An accuracy report is published every day. It shows how many predictions hit and how many missed for each filter threshold, plus the minimum odds above which the profit zone starts.',
 		menuTitle: 'User menu',
 		menuText:
-			'The user menu contains the language (RU, EN) and theme (dark, light) settings, as well as the option to pay for premium or use it free for 1 day. Premium unlocks the “over 2.5 goals in the match” probability and the “Handicap” filter for finding matches with a clear favourite or a dominant team.\n\nThe tutorial can always be found in the menu and taken again.',
+			'The user menu contains the language (RU, EN) and theme (dark, light) settings, as well as the option to pay for premium or use it free for 1 day. Premium unlocks the “over 2.5 goals in the match” probability and the “Handicap” filter for finding matches with a clear favourite or a dominant team.\n\nThis tutorial can always be found in the menu and taken again.',
 	},
 	account: {
 		menuTitle: 'Menu',
