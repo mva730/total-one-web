@@ -203,7 +203,10 @@ export const useMatchesPage = () => {
 				result = result.filter((m) => m.fixture.status.short === '1H');
 			}
 			if (filters.showSecondHalfInProgress) {
-				result = result.filter((m) => m.fixture.status.short === '2H');
+				// HT относим ко второму тайму: перерыв уже после первого
+				result = result.filter((m) =>
+					['2H', 'HT'].includes(m.fixture.status.short),
+				);
 			}
 		}
 
