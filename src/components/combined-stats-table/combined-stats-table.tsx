@@ -78,6 +78,18 @@ const Cell = ({
 	</div>
 );
 
+/** Подпись колонки: сокращение и пояснение в скобках с новой строки (\n в i18n). */
+const ColHead = ({ label }: { label: string }) => {
+	const [main, note] = label.split('\n');
+
+	return (
+		<div className={styles.colHead} title={label.replace(/\n/g, ' ')}>
+			<span className={styles.colHeadMain}>{main}</span>
+			{note && <span className={styles.colHeadNote}>{note}</span>}
+		</div>
+	);
+};
+
 const HalfBlock = ({
 	title,
 	colA,
@@ -88,26 +100,16 @@ const HalfBlock = ({
 	colA: string;
 	colB: string;
 	children: ReactNode;
-}) => {
-	// Двухстрочные подписи (например, «AGF» + «голов за») приходят из i18n с \n.
-	const headProps = (label: string) => ({
-		className: label.includes('\n')
-			? `${styles.colHead} ${styles.colHeadStacked}`
-			: styles.colHead,
-		title: label.replace(/\n/g, ' '),
-	});
-
-	return (
-		<div className={styles.halfBlock}>
-			<div className={styles.halfTitle}>{title}</div>
-			<div className={styles.halfCols}>
-				<div {...headProps(colA)}>{colA}</div>
-				<div {...headProps(colB)}>{colB}</div>
-				{children}
-			</div>
+}) => (
+	<div className={styles.halfBlock}>
+		<div className={styles.halfTitle}>{title}</div>
+		<div className={styles.halfCols}>
+			<ColHead label={colA} />
+			<ColHead label={colB} />
+			{children}
 		</div>
-	);
-};
+	</div>
+);
 
 export const CombinedStatsTable = ({
 	type,

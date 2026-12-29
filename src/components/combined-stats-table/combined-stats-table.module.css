@@ -105,23 +105,30 @@
 
 .colHead {
 	display: flex;
+	flex-direction: column;
 	align-items: center;
 	justify-content: center;
 	min-height: 14px;
 	font-size: 9px;
 	font-weight: 600;
 	color: var(--text-dim);
-	line-height: 1.1;
+	line-height: 1.15;
 	text-align: center;
+	overflow: hidden;
+}
+
+.colHeadMain {
+	max-width: 100%;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-/* Двухстрочная подпись колонки: «AGF» / «голов за». */
-.colHeadStacked {
-	white-space: pre-line;
-	line-height: 1.15;
+/* Пояснение «(голов за)» — на новой строке, чуть мельче, чтобы влезало в колонку. */
+.colHeadNote {
+	max-width: 100%;
+	font-size: 8px;
+	font-weight: 500;
 }
 
 :global(.theme-light) .colHead {
