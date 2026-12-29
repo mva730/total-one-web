@@ -88,20 +88,26 @@ const HalfBlock = ({
 	colA: string;
 	colB: string;
 	children: ReactNode;
-}) => (
-	<div className={styles.halfBlock}>
-		<div className={styles.halfTitle}>{title}</div>
-		<div className={styles.halfCols}>
-			<div className={styles.colHead} title={colA}>
-				{colA}
+}) => {
+	// Двухстрочные подписи (например, «AGF» + «голов за») приходят из i18n с \n.
+	const headProps = (label: string) => ({
+		className: label.includes('\n')
+			? `${styles.colHead} ${styles.colHeadStacked}`
+			: styles.colHead,
+		title: label.replace(/\n/g, ' '),
+	});
+
+	return (
+		<div className={styles.halfBlock}>
+			<div className={styles.halfTitle}>{title}</div>
+			<div className={styles.halfCols}>
+				<div {...headProps(colA)}>{colA}</div>
+				<div {...headProps(colB)}>{colB}</div>
+				{children}
 			</div>
-			<div className={styles.colHead} title={colB}>
-				{colB}
-			</div>
-			{children}
 		</div>
-	</div>
-);
+	);
+};
 
 export const CombinedStatsTable = ({
 	type,
