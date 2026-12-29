@@ -137,17 +137,17 @@ export const AccountPopup = ({ onClose }: AccountPopupProps) => {
 
 					<AccountSettings />
 					<AccountSupport email={email} />
-					<AccountAbout
-						onStartTour={() => {
-							onClose();
-							startTour();
-						}}
-					/>
 					<AccountLegal
 						privacyHref={privacyHref}
 						consentHref={consentHref}
 						offerHref={offerHref}
 						disclaimerHref={disclaimerHref}
+					/>
+					<AccountAbout
+						onStartTour={() => {
+							onClose();
+							startTour();
+						}}
 					/>
 				</div>
 			</div>
