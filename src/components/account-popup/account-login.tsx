@@ -39,7 +39,7 @@ export const AccountLogin = ({
 
 	const [step, setStep] = useState<Step>('email');
 	const [emailInput, setEmailInput] = useState(email ?? '');
-	const [pdConsent, setPdConsent] = useState(false);
+	const [pdConsent, setPdConsent] = useState(true);
 	const [codeDigits, setCodeDigits] = useState<string[]>(() =>
 		Array(CODE_LENGTH).fill(''),
 	);
