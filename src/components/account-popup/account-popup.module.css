@@ -61,8 +61,9 @@
 	flex-direction: column;
 	gap: 0;
 	min-height: 0;
+	/* Нижний отступ такой же, как боковые: последняя секция своего
+	   padding-bottom не добавляет (см. .body > .section:last-child). */
 	padding: 16px;
-	padding-bottom: 10px;
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	scrollbar-gutter: stable;
