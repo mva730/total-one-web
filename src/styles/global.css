@@ -254,17 +254,17 @@ a {
 	z-index: 30;
 	display: flex;
 	flex-direction: column;
-	/* Тот же эффект, что у смены режимов нижними кнопками: экран матча
-   * проявляется плавно, а не появляется рывком. */
-	animation: overlayIn 0.4s ease-in-out;
+	/* Переход в матч: экран выезжает справа, как новый слой. Fade не подходит:
+   * на первом кадре сквозь страницу виден список матчей. */
+	animation: overlaySlideIn 0.28s ease-out;
 }
 
-@keyframes overlayIn {
+@keyframes overlaySlideIn {
 	from {
-		opacity: 0;
+		transform: translateX(100%);
 	}
 	to {
-		opacity: 1;
+		transform: translateX(0);
 	}
 }
 
