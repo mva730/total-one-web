@@ -508,7 +508,7 @@ export const useMatchesPage = () => {
 			if (filters.showFavourites) {
 				return {
 					message: t('matches.noFavourites'),
-					buttonText: t('matches.getFirstFromAll'),
+					buttonText: t('matches.goToAll'),
 					onAction: handleShowSchedule,
 				};
 			}

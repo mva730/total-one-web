@@ -120,7 +120,6 @@ export const enMessages = {
 		allFiltered: 'All matches filtered out',
 		resetFilters: 'Reset filters',
 		noFavourites: 'No favourite matches',
-		getFirstFromAll: 'Get the first one from all',
 		noLive: 'No live matches',
 		goToAll: 'Go to all matches',
 		noFinishedAccuracy:

@@ -122,7 +122,6 @@ export const ruMessages: Messages = {
 		allFiltered: 'Все матчи отфильтрованы',
 		resetFilters: 'Сбросить фильтры',
 		noFavourites: 'Нет избранных матчей',
-		getFirstFromAll: 'Взять первый из всех',
 		noLive: 'Нет матчей в лайве',
 		goToAll: 'Ко всем матчам',
 		noFinishedAccuracy:
