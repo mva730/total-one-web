@@ -68,7 +68,7 @@ const useLeagueGrouping = (
 	probFtSortOrder?: 'asc' | 'desc',
 ) => {
 	const locale = useSettingsStore((s) => s.locale);
-	const { t } = useMemo(() => getTranslator(locale), [locale]);
+	const { t, country, league } = useMemo(() => getTranslator(locale), [locale]);
 
 	// ✅ ФИКС: ПРАВИЛЬНО ОПРЕДЕЛЯЕМ SORT ORDER
 	const sortOrder = useMemo(() => {
@@ -102,14 +102,19 @@ const useLeagueGrouping = (
 			leaguesWithMatches: allLeagueGroups
 				.filter((leagueGroup) => topLeagueIds.includes(leagueGroup.league.id))
 				.sort((a, b) => {
-					// Сортируем по названию страны и лиги
-					const countryCompare = a.league.country.localeCompare(
-						b.league.country,
+					// Страны и лиги сортируем по локализованным названиям: в русском
+					// интерфейсе — по русским, а не по английским из API.
+					const countryCompare = country(a.league.country).localeCompare(
+						country(b.league.country),
+						locale,
 					);
 					if (countryCompare !== 0) {
 						return countryCompare;
 					}
-					return a.league.name.localeCompare(b.league.name);
+					return league(a.league.name).localeCompare(
+						league(b.league.name),
+						locale,
+					);
 				}),
 		};
 
@@ -141,8 +146,9 @@ const useLeagueGrouping = (
 						!topLeagueIds.includes(leagueGroup.league.id), // ✅ Исключаем лиги из My Leagues
 				)
 				.sort((a, b) => {
-					const countryCompare = a.league.country.localeCompare(
-						b.league.country,
+					const countryCompare = country(a.league.country).localeCompare(
+						country(b.league.country),
+						locale,
 					);
 					if (countryCompare !== 0) {
 						return countryCompare;
@@ -165,13 +171,17 @@ const useLeagueGrouping = (
 						!topLeagueIds.includes(leagueGroup.league.id), // ✅ Исключаем лиги из My Leagues
 				)
 				.sort((a, b) => {
-					const countryCompare = a.league.country.localeCompare(
-						b.league.country,
+					const countryCompare = country(a.league.country).localeCompare(
+						country(b.league.country),
+						locale,
 					);
 					if (countryCompare !== 0) {
 						return countryCompare;
 					}
-					return a.league.name.localeCompare(b.league.name);
+					return league(a.league.name).localeCompare(
+						league(b.league.name),
+						locale,
+					);
 				}),
 		};
 
@@ -197,7 +207,17 @@ const useLeagueGrouping = (
 			topLeagues: top,
 			regularLeagues: regular,
 		};
-	}, [matches, sortType, sortOrder, showLiveOnly, topLeagueIds, t]);
+	}, [
+		matches,
+		sortType,
+		sortOrder,
+		showLiveOnly,
+		topLeagueIds,
+		t,
+		country,
+		league,
+		locale,
+	]);
 
 	return {
 		leagueGroups,
