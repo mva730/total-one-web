@@ -87,6 +87,8 @@ export const TOUR_STEPS: TourStep[] = [
 	{
 		id: 'filters',
 		target: '[data-tour="filter-thresholds"]',
+		// Карточка под панелью: иначе она чуть закрывает нижний край фильтров.
+		placement: 'below',
 		// Подсвечиваем панель и счётчик матчей в шапке: видно, как фильтр меняет
 		// выборку.
 		ring: '[data-tour="filter-thresholds"], [data-tour="match-count"]',
