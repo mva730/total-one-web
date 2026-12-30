@@ -100,6 +100,8 @@ export const TOUR_STEPS: TourStep[] = [
 		id: 'matchTabs',
 		// Якорь — таблица показателей, чтобы она раскрылась, если была свёрнута.
 		target: '[data-tour="match-stats"]',
+		// Карточка всегда под таблицей: иначе она закрывает сами показатели.
+		placement: 'below',
 		// Подсветка одна и общая: вкладки сверху плюс сама таблица.
 		ring: '[data-tour="match-tabs"], [data-tour="match-stats"]',
 		outline: 'union',
@@ -114,6 +116,8 @@ export const TOUR_STEPS: TourStep[] = [
 		id: 'matchStats',
 		// Та же таблица целиком, с заголовками — второй шаг про показатели.
 		target: '[data-tour="match-stats"]',
+		// Карточка всегда под таблицей, таблица остаётся открытой.
+		placement: 'below',
 		title: 'tour.matchStatsTitle',
 		text: 'tour.matchStatsText',
 		// Возврат со шага точности: сразу матч, без переключения списка.

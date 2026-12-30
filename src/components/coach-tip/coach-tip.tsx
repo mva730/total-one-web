@@ -27,6 +27,8 @@ type Layout = {
 	above: boolean;
 	/** Рамки подсветки: одна или все видимые элементы по селектору. */
 	rings: Rect[];
+	/** Если под якорем мало места — карточка ниже этой высоты, текст скроллится. */
+	maxHeight?: number;
 };
 
 const clamp = (value: number, min: number, max: number) =>
@@ -41,7 +43,8 @@ const isSameLayout = (a: Layout | null, b: Layout): boolean => {
 		a.top !== b.top ||
 		a.left !== b.left ||
 		a.above !== b.above ||
-		a.rings.length !== b.rings.length
+		a.rings.length !== b.rings.length ||
+		a.maxHeight !== b.maxHeight
 	) {
 		return false;
 	}
@@ -149,8 +152,18 @@ export const CoachTip = ({
 			}
 
 			const host = hostEl.getBoundingClientRect();
-			const width = tipRef.current?.offsetWidth ?? 0;
-			const height = tipRef.current?.offsetHeight ?? 0;
+			// Высоту меряем без прошлого ограничения: иначе сжатая карточка
+			// кажется достаточно низкой и ограничение снимается само.
+			const tip = tipRef.current;
+			const previousMax = tip?.style.maxHeight ?? '';
+			if (tip) {
+				tip.style.maxHeight = 'none';
+			}
+			const width = tip?.offsetWidth ?? 0;
+			const height = tip?.offsetHeight ?? 0;
+			if (tip) {
+				tip.style.maxHeight = previousMax;
+			}
 			const toLocal = (rect: DOMRect): Rect => ({
 				top: rect.top - host.top,
 				left: rect.left - host.left,
@@ -260,19 +273,34 @@ export const CoachTip = ({
 					: placement === 'below'
 						? false
 						: spaceAbove > spaceBelow;
-			// Карточка всегда по содержимому: не ужимаем её ни при каких
-			// обстоятельствах. Если под якорем не хватает места — поднимаем её.
+			// Для «ниже» карточку не поднимаем на якорь: она остаётся под ним.
+			// Если не влезает до низа экрана — ограничиваем высоту, текст скроллится.
+			// В остальных раскладках карточка по содержимому, и при нехватке места
+			// снизу её поднимаем.
+			const belowTop = anchorRect.bottom - host.top + GAP;
+			let top: number;
+			let maxHeight: number | undefined;
+			if (above) {
+				top = Math.max(HEADER_SAFE, anchorRect.top - host.top - GAP - height);
+			} else if (placement === 'below') {
+				const floor = host.height - PAD;
+				top = belowTop;
+				// Целиком влезает — оставляем поле снизу. Если не хватает пары
+				// пикселей, опускаем карточку к краю, но на якорь не поднимаем.
+				if (height > floor - belowTop && height <= host.height - belowTop) {
+					top = Math.max(belowTop, host.height - height);
+				} else if (height > host.height - belowTop) {
+					maxHeight = Math.max(0, host.height - belowTop);
+				}
+			} else {
+				top = clamp(belowTop, PAD, Math.max(PAD, bottomLimit - height));
+			}
 			const nextLayout: Layout = {
-				top: above
-					? Math.max(HEADER_SAFE, anchorRect.top - host.top - GAP - height)
-					: clamp(
-							anchorRect.bottom - host.top + GAP,
-							PAD,
-							Math.max(PAD, bottomLimit - height),
-						),
+				top,
 				left,
 				above,
 				rings,
+				maxHeight,
 			};
 			setLayout((previous) =>
 				isSameLayout(previous, nextLayout) ? previous : nextLayout,
@@ -314,13 +342,13 @@ export const CoachTip = ({
 
 			<div
 				ref={tipRef}
-				className={styles.tip}
+				className={`${styles.tip} ${layout?.maxHeight ? styles.tipScroll : ''}`}
 				data-tour-ui="card"
 				data-testid={TOUR_CARD}
 				style={{
 					top: layout ? layout.top : -9999,
 					left: layout ? layout.left : 0,
-					// Ограничение ставим, только если содержимое правда не влезает.
+					maxHeight: layout?.maxHeight,
 					visibility: layout ? 'visible' : 'hidden',
 				}}
 				role="note"

@@ -37,6 +37,17 @@
 	animation: tipIn 0.18s ease;
 }
 
+/* Под якорем мало места: кнопки остаются на карточке, текст прокручивается. */
+.tipScroll {
+	overflow: hidden;
+}
+
+.tipScroll .text {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+}
+
 .badge {
 	font-size: 10px;
 	font-weight: 700;
