@@ -31,9 +31,8 @@
 	padding: 10px 12px;
 	border: 1px solid transparent;
 	border-radius: 10px;
-	/* Тот же синий, что у кнопок меню, но приглушённый; текст белый. */
 	background: var(--tour-bg);
-	color: var(--c-white);
+	color: var(--tour-text);
 	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
 	animation: tipIn 0.18s ease;
 }
@@ -42,7 +41,7 @@
 	font-size: 10px;
 	font-weight: 700;
 	letter-spacing: 0.02em;
-	color: var(--c-white);
+	color: var(--tour-text);
 	opacity: 0.8;
 }
 
@@ -50,14 +49,14 @@
 	flex: none;
 	font-size: 15px;
 	font-weight: 800;
-	color: var(--c-white);
+	color: var(--tour-text);
 }
 
 .text {
 	font-size: 14px;
 	font-weight: 500;
 	line-height: 1.4;
-	color: var(--c-white);
+	color: var(--tour-text);
 	/* Текст шагов многострочный: сохраняем переводы строк, списки и отступы. */
 	white-space: pre-wrap;
 }

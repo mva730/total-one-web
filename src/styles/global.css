@@ -79,8 +79,11 @@
 	/* Подсказки онбординга: фон заметно отличается от --bg, иначе карточка
      сливается с экраном. */
 	--tip-bg: #0d4a68;
-	/* Фон карточки онбординга: спокойный синий, текст белый. */
-	--tour-bg: #3369ac;
+	/* На тёмной теме мягкая светлая карточка и спокойный синий текст. */
+	--tour-bg: #eef2f5;
+	--tour-text: #2c5870;
+	--tour-btn-bg: #2c5870;
+	--tour-btn-text: #eef2f5;
 	--live: var(--c-red);
 	--scrollbar-thumb: var(--c-gray-400);
 	--scrollbar-track: var(--c-gray-800);
@@ -122,9 +125,12 @@
 	/* Darker thumb so it stays visible on light rows (iPhone light theme). */
 	--scrollbar-thumb: var(--c-gray-700);
 	--scrollbar-track: var(--c-gray-300);
-	/* На светлой теме — белая карточка поверх серого приложения. */
+	/* На светлой теме синяя карточка отделяется от серого приложения. */
 	--tip-bg: var(--c-white);
-	--tour-bg: #3f7ebd;
+	--tour-bg: #3a719f;
+	--tour-text: #f3f5f7;
+	--tour-btn-bg: #f3f5f7;
+	--tour-btn-text: #3a719f;
 
 	color-scheme: light;
 }
