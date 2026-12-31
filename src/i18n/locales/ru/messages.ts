@@ -35,7 +35,7 @@ export const ruMessages: Messages = {
 		favourites: 'Избранное',
 		liveMatches: 'Матчи в лайве',
 		accuracyReport: 'Отчёт точности',
-		accuracyReportSuffix: 'Последние {{days}} дн.',
+		accuracyReportSuffix: 'Последние {{days}} дней',
 		allMatches: 'Все матчи',
 		noMatches: 'Нет матчей',
 		noFinishedMatches: 'Нет завершённых матчей',
