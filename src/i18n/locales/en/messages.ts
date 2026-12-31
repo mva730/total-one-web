@@ -196,7 +196,7 @@ export const enMessages = {
 			'The calculated probability values are shown on the right of each match row. 0.5 is the chance of a goal in the first half, 1.5 is 2 or more goals in the match. The calculation is based on the history of more than 30 recent games of each team. These values do not guarantee the outcome. For example, “0.5: 80%” means that in 1 out of 5 games no goal will be scored in the first half.',
 		filtersTitle: 'Finding productive matches',
 		filtersText:
-			'The 70, 80 and 90 probability filters cut off matches with low probability: the higher the threshold, the more matches are filtered out, but the more accurate the prediction. To find live games where the score is still 0:0 there is a “0:0” filter and filtering by half.',
+			'The 70 and 80 probability filters cut off matches with low probability: the higher the threshold, the more matches are filtered out, but the more accurate the prediction. The 90 filter is available with Premium. To find live games where the score is still 0:0 there is a “0:0” filter and filtering by half.',
 		matchTabsTitle: 'Match analysis',
 		matchTabsText:
 			'The model looks at five statistical datasets:\n\n• Head-to-head meetings (H2H)\n• The home team’s home games\n• The away team’s away games\n• The recent games of each team\n\nGoal probabilities for a particular match are calculated from the results of those meetings.',

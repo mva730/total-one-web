@@ -51,12 +51,12 @@ export const useMatchesPage = () => {
 		toggleFirstHalfFilter,
 		toggleHideFinishedMatches,
 		toggleHandicapMatches,
-		setSortWithOrder,
 	} = useFilters();
 
 	const isPremium = usePremium((s) => s.isPremium);
-	const effectiveSortType: SortType =
-		!isPremium && filters.sortType === 'ft_total_3' ? 'time' : filters.sortType;
+	// Список всегда идёт по времени начала, по возрастанию.
+	const effectiveSortType: SortType = 'time';
+	const sortOrder: SortOrder = 'asc';
 
 	const {
 		loadWeeklyReportData,
@@ -117,27 +117,6 @@ export const useMatchesPage = () => {
 		loadMatchesForDate,
 		loadWeeklyReportData,
 		reloadMatchesOnAppStart,
-	]);
-
-	const sortOrder: SortOrder = useMemo(() => {
-		switch (effectiveSortType) {
-			case 'time':
-				return filters.timeSortOrder;
-			case '1h_total_1':
-				return filters.prob1hSortOrder;
-			case 'ft_total_2':
-				return filters.probFtSortOrder;
-			case 'ft_total_3':
-				return filters.probTotal3SortOrder;
-			default:
-				return 'asc';
-		}
-	}, [
-		effectiveSortType,
-		filters.timeSortOrder,
-		filters.prob1hSortOrder,
-		filters.probFtSortOrder,
-		filters.probTotal3SortOrder,
 	]);
 
 	// Reset the accuracy cell filter when the context changes.
@@ -210,9 +189,16 @@ export const useMatchesPage = () => {
 			}
 		}
 
-		const { fullTimeTotal2Threshold, firstHalfTotal1Threshold } = filters;
+		const visibleThreshold = (value: number | null) =>
+			value === 90 && !isPremium ? null : value;
+		const fullTimeTotal2Threshold = visibleThreshold(
+			filters.fullTimeTotal2Threshold,
+		);
+		const firstHalfTotal1Threshold = visibleThreshold(
+			filters.firstHalfTotal1Threshold,
+		);
 		const fullTimeTotal3Threshold = isPremium
-			? filters.fullTimeTotal3Threshold
+			? visibleThreshold(filters.fullTimeTotal3Threshold)
 			: null;
 
 		if (fullTimeTotal2Threshold) {
@@ -479,10 +465,12 @@ export const useMatchesPage = () => {
 		}
 		const hasBefore = matchesToDisplay.length > 0;
 		const hasAfter = filteredMatches.length > 0;
+		const thresholdActive = (value: number | null) =>
+			value !== null && (isPremium || value !== 90);
 		const hasActiveFilters =
-			filters.fullTimeTotal2Threshold !== null ||
-			filters.firstHalfTotal1Threshold !== null ||
-			(isPremium && filters.fullTimeTotal3Threshold !== null) ||
+			thresholdActive(filters.fullTimeTotal2Threshold) ||
+			thresholdActive(filters.firstHalfTotal1Threshold) ||
+			(isPremium && thresholdActive(filters.fullTimeTotal3Threshold)) ||
 			filters.showZeroZeroOnly ||
 			filters.showFirstHalfInProgress ||
 			filters.showSecondHalfInProgress ||
@@ -602,7 +590,6 @@ export const useMatchesPage = () => {
 		toggleSecondHalfInProgressFilter,
 		toggleHideFinishedMatches,
 		toggleHandicapMatches,
-		setSortWithOrder,
 		resetFilters,
 		isAppLoading,
 		isWaiting,

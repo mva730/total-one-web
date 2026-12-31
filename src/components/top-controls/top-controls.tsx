@@ -1,11 +1,10 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { usePremium } from '../../stores/premium';
-import type { SortOrder, SortType } from '../../shared/types';
 import { FILTERS_PANEL } from '../../shared/constants/testids';
 import styles from './top-controls.module.css';
 import type { TopControlsProps } from './top-controls.types';
-import { TOP_CONTROL_THRESHOLDS as THRESHOLDS } from './top-controls.types';
+import { TOP_CONTROL_THRESHOLDS } from './top-controls.types';
 
 export type { TopControlsProps } from './top-controls.types';
 
@@ -40,58 +39,31 @@ const Cell = ({
 interface ProbColumnProps {
 	title: string;
 	threshold: number | null;
+	thresholds: readonly number[];
 	onThreshold: (t: number | null) => void;
-	sortType: SortType;
-	activeSortType: SortType;
-	sortOrder: SortOrder;
-	onSort: (type: SortType, order: SortOrder) => void;
 }
 
 const ProbColumn = ({
 	title,
 	threshold,
+	thresholds,
 	onThreshold,
-	sortType,
-	activeSortType,
-	sortOrder,
-	onSort,
-}: ProbColumnProps) => {
-	const { t } = useI18n();
-	const sortActive = activeSortType === sortType;
-	return (
-		<div className={styles.column}>
-			<div className={styles.columnTitle}>{title}</div>
-			{THRESHOLDS.map((t) => (
-				<Cell
-					key={t}
-					active={threshold === t}
-					onClick={() => onThreshold(threshold === t ? null : t)}
-				>
-					{t}
-				</Cell>
-			))}
+}: ProbColumnProps) => (
+	<div className={styles.column}>
+		<div className={styles.columnTitle}>{title}</div>
+		{thresholds.map((value) => (
 			<Cell
-				active={sortActive && sortOrder === 'asc'}
-				onClick={() => onSort(sortType, 'asc')}
+				key={value}
+				active={threshold === value}
+				onClick={() => onThreshold(threshold === value ? null : value)}
 			>
-				{t('common.asc')}
+				{value}
 			</Cell>
-			<Cell
-				active={sortActive && sortOrder === 'desc'}
-				onClick={() => onSort(sortType, 'desc')}
-			>
-				{t('common.desc')}
-			</Cell>
-		</div>
-	);
-};
+		))}
+	</div>
+);
 
 const TopControlsComponent = ({
-	sortType,
-	timeSortOrder,
-	prob1hSortOrder,
-	probFtSortOrder,
-	probTotal3SortOrder,
 	firstHalfTotal1Threshold,
 	fullTimeTotal2Threshold,
 	fullTimeTotal3Threshold,
@@ -109,9 +81,7 @@ const TopControlsComponent = ({
 	onToggleSecondHalfInProgressFilter,
 	onToggleHideFinishedMatches,
 	onToggleHandicapMatches,
-	onSetSortWithOrder,
 	onResetFilters,
-	loading,
 	expandSignal,
 	collapseSignal,
 }: TopControlsProps) => {
@@ -132,35 +102,38 @@ const TopControlsComponent = ({
 	}, [collapseSignal]);
 	const { t } = useI18n();
 	const isPremium = usePremium((s) => s.isPremium);
+	const thresholds = isPremium
+		? TOP_CONTROL_THRESHOLDS
+		: TOP_CONTROL_THRESHOLDS.filter((value) => value !== 90);
+	const visibleThreshold = (value: number | null) =>
+		value === 90 && !isPremium ? null : value;
+	const firstHalfThreshold = visibleThreshold(firstHalfTotal1Threshold);
+	const fullTimeThreshold = visibleThreshold(fullTimeTotal2Threshold);
+	const total3Threshold = isPremium
+		? visibleThreshold(fullTimeTotal3Threshold)
+		: null;
 
 	const hasActiveFilters =
-		firstHalfTotal1Threshold !== null ||
-		fullTimeTotal2Threshold !== null ||
-		fullTimeTotal3Threshold !== null ||
+		firstHalfThreshold !== null ||
+		fullTimeThreshold !== null ||
+		total3Threshold !== null ||
 		showZeroZeroOnly ||
 		showFirstHalfInProgress ||
 		showSecondHalfInProgress ||
 		hideFinishedMatches ||
-		(isPremium && isHandicapMatch) ||
-		sortType !== 'time' ||
-		timeSortOrder !== 'asc' ||
-		prob1hSortOrder !== 'asc' ||
-		probFtSortOrder !== 'asc' ||
-		probTotal3SortOrder !== 'asc';
+		(isPremium && isHandicapMatch);
 
 	const labels = useMemo(() => {
 		const out: string[] = [];
-		const sortOrderLabel = (order: string) =>
-			order === 'asc' ? t('common.asc') : t('common.desc');
 
-		if (firstHalfTotal1Threshold !== null) {
-			out.push(t('filters.chip1hProb', { pct: firstHalfTotal1Threshold }));
+		if (firstHalfThreshold !== null) {
+			out.push(t('filters.chip1hProb', { pct: firstHalfThreshold }));
 		}
-		if (fullTimeTotal2Threshold !== null) {
-			out.push(t('filters.chipFt15Prob', { pct: fullTimeTotal2Threshold }));
+		if (fullTimeThreshold !== null) {
+			out.push(t('filters.chipFt15Prob', { pct: fullTimeThreshold }));
 		}
-		if (isPremium && fullTimeTotal3Threshold !== null) {
-			out.push(t('filters.chipFt25Prob', { pct: fullTimeTotal3Threshold }));
+		if (total3Threshold !== null) {
+			out.push(t('filters.chipFt25Prob', { pct: total3Threshold }));
 		}
 		if (showLiveOnly) {
 			if (showZeroZeroOnly) {
@@ -178,51 +151,20 @@ const TopControlsComponent = ({
 		if (isPremium && isHandicapMatch) {
 			out.push(t('filters.chipHandicap'));
 		}
-		if (sortType === '1h_total_1') {
-			out.push(
-				t('filters.chipSort1h', { order: sortOrderLabel(prob1hSortOrder) }),
-			);
-		} else if (sortType === 'ft_total_2') {
-			out.push(
-				t('filters.chipSortFt15', { order: sortOrderLabel(probFtSortOrder) }),
-			);
-		} else if (sortType === 'ft_total_3') {
-			out.push(
-				t('filters.chipSortFt25', {
-					order: sortOrderLabel(probTotal3SortOrder),
-				}),
-			);
-		} else {
-			out.push(
-				t('filters.chipSortTime', { order: sortOrderLabel(timeSortOrder) }),
-			);
-		}
 		return out;
 	}, [
 		isPremium,
-		firstHalfTotal1Threshold,
-		fullTimeTotal2Threshold,
-		fullTimeTotal3Threshold,
+		firstHalfThreshold,
+		fullTimeThreshold,
+		total3Threshold,
 		showLiveOnly,
 		showZeroZeroOnly,
 		showFirstHalfInProgress,
 		showSecondHalfInProgress,
 		hideFinishedMatches,
 		isHandicapMatch,
-		sortType,
-		prob1hSortOrder,
-		probFtSortOrder,
-		probTotal3SortOrder,
-		timeSortOrder,
 		t,
 	]);
-
-	const handleSort = (type: SortType, order: SortOrder) => {
-		if (loading) {
-			return;
-		}
-		onSetSortWithOrder(type, order);
-	};
 
 	return (
 		// data-tour — якорь шага «фильтры»: подсвечиваем блок целиком вместе с
@@ -262,54 +204,24 @@ const TopControlsComponent = ({
 					<div className={styles.table}>
 						<ProbColumn
 							title={t('filters.over05FirstHalf')}
-							threshold={firstHalfTotal1Threshold}
+							threshold={firstHalfThreshold}
+							thresholds={thresholds}
 							onThreshold={onToggleFirstHalfFilter}
-							sortType="1h_total_1"
-							activeSortType={sortType}
-							sortOrder={prob1hSortOrder}
-							onSort={handleSort}
 						/>
 						<ProbColumn
 							title={t('filters.over15FullTime')}
-							threshold={fullTimeTotal2Threshold}
+							threshold={fullTimeThreshold}
+							thresholds={thresholds}
 							onThreshold={onToggleProbabilityFilter}
-							sortType="ft_total_2"
-							activeSortType={sortType}
-							sortOrder={probFtSortOrder}
-							onSort={handleSort}
 						/>
 						{isPremium && (
 							<ProbColumn
 								title={t('filters.over25FullTime')}
-								threshold={fullTimeTotal3Threshold}
+								threshold={total3Threshold}
+								thresholds={thresholds}
 								onThreshold={onToggleTotal3Filter}
-								sortType="ft_total_3"
-								activeSortType={sortType}
-								sortOrder={probTotal3SortOrder}
-								onSort={handleSort}
 							/>
 						)}
-
-						<div className={styles.column}>
-							<div className={styles.columnTitle}>
-								{t('filters.sortByStart')}
-							</div>
-							<Cell />
-							<Cell />
-							<Cell />
-							<Cell
-								active={sortType === 'time' && timeSortOrder === 'asc'}
-								onClick={() => handleSort('time', 'asc')}
-							>
-								{t('common.asc')}
-							</Cell>
-							<Cell
-								active={sortType === 'time' && timeSortOrder === 'desc'}
-								onClick={() => handleSort('time', 'desc')}
-							>
-								{t('common.desc')}
-							</Cell>
-						</div>
 
 						<div className={styles.column}>
 							<div className={styles.columnTitle}>
@@ -349,12 +261,9 @@ const TopControlsComponent = ({
 									>
 										{t('common.hide')}
 									</Cell>
-									<Cell />
 								</>
 							)}
-							{/* Без HCP оставляем пустую строку, чтобы Reset оставался
-                  последним и колонки не разъезжались по высоте. */}
-							{isPremium ? (
+							{isPremium && (
 								<Cell
 									active={isHandicapMatch}
 									onClick={onToggleHandicapMatches}
@@ -364,8 +273,6 @@ const TopControlsComponent = ({
 										{t('filters.handicap')}
 									</span>
 								</Cell>
-							) : (
-								<Cell />
 							)}
 							<button
 								type="button"

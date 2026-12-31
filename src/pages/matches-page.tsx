@@ -43,9 +43,7 @@ export const MatchesPage = () => {
 		toggleSecondHalfInProgressFilter,
 		toggleHideFinishedMatches,
 		toggleHandicapMatches,
-		setSortWithOrder,
 		resetFilters,
-		isAppLoading,
 		isWaiting,
 		bootFailed,
 		loading,
@@ -127,11 +125,6 @@ export const MatchesPage = () => {
 					!filters.showAccuracy &&
 					!filters.showFavourites && (
 						<TopControls
-							sortType={effectiveSortType}
-							timeSortOrder={filters.timeSortOrder}
-							prob1hSortOrder={filters.prob1hSortOrder}
-							probFtSortOrder={filters.probFtSortOrder}
-							probTotal3SortOrder={filters.probTotal3SortOrder}
 							firstHalfTotal1Threshold={filters.firstHalfTotal1Threshold}
 							fullTimeTotal2Threshold={filters.fullTimeTotal2Threshold}
 							fullTimeTotal3Threshold={filters.fullTimeTotal3Threshold}
@@ -153,9 +146,7 @@ export const MatchesPage = () => {
 							}
 							onToggleHideFinishedMatches={toggleHideFinishedMatches}
 							onToggleHandicapMatches={toggleHandicapMatches}
-							onSetSortWithOrder={setSortWithOrder}
 							onResetFilters={resetFilters}
-							loading={isAppLoading}
 							expandSignal={filtersExpand}
 							collapseSignal={filtersCollapse}
 						/>
