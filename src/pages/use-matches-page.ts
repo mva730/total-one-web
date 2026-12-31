@@ -129,6 +129,13 @@ export const useMatchesPage = () => {
 		filters.showAccuracy,
 	]);
 
+	// Без премиума порог 90 в отчёте скрыт: оставшийся фильтр по нему снимаем.
+	useEffect(() => {
+		if (!isPremium && predictionFilter?.threshold === 90) {
+			setPredictionFilter(null);
+		}
+	}, [isPremium, predictionFilter]);
+
 	// The context getters read from refs, `version` signals that data changed.
 	const matchesToDisplay = useMemo(() => {
 		if (filters.showFavourites) {
@@ -170,7 +177,7 @@ export const useMatchesPage = () => {
 			result = result.filter((m) => m.isHandicapMatch === true);
 		}
 
-		if (predictionFilter) {
+		if (predictionFilter && (isPremium || predictionFilter.threshold !== 90)) {
 			return filterMatchesByPrediction(result, predictionFilter);
 		}
 

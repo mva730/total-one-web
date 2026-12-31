@@ -78,12 +78,22 @@ export const AccuracyReport = memo(
 		const colorFn =
 			theme === 'dark' ? getProbabilityColor : getProbabilityColorLight;
 
+		// Порог 90 в отчёте — та же премиум-граница, что и у фильтра 90.
+		useEffect(() => {
+			if (!isPremium && predictionFilter?.threshold === 90) {
+				onFilterByPrediction?.(null);
+			}
+		}, [isPremium, predictionFilter, onFilterByPrediction]);
+
 		const rows = useMemo(
 			() =>
 				stats
-					.filter((s) => s.totalType === activeTab)
+					.filter(
+						(s) =>
+							s.totalType === activeTab && (isPremium || s.threshold !== 90),
+					)
 					.sort((a, b) => b.threshold - a.threshold),
-			[stats, activeTab],
+			[stats, activeTab, isPremium],
 		);
 
 		if (error || stats.length === 0) {
@@ -124,18 +134,23 @@ export const AccuracyReport = memo(
 			}
 		};
 
-		const filterLabel = predictionFilter
+		const visiblePredictionFilter =
+			predictionFilter && (isPremium || predictionFilter.threshold !== 90)
+				? predictionFilter
+				: null;
+
+		const filterLabel = visiblePredictionFilter
 			? `${
-					predictionFilter.type === 'hit'
+					visiblePredictionFilter.type === 'hit'
 						? t('accuracy.filterHit')
-						: predictionFilter.type === 'miss'
+						: visiblePredictionFilter.type === 'miss'
 							? t('accuracy.filterMiss')
 							: t('accuracy.filterAll')
-				}, ${predictionFilter.threshold}%, ${
-					predictionFilter.time === '1H'
+				}, ${visiblePredictionFilter.threshold}%, ${
+					visiblePredictionFilter.time === '1H'
 						? t('accuracy.firstHalf')
 						: t('accuracy.fullTime')
-				} ${totalLabel[predictionFilter.totalType]}`
+				} ${totalLabel[visiblePredictionFilter.totalType]}`
 			: null;
 
 		const renderCount = (
@@ -185,9 +200,9 @@ export const AccuracyReport = memo(
 					{filterLabel && (
 						<span
 							className={`${styles.filterLabel} ${
-								predictionFilter?.type === 'miss'
+								visiblePredictionFilter?.type === 'miss'
 									? styles.filterLabelMiss
-									: predictionFilter?.type === 'overall'
+									: visiblePredictionFilter?.type === 'overall'
 										? styles.filterLabelOverall
 										: ''
 							}`}
