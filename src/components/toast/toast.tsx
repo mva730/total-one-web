@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import styles from './toast.module.css';
 import { toastBus, type ToastPayload } from './toast-bus';
 
+/** Попап избранного появляется чуть позже нажатия, чтобы не перекрывать его. */
+const SHOW_DELAY_MS = 500;
 const DEFAULT_DURATION = 5000;
 
 /** Listens to toastBus and renders a 2-line bottom banner inside .app-shell. */
@@ -14,13 +16,22 @@ export const ToastHost = () => {
 		() => document.querySelector('.app-shell') ?? document.body,
 	);
 
-	useEffect(
-		() =>
-			toastBus.subscribe((payload) => {
+	useEffect(() => {
+		let showTimer = 0;
+
+		const unsubscribe = toastBus.subscribe((payload) => {
+			window.clearTimeout(showTimer);
+			setToast(null);
+			showTimer = window.setTimeout(() => {
 				setToast({ id: Date.now(), ...payload });
-			}),
-		[],
-	);
+			}, SHOW_DELAY_MS);
+		});
+
+		return () => {
+			unsubscribe();
+			window.clearTimeout(showTimer);
+		};
+	}, []);
 
 	useEffect(() => {
 		if (!toast) {

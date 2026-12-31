@@ -32,26 +32,61 @@
 
 .actions {
 	display: flex;
+	flex-direction: column;
 	gap: 8px;
 }
 
 .cancel,
 .confirm {
-	flex: 1;
-	min-width: 0;
-	padding: 12px;
-	border-radius: 6px;
-	font-size: 15px;
+	width: 100%;
+	padding: 11px 14px;
+	border-radius: 8px;
+	font-size: 14px;
 	font-weight: 700;
+	touch-action: manipulation;
+	transition:
+		background-color 0.16s ease,
+		color 0.16s ease,
+		opacity 0.16s ease,
+		transform 0.12s ease,
+		filter 0.12s ease;
 }
 
 .cancel {
 	border: 1px solid var(--border);
 	background: transparent;
-	color: var(--text);
+	color: var(--text-muted);
+	font-weight: 600;
 }
 
 .confirm {
-	background: var(--c-warning);
-	color: var(--c-gray-900);
+	background: var(--accent-blue);
+	color: var(--c-white);
+}
+
+.cancel:active {
+	background: var(--bg-hover);
+	transform: scale(0.97);
+}
+
+.confirm:active {
+	filter: brightness(1.18);
+	transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.cancel:hover {
+		background: var(--bg-hover);
+	}
+
+	.confirm:hover {
+		filter: brightness(1.12);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cancel,
+	.confirm {
+		transition: none;
+	}
 }

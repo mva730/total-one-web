@@ -28,9 +28,6 @@ export const ConfirmPopup = ({
 			<div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
 				<p className={styles.message}>{message}</p>
 				<div className={styles.actions}>
-					<button type="button" className={styles.cancel} onClick={onCancel}>
-						{t('common.cancel')}
-					</button>
 					<button
 						type="button"
 						className={styles.confirm}
@@ -38,6 +35,9 @@ export const ConfirmPopup = ({
 						autoFocus
 					>
 						{confirmText ?? t('common.confirm')}
+					</button>
+					<button type="button" className={styles.cancel} onClick={onCancel}>
+						{t('common.cancel')}
 					</button>
 				</div>
 			</div>
