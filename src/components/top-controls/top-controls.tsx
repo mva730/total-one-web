@@ -127,13 +127,19 @@ const TopControlsComponent = ({
 		const out: string[] = [];
 
 		if (firstHalfThreshold !== null) {
-			out.push(t('filters.chip1hProb', { pct: firstHalfThreshold }));
+			out.push(
+				`${t('filters.over05FirstHalf').replace('\n', ' ')}, ${firstHalfThreshold}%`,
+			);
 		}
 		if (fullTimeThreshold !== null) {
-			out.push(t('filters.chipFt15Prob', { pct: fullTimeThreshold }));
+			out.push(
+				`${t('filters.over15FullTime').replace('\n', ' ')}, ${fullTimeThreshold}%`,
+			);
 		}
 		if (total3Threshold !== null) {
-			out.push(t('filters.chipFt25Prob', { pct: total3Threshold }));
+			out.push(
+				`${t('filters.over25FullTime').replace('\n', ' ')}, ${total3Threshold}%`,
+			);
 		}
 		if (showLiveOnly) {
 			if (showZeroZeroOnly) {

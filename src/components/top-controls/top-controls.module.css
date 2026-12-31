@@ -24,9 +24,8 @@
 	flex: 1;
 	min-width: 0;
 	display: flex;
-	flex-wrap: nowrap;
+	flex-wrap: wrap;
 	gap: 4px;
-	overflow: hidden;
 }
 
 .label {

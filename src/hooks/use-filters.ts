@@ -10,13 +10,6 @@ const defaultFilters: FilterState = {
 	fullTimeTotal2Threshold: null,
 	firstHalfTotal1Threshold: null,
 	fullTimeTotal3Threshold: null,
-	sortType: 'time',
-	timeSortOrder: 'asc',
-	prob1hSortOrder: 'asc',
-	probFtSortOrder: 'asc',
-	probTotal3SortOrder: 'asc',
-	groupType: 'leagues',
-	showTopLeagues: false,
 	hideFinishedMatches: false,
 	showLiveOnly: false,
 	showFavourites: false,
@@ -79,19 +72,6 @@ export const useFilters = () => {
 		[currentMode],
 	);
 
-	const updateFilters = useCallback(
-		(updates: Partial<FilterState>) => {
-			setFiltersByMode((prev) => ({
-				...prev,
-				[currentMode]: {
-					...prev[currentMode],
-					...updates,
-				},
-			}));
-		},
-		[currentMode],
-	);
-
 	const setLiveMode = useCallback(() => {
 		setCurrentMode(ViewMode.LIVE);
 	}, []);
@@ -121,42 +101,9 @@ export const useFilters = () => {
 				fullTimeTotal3Threshold: null,
 				hideFinishedMatches: false,
 				isHandicapMatch: false,
-				sortType: 'time',
-				timeSortOrder: 'asc',
-				prob1hSortOrder: 'asc',
-				probFtSortOrder: 'asc',
-				probTotal3SortOrder: 'asc',
 			},
 		}));
 	}, [currentMode]);
-
-	const toggleSort = useCallback(
-		(type: FilterState['sortType']) => {
-			setFiltersByMode((prev) => {
-				const current = prev[currentMode];
-				const sortOrderKey =
-					type === 'time'
-						? 'timeSortOrder'
-						: type === '1h_total_1'
-							? 'prob1hSortOrder'
-							: type === 'ft_total_2'
-								? 'probFtSortOrder'
-								: 'probTotal3SortOrder';
-
-				const newSortOrder = current[sortOrderKey] === 'asc' ? 'desc' : 'asc';
-
-				return {
-					...prev,
-					[currentMode]: {
-						...current,
-						sortType: type,
-						[sortOrderKey]: newSortOrder,
-					},
-				};
-			});
-		},
-		[currentMode],
-	);
 
 	const toggleScoreFilter = useCallback(() => {
 		updateFilter('showZeroZeroOnly', !filters.showZeroZeroOnly);
@@ -200,43 +147,14 @@ export const useFilters = () => {
 		[updateFilter],
 	);
 
-	const toggleTopLeagues = useCallback(
-		(show: boolean) => {
-			updateFilter('showTopLeagues', show);
-		},
-		[updateFilter],
-	);
-
 	const toggleHandicapMatches = useCallback(() => {
 		updateFilter('isHandicapMatch', !filters.isHandicapMatch);
 	}, [filters.isHandicapMatch, updateFilter]);
 
-	const setSortWithOrder = useCallback(
-		(type: FilterState['sortType'], order: 'asc' | 'desc') => {
-			const sortOrderKey =
-				type === 'time'
-					? 'timeSortOrder'
-					: type === '1h_total_1'
-						? 'prob1hSortOrder'
-						: type === 'ft_total_2'
-							? 'probFtSortOrder'
-							: 'probTotal3SortOrder';
-
-			updateFilters({
-				sortType: type,
-				[sortOrderKey]: order,
-			});
-		},
-		[updateFilters],
-	);
-
 	return {
 		filters,
 		currentMode,
-		updateFilter,
-		updateFilters,
 		resetFilters,
-		toggleSort,
 		toggleScoreFilter,
 		toggleHideFinishedMatches,
 		toggleProbabilityFilter: toggleFullTimeTotal2Filter,
@@ -244,9 +162,7 @@ export const useFilters = () => {
 		toggleTotal3Filter: toggleFullTimeTotal3Filter,
 		toggleFirstHalfInProgressFilter,
 		toggleSecondHalfInProgressFilter,
-		toggleTopLeagues,
 		toggleHandicapMatches,
-		setSortWithOrder,
 		setLiveMode,
 		setFavouritesMode,
 		setScheduleMode,

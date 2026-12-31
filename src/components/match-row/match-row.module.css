@@ -157,8 +157,3 @@
 .probCompact {
 	height: 18px;
 }
-
-.probDimmed {
-	background: var(--dimmed-bg);
-	color: var(--dimmed-text);
-}

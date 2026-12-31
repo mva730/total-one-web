@@ -7,9 +7,9 @@
 .header {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 4px;
 	width: 100%;
-	padding: 8px 12px;
+	padding: 8px;
 	text-align: left;
 }
 
@@ -26,18 +26,16 @@
 }
 
 .filterLabel {
-	flex: 0 1 auto;
-	max-width: 70%;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	padding: 2px 6px;
+	flex: none;
+	width: max-content;
+	padding: 2px 4px;
 	border-radius: 4px;
 	background: var(--c-success);
 	color: var(--c-white);
 	font-size: 10px;
 	font-weight: 700;
+	line-height: 1.25;
+	white-space: nowrap;
 }
 
 .filterLabelMiss {

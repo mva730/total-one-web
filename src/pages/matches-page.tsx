@@ -32,7 +32,6 @@ export const MatchesPage = () => {
 		handlePredictionFilter,
 		predictionFilter,
 		sl,
-		effectiveSortType,
 		filtersExpand,
 		filtersCollapse,
 		toggleFirstHalfFilter,
@@ -52,7 +51,6 @@ export const MatchesPage = () => {
 		handleToggleFavourite,
 		isFavourite,
 		topLeagueIds,
-		sortOrder,
 		tourAllExpanded,
 		tourExpandedLeagues,
 		handleToggleLeague,
@@ -75,7 +73,6 @@ export const MatchesPage = () => {
 			onToggleFavourite={handleToggleFavourite}
 			isFavourite={isFavourite(match.fixture.id)}
 			isTopLeague={topLeagueIds.includes(match.league.id)}
-			sortType={effectiveSortType}
 			sl={sl}
 		/>
 	);
@@ -165,8 +162,6 @@ export const MatchesPage = () => {
 				{!isWaiting && !bootFailed && !emptyState && isInitialLoadComplete && (
 					<MatchesList
 						matches={filteredMatches}
-						sortType={effectiveSortType}
-						sortOrder={sortOrder}
 						renderMatchRow={renderMatchRow}
 						showLiveOnly={filters.showLiveOnly}
 						isAllExpanded={tourAllExpanded}

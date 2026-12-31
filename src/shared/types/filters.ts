@@ -1,7 +1,3 @@
-export type SortType = 'time' | '1h_total_1' | 'ft_total_2' | 'ft_total_3';
-
-export type SortOrder = 'asc' | 'desc';
-
 export interface FilterState {
 	showFirstHalfInProgress: boolean;
 	showSecondHalfInProgress: boolean;
@@ -18,16 +14,6 @@ export interface FilterState {
 	firstHalfTotal1Threshold: number | null;
 	fullTimeTotal2Threshold: number | null;
 	fullTimeTotal3Threshold: number | null;
-
-	sortType: SortType;
-	timeSortOrder: SortOrder;
-	prob1hSortOrder: SortOrder;
-	probFtSortOrder: SortOrder;
-	probTotal3SortOrder: SortOrder;
-	groupType: 'matches' | 'leagues' | 'grouped';
-
-	showTopLeagues?: boolean;
-	isTopControlsExpanded?: boolean;
 }
 
 export interface PredictionFilter {

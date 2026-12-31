@@ -1,15 +1,8 @@
 import type { ReactElement } from 'react';
-import type {
-	IFixtureData,
-	League,
-	SortOrder,
-	SortType,
-} from '../../shared/types';
+import type { IFixtureData, League } from '../../shared/types';
 
 export interface MatchesListProps {
 	matches: IFixtureData[];
-	sortType: SortType;
-	sortOrder: SortOrder;
 	renderMatchRow: (match: IFixtureData) => ReactElement;
 	showLiveOnly?: boolean;
 	isAllExpanded: boolean;

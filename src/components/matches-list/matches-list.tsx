@@ -110,8 +110,6 @@ const LazyLeagueMatches = ({
 
 export const MatchesList = ({
 	matches,
-	sortType,
-	sortOrder,
 	renderMatchRow,
 	showLiveOnly = false,
 	isAllExpanded,
@@ -125,12 +123,7 @@ export const MatchesList = ({
 
 	const { leagueGroups } = useMatchesList({
 		matches,
-		sortType,
-		timeSortOrder: sortOrder,
-		prob1hSortOrder: sortOrder,
-		probFtSortOrder: sortOrder,
 		topLeagueIds,
-		showLiveOnly,
 	});
 
 	const listData = useMemo(() => {

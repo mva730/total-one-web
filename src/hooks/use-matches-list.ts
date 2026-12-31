@@ -6,20 +6,14 @@ import {
 	MAIN_COUNTRIES_LEAGUES,
 	MAIN_WORLD_LEAGUES,
 } from '../shared/football-config';
-import type { IFixtureData, League, SortType } from '../types';
+import type { IFixtureData, League } from '../types';
 import { groupMatchesByLeague, sortMatches } from '../utils/common';
 
 export interface UseMatchesListParams {
 	matches: IFixtureData[];
-	sortType: SortType;
-	timeSortOrder?: 'asc' | 'desc';
-	prob1hSortOrder?: 'asc' | 'desc';
-	probFtSortOrder?: 'asc' | 'desc';
 	topLeagueIds: number[];
-	showLiveOnly?: boolean;
 }
 
-// Тип для группы лиг
 export interface LeagueGroup {
 	type: 'my_leagues' | 'main_world' | 'main_countries' | 'other';
 	title: string;
@@ -30,80 +24,28 @@ export interface LeagueGroup {
 	}[];
 }
 
-// Хук для сортировки матчей
-const useMatchSorting = (
-	matches: IFixtureData[],
-	sortType: SortType,
-	timeSortOrder?: 'asc' | 'desc',
-	prob1hSortOrder?: 'asc' | 'desc',
-	probFtSortOrder?: 'asc' | 'desc',
-	showLiveOnly: boolean = false,
-) => {
-	const sortOrder = useMemo(() => {
-		return sortType === 'time'
-			? timeSortOrder
-			: sortType === '1h_total_1'
-				? prob1hSortOrder
-				: probFtSortOrder;
-	}, [sortType, timeSortOrder, prob1hSortOrder, probFtSortOrder]);
-
-	const sortedMatches = useMemo(() => {
-		return sortMatches(matches, sortType, sortOrder, showLiveOnly);
-	}, [matches, sortType, sortOrder, showLiveOnly]);
-
-	return {
-		sortedMatches,
-		sortOrder,
-	};
-};
-
-// Хук для группировки лиг по категориям
 const useLeagueGrouping = (
 	matches: IFixtureData[],
-	sortType: SortType,
 	topLeagueIds: number[],
-	showLiveOnly: boolean = false,
-	timeSortOrder?: 'asc' | 'desc',
-	prob1hSortOrder?: 'asc' | 'desc',
-	probFtSortOrder?: 'asc' | 'desc',
 ) => {
 	const locale = useSettingsStore((s) => s.locale);
 	const { t, country, league } = useMemo(() => getTranslator(locale), [locale]);
 
-	// ✅ ФИКС: ПРАВИЛЬНО ОПРЕДЕЛЯЕМ SORT ORDER
-	const sortOrder = useMemo(() => {
-		return sortType === 'time'
-			? timeSortOrder
-			: sortType === '1h_total_1'
-				? prob1hSortOrder
-				: probFtSortOrder;
-	}, [sortType, timeSortOrder, prob1hSortOrder, probFtSortOrder]);
-
-	const { leagueGroups, topLeagues, regularLeagues } = useMemo(() => {
+	const leagueGroups = useMemo(() => {
 		const groupedByLeague = groupMatchesByLeague(matches);
-
-		// ✅ ВСЕГДА ОБРАБАТЫВАЕМ ВСЕ ЛИГИ
 		const leaguesToProcess = Object.values(groupedByLeague);
 
 		const allLeagueGroups = leaguesToProcess.map((leagueGroup) => ({
 			...leagueGroup,
-			matches: sortMatches(
-				leagueGroup.matches,
-				sortType,
-				sortOrder,
-				showLiveOnly,
-			),
+			matches: sortMatches(leagueGroup.matches),
 		}));
 
-		// ✅ СОЗДАЕМ ГРУППУ MY LEAGUES (бывшие top leagues)
 		const myLeagues: LeagueGroup = {
 			type: 'my_leagues',
 			title: t('leagueGroups.myLeagues'),
 			leaguesWithMatches: allLeagueGroups
 				.filter((leagueGroup) => topLeagueIds.includes(leagueGroup.league.id))
 				.sort((a, b) => {
-					// Страны и лиги сортируем по локализованным названиям: в русском
-					// интерфейсе — по русским, а не по английским из API.
 					const countryCompare = country(a.league.country).localeCompare(
 						country(b.league.country),
 						locale,
@@ -118,7 +60,6 @@ const useLeagueGrouping = (
 				}),
 		};
 
-		// ✅ Создаем остальные группы лиг
 		const mainWorldLeagues: LeagueGroup = {
 			type: 'main_world',
 			title: t('leagueGroups.mainWorld'),
@@ -126,7 +67,7 @@ const useLeagueGrouping = (
 				.filter(
 					(leagueGroup) =>
 						MAIN_WORLD_LEAGUES.includes(leagueGroup.league.id) &&
-						!topLeagueIds.includes(leagueGroup.league.id), // ✅ Исключаем лиги из My Leagues
+						!topLeagueIds.includes(leagueGroup.league.id),
 				)
 				.sort((a, b) => {
 					const aIndex = MAIN_WORLD_LEAGUES.indexOf(a.league.id);
@@ -143,7 +84,7 @@ const useLeagueGrouping = (
 					(leagueGroup) =>
 						MAIN_COUNTRIES_LEAGUES.includes(leagueGroup.league.id) &&
 						!MAIN_WORLD_LEAGUES.includes(leagueGroup.league.id) &&
-						!topLeagueIds.includes(leagueGroup.league.id), // ✅ Исключаем лиги из My Leagues
+						!topLeagueIds.includes(leagueGroup.league.id),
 				)
 				.sort((a, b) => {
 					const countryCompare = country(a.league.country).localeCompare(
@@ -168,7 +109,7 @@ const useLeagueGrouping = (
 					(leagueGroup) =>
 						!MAIN_WORLD_LEAGUES.includes(leagueGroup.league.id) &&
 						!MAIN_COUNTRIES_LEAGUES.includes(leagueGroup.league.id) &&
-						!topLeagueIds.includes(leagueGroup.league.id), // ✅ Исключаем лиги из My Leagues
+						!topLeagueIds.includes(leagueGroup.league.id),
 				)
 				.sort((a, b) => {
 					const countryCompare = country(a.league.country).localeCompare(
@@ -185,90 +126,24 @@ const useLeagueGrouping = (
 				}),
 		};
 
-		// ✅ СОБИРАЕМ ВСЕ ГРУППЫ ВМЕСТЕ (My Leagues идет первой)
-		const allGroups = [
+		return [
 			myLeagues,
 			mainWorldLeagues,
 			mainCountriesLeagues,
 			otherLeagues,
 		].filter((group) => group.leaguesWithMatches.length > 0);
+	}, [matches, topLeagueIds, t, country, league, locale]);
 
-		// Для обратной совместимости
-		const top = allLeagueGroups.filter((leagueGroup) =>
-			topLeagueIds.includes(leagueGroup.league.id),
-		);
-
-		const regular = allLeagueGroups.filter(
-			(leagueGroup) => !topLeagueIds.includes(leagueGroup.league.id),
-		);
-
-		return {
-			leagueGroups: allGroups,
-			topLeagues: top,
-			regularLeagues: regular,
-		};
-	}, [
-		matches,
-		sortType,
-		sortOrder,
-		showLiveOnly,
-		topLeagueIds,
-		t,
-		country,
-		league,
-		locale,
-	]);
-
-	return {
-		leagueGroups,
-		topLeagues,
-		regularLeagues,
-	};
+	return { leagueGroups };
 };
 
-// Главный хук
-export const useMatchesList = (props: UseMatchesListParams) => {
-	const {
-		matches,
-		sortType,
-		timeSortOrder,
-		prob1hSortOrder,
-		probFtSortOrder,
-		topLeagueIds,
-		showLiveOnly = false,
-	} = props;
-
-	// Сортировка матчей
-	const { sortedMatches, sortOrder } = useMatchSorting(
-		matches,
-		sortType,
-		timeSortOrder,
-		prob1hSortOrder,
-		probFtSortOrder,
-		showLiveOnly,
-	);
-
-	// Группировка лиг
-	const { leagueGroups, topLeagues, regularLeagues } = useLeagueGrouping(
-		matches,
-		sortType,
-		topLeagueIds,
-		showLiveOnly,
-		timeSortOrder,
-		prob1hSortOrder,
-		probFtSortOrder,
-	);
-
-	// Сортируем матчи выбранной лиги
-	const sortedLeagueMatches = useMemo(() => {
-		return sortMatches(matches, sortType, sortOrder, showLiveOnly);
-	}, [matches, sortType, sortOrder, showLiveOnly]);
+export const useMatchesList = ({
+	matches,
+	topLeagueIds,
+}: UseMatchesListParams) => {
+	const { leagueGroups } = useLeagueGrouping(matches, topLeagueIds);
 
 	return {
-		sortedAllMatches: sortedMatches,
-		sortedLeagueMatches,
 		leagueGroups,
-		topLeagues,
-		regularLeagues,
 	};
 };

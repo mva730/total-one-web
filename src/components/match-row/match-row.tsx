@@ -26,7 +26,6 @@ interface ProbCellProps {
 	label: string;
 	value: number;
 	rawValue: number;
-	dimmed: boolean;
 	colorFn: (p: number) => string;
 	compact: boolean;
 }
@@ -35,7 +34,6 @@ const ProbCell = ({
 	label,
 	value,
 	rawValue,
-	dimmed,
 	colorFn,
 	compact,
 }: ProbCellProps) => {
@@ -44,14 +42,8 @@ const ProbCell = ({
 		<div
 			data-tour="prob-cell"
 			data-testid={PROB_CELL}
-			className={`${styles.prob} ${compact ? styles.probCompact : ''} ${
-				dimmed ? styles.probDimmed : ''
-			}`}
-			style={
-				dimmed
-					? undefined
-					: { color, backgroundColor: addOpacityToHex(color, 0.2) }
-			}
+			className={`${styles.prob} ${compact ? styles.probCompact : ''}`}
+			style={{ color, backgroundColor: addOpacityToHex(color, 0.2) }}
 		>
 			{label}: {value}%
 		</div>
@@ -64,7 +56,6 @@ const MatchRowComponent = ({
 	onToggleFavourite,
 	isFavourite = false,
 	isTopLeague = false,
-	sortType = 'time',
 	sl = true,
 }: MatchRowProps) => {
 	const { t, matchStatus, formatMatchTime, formatMatchDayMonth } = useI18n();
@@ -87,10 +78,6 @@ const MatchRowComponent = ({
 	const evaluation = match.evaluation;
 	const colorFn =
 		theme === 'dark' ? getProbabilityColor : getProbabilityColorLight;
-
-	const is1HDimmed = sortType === 'ft_total_2' || sortType === 'ft_total_3';
-	const isFTDimmed = sortType === '1h_total_1' || sortType === 'ft_total_3';
-	const isFT3Dimmed = sortType === 'ft_total_2' || sortType === '1h_total_1';
 
 	const pressOn = () => setPressed(true);
 	const pressOff = () => setPressed(false);
@@ -234,7 +221,6 @@ const MatchRowComponent = ({
 							label="0.5"
 							value={Math.round(evaluation.total1FirstHalf.probability)}
 							rawValue={evaluation.total1FirstHalf.probability}
-							dimmed={is1HDimmed}
 							colorFn={colorFn}
 							compact={isPremium}
 						/>
@@ -242,7 +228,6 @@ const MatchRowComponent = ({
 							label="1.5"
 							value={Math.round(evaluation.total2Match.probability)}
 							rawValue={evaluation.total2Match.probability}
-							dimmed={isFTDimmed}
 							colorFn={colorFn}
 							compact={isPremium}
 						/>
@@ -251,7 +236,6 @@ const MatchRowComponent = ({
 								label="2.5"
 								value={Math.round(evaluation.total3Match.probability)}
 								rawValue={evaluation.total3Match.probability}
-								dimmed={isFT3Dimmed}
 								colorFn={colorFn}
 								compact
 							/>
@@ -294,7 +278,6 @@ export const MatchRow = memo(MatchRowComponent, (prev, next) => {
 		evalEqual(a.evaluation, b.evaluation) &&
 		prev.isFavourite === next.isFavourite &&
 		prev.isTopLeague === next.isTopLeague &&
-		prev.sortType === next.sortType &&
 		prev.sl === next.sl &&
 		prev.onToggleFavourite === next.onToggleFavourite &&
 		prev.onSelectMatch === next.onSelectMatch

@@ -3,74 +3,18 @@ import {
 	MAIN_WORLD_LEAGUES,
 } from '../shared/football-config';
 import { LeagueBorderColor } from '../styles/tokens';
-import type { IFixtureData, League, SortType } from '../types';
+import type { IFixtureData, League } from '../types';
 
-export const sortMatches = (
-	matches: IFixtureData[],
-	sortType: SortType,
-	sortOrder?: 'asc' | 'desc',
-	_showLiveOnly: boolean = false,
-): IFixtureData[] => {
+export const sortMatches = (matches: IFixtureData[]): IFixtureData[] => {
 	return [...matches].sort((a, b) => {
-		const evaluationA = a.evaluation;
-		const evaluationB = b.evaluation;
+		const comparison =
+			new Date(a.fixture.date).getTime() - new Date(b.fixture.date).getTime();
 
-		let comparison = 0;
-
-		switch (sortType) {
-			case 'time':
-				// if (showLiveOnly) {
-				//   // При включенном live-фильтре сортируем по elapsed времени
-				//   const aElapsed = a.fixture.status?.elapsed || 0;
-				//   const bElapsed = b.fixture.status?.elapsed || 0;
-				//   comparison = aElapsed - bElapsed;
-				// } else {
-				// Обычная сортировка по времени начала матча
-				comparison =
-					new Date(a.fixture.date).getTime() -
-					new Date(b.fixture.date).getTime();
-				// }
-
-				if (comparison === 0) {
-					comparison = a.league.id - b.league.id;
-				}
-				break;
-
-			case '1h_total_1':
-				if (!evaluationA || !evaluationB) {
-					comparison = 0;
-				} else {
-					comparison =
-						evaluationA.total1FirstHalf.probability -
-						evaluationB.total1FirstHalf.probability;
-				}
-				break;
-
-			case 'ft_total_2':
-				if (!evaluationA || !evaluationB) {
-					comparison = 0;
-				} else {
-					comparison =
-						evaluationA.total2Match.probability -
-						evaluationB.total2Match.probability;
-				}
-				break;
-
-			case 'ft_total_3':
-				if (!evaluationA || !evaluationB) {
-					comparison = 0;
-				} else {
-					comparison =
-						(evaluationA.total3Match?.probability ?? 0) -
-						(evaluationB.total3Match?.probability ?? 0);
-				}
-				break;
-
-			default:
-				comparison = 0;
+		if (comparison === 0) {
+			return a.league.id - b.league.id;
 		}
 
-		return sortOrder === 'asc' ? comparison : -comparison;
+		return comparison;
 	});
 };
 

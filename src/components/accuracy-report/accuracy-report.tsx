@@ -69,9 +69,9 @@ export const AccuracyReport = memo(
 		];
 
 		const totalLabel: Record<TotalType, string> = {
-			total1: t('accuracy.totalOver05'),
-			total2: t('accuracy.totalOver15'),
-			total3: t('accuracy.totalOver25'),
+			total1: t('accuracy.tabOver05FirstHalf'),
+			total2: t('accuracy.tabOver15FullTime'),
+			total3: t('accuracy.tabOver25FullTime'),
 		};
 
 		const { stats, error } = useDayPredictionStats(matches);
@@ -146,11 +146,7 @@ export const AccuracyReport = memo(
 						: visiblePredictionFilter.type === 'miss'
 							? t('accuracy.filterMiss')
 							: t('accuracy.filterAll')
-				}, ${visiblePredictionFilter.threshold}%, ${
-					visiblePredictionFilter.time === '1H'
-						? t('accuracy.firstHalf')
-						: t('accuracy.fullTime')
-				} ${totalLabel[visiblePredictionFilter.totalType]}`
+				}, ${totalLabel[visiblePredictionFilter.totalType]}, ${visiblePredictionFilter.threshold}%`
 			: null;
 
 		const renderCount = (

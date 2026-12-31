@@ -16,12 +16,7 @@ import { useFilters } from '../hooks/use-filters';
 import { useMatchSelection } from '../hooks/use-match-selection';
 import { usePremium } from '../stores/premium';
 import { NO_DAY, WEEKLY_REPORT_DAY } from '../shared/constants';
-import type {
-	IFixtureData,
-	PredictionFilter,
-	SortOrder,
-	SortType,
-} from '../shared/types';
+import type { IFixtureData, PredictionFilter } from '../shared/types';
 import { filterMatchesByPrediction } from '../utils/prediction-filter-utils';
 import { isFinished, leagueIdsOf } from './matches-page-utils';
 import { useMatchesTour } from './use-matches-tour';
@@ -54,9 +49,6 @@ export const useMatchesPage = () => {
 	} = useFilters();
 
 	const isPremium = usePremium((s) => s.isPremium);
-	// Список всегда идёт по времени начала, по возрастанию.
-	const effectiveSortType: SortType = 'time';
-	const sortOrder: SortOrder = 'asc';
 
 	const {
 		loadWeeklyReportData,
@@ -586,7 +578,6 @@ export const useMatchesPage = () => {
 		handlePredictionFilter,
 		predictionFilter,
 		sl,
-		effectiveSortType,
 		filtersExpand,
 		filtersCollapse,
 		toggleFirstHalfFilter,
@@ -607,7 +598,6 @@ export const useMatchesPage = () => {
 		handleToggleFavourite,
 		isFavourite,
 		topLeagueIds,
-		sortOrder,
 		tourAllExpanded,
 		tourExpandedLeagues,
 		handleToggleLeague,
