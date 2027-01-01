@@ -1,7 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './app.tsx';
+import { captureUtmFromLocation } from './common/utm';
 import './styles/global.css';
+
+// Метки рекламной ссылки нужно снять до роутера: иначе query может потеряться.
+captureUtmFromLocation();
 
 // Обновление оболочки проверяем при возврате в приложение, а не на каждом
 // запуске: sw.js отдаётся с max-age=60, поэтому браузер не тянет его зря.

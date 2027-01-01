@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getStoredUtm } from '../common/utm';
 import { networkState } from './network-state';
 
 export interface StatusResponse {
@@ -110,6 +111,17 @@ export const extractErrorCode = (result: ApiResult<unknown>): string => {
 	return 'unknown_error';
 };
 
+const utmPayload = (): {
+	utm_source?: string;
+	utm_campaign?: string;
+} => {
+	const utm = getStoredUtm();
+	return {
+		...(utm.source ? { utm_source: utm.source } : {}),
+		...(utm.campaign ? { utm_campaign: utm.campaign } : {}),
+	};
+};
+
 export const getStatus = () => request<StatusResponse>('/auth/status');
 
 export const pollStatus = () =>
@@ -123,7 +135,7 @@ export const requestLoginCode = (
 	request<BasicResponse>('/auth/request-code', {
 		method: 'POST',
 		// Согласие на обработку персональных данных фиксируется на сервере.
-		data: { email, locale, pd_consent: pdConsent },
+		data: { email, locale, pd_consent: pdConsent, ...utmPayload() },
 	});
 
 export const verifyLoginCode = (
@@ -133,7 +145,7 @@ export const verifyLoginCode = (
 ) =>
 	request<BasicResponse>('/auth/verify-code', {
 		method: 'POST',
-		data: { email, code, pd_consent: pdConsent },
+		data: { email, code, pd_consent: pdConsent, ...utmPayload() },
 	});
 
 /** Цена и срок подписки — показываем их на кнопке оплаты. */
