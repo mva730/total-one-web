@@ -14,17 +14,19 @@ const Cell = ({
 	onClick,
 	disabled,
 	title,
+	className,
 }: {
 	children?: React.ReactNode;
 	active?: boolean;
 	onClick?: () => void;
 	disabled?: boolean;
 	title?: string;
+	className?: string;
 }) =>
 	onClick ? (
 		<button
 			type="button"
-			className={`${styles.cell} ${active ? styles.cellActive : ''}`}
+			className={`${styles.cell} ${active ? styles.cellActive : ''} ${className ?? ''}`}
 			onClick={onClick}
 			disabled={disabled}
 			aria-pressed={active}
@@ -81,7 +83,6 @@ const TopControlsComponent = ({
 	onToggleSecondHalfInProgressFilter,
 	onToggleHideFinishedMatches,
 	onToggleHandicapMatches,
-	onResetFilters,
 	expandSignal,
 	collapseSignal,
 }: TopControlsProps) => {
@@ -112,16 +113,6 @@ const TopControlsComponent = ({
 	const total3Threshold = isPremium
 		? visibleThreshold(fullTimeTotal3Threshold)
 		: null;
-
-	const hasActiveFilters =
-		firstHalfThreshold !== null ||
-		fullTimeThreshold !== null ||
-		total3Threshold !== null ||
-		showZeroZeroOnly ||
-		showFirstHalfInProgress ||
-		showSecondHalfInProgress ||
-		hideFinishedMatches ||
-		(isPremium && isHandicapMatch);
 
 	const labels = useMemo(() => {
 		const out: string[] = [];
@@ -196,9 +187,10 @@ const TopControlsComponent = ({
 						</span>
 					))}
 				</span>
-				<span className={styles.arrow}>
-					{isExpanded ? t('common.collapse') : t('common.expand')}
-				</span>
+				<span
+					className={`${styles.chevron} ${isExpanded ? styles.chevronOpen : ''}`}
+					aria-hidden="true"
+				/>
 			</button>
 
 			<div
@@ -254,40 +246,27 @@ const TopControlsComponent = ({
 									</Cell>
 								</>
 							) : (
-								<>
-									<Cell
-										active={!hideFinishedMatches}
-										onClick={() => onToggleHideFinishedMatches(false)}
-									>
-										{t('common.show')}
-									</Cell>
-									<Cell
-										active={hideFinishedMatches}
-										onClick={() => onToggleHideFinishedMatches(true)}
-									>
-										{t('common.hide')}
-									</Cell>
-								</>
+								<Cell
+									active={hideFinishedMatches}
+									onClick={onToggleHideFinishedMatches}
+								>
+									{hideFinishedMatches
+										? t('common.show')
+										: t('common.hide')}
+								</Cell>
 							)}
 							{isPremium && (
 								<Cell
 									active={isHandicapMatch}
 									onClick={onToggleHandicapMatches}
 									title={t('filters.chipHandicap')}
+									className={styles.cellOutlined}
 								>
 									<span className={styles.cellHandicap}>
 										{t('filters.handicap')}
 									</span>
 								</Cell>
 							)}
-							<button
-								type="button"
-								className={styles.reset}
-								disabled={!hasActiveFilters}
-								onClick={onResetFilters}
-							>
-								{t('filters.reset')}
-							</button>
 						</div>
 					</div>
 				</div>

@@ -61,7 +61,6 @@ export const enMessages = {
 		finishedMatches: 'Finished\nMatches',
 		half1Only: '1st half',
 		half2Only: '2nd half',
-		reset: 'Reset',
 		chip1hOnly: '1st half',
 		chip2hOnly: '2nd half',
 		chipHideFinished: 'Hide Finished',

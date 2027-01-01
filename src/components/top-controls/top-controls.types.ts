@@ -15,9 +15,8 @@ export interface TopControlsProps {
 	onToggleScoreFilter: () => void;
 	onToggleFirstHalfInProgressFilter: () => void;
 	onToggleSecondHalfInProgressFilter: () => void;
-	onToggleHideFinishedMatches: (hide: boolean) => void;
+	onToggleHideFinishedMatches: () => void;
 	onToggleHandicapMatches?: () => void;
-	onResetFilters: () => void;
 
 	/** Сигнал из тура: развернуть панель фильтров (счётчик). */
 	expandSignal?: number;

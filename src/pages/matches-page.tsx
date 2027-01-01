@@ -42,7 +42,6 @@ export const MatchesPage = () => {
 		toggleSecondHalfInProgressFilter,
 		toggleHideFinishedMatches,
 		toggleHandicapMatches,
-		resetFilters,
 		isWaiting,
 		bootFailed,
 		loading,
@@ -143,7 +142,6 @@ export const MatchesPage = () => {
 							}
 							onToggleHideFinishedMatches={toggleHideFinishedMatches}
 							onToggleHandicapMatches={toggleHandicapMatches}
-							onResetFilters={resetFilters}
 							expandSignal={filtersExpand}
 							collapseSignal={filtersCollapse}
 						/>

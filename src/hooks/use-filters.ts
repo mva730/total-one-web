@@ -119,12 +119,9 @@ export const useFilters = () => {
 		updateFilter('showFirstHalfInProgress', false);
 	}, [filters.showSecondHalfInProgress, updateFilter]);
 
-	const toggleHideFinishedMatches = useCallback(
-		(hide: boolean) => {
-			updateFilter('hideFinishedMatches', hide);
-		},
-		[updateFilter],
-	);
+	const toggleHideFinishedMatches = useCallback(() => {
+		updateFilter('hideFinishedMatches', !filters.hideFinishedMatches);
+	}, [filters.hideFinishedMatches, updateFilter]);
 
 	const toggleFirstHalfTotal1Filter = useCallback(
 		(threshold: number | null) => {

@@ -63,7 +63,6 @@ export const ruMessages: Messages = {
 		finishedMatches: 'Завершённые\nматчи',
 		half1Only: '1-й тайм',
 		half2Only: '2-й тайм',
-		reset: 'Сброс',
 		chip1hOnly: '1-й тайм',
 		chip2hOnly: '2-й тайм',
 		chipHideFinished: 'Скрыть завершённые',

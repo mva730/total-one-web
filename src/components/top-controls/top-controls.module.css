@@ -9,7 +9,7 @@
 	align-items: center;
 	gap: 8px;
 	width: 100%;
-	padding: 8px 12px;
+	padding: 8px 12px 8px 16px;
 	text-align: left;
 }
 
@@ -18,6 +18,23 @@
 	font-size: 13px;
 	font-weight: 700;
 	color: var(--text);
+}
+
+.chevron {
+	margin-left: auto;
+	margin-right: 8.5px;
+	flex: none;
+	width: 7px;
+	height: 7px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: translateY(-1px) rotate(45deg);
+	transition: transform 0.2s ease;
+	color: var(--text);
+}
+
+.chevronOpen {
+	transform: translateY(2px) rotate(-135deg);
 }
 
 .labels {
@@ -37,12 +54,6 @@
 	font-size: 10px;
 	font-weight: 700;
 	white-space: nowrap;
-}
-
-.arrow {
-	flex: none;
-	font-size: 11px;
-	color: var(--text-dim);
 }
 
 .panel {
@@ -126,6 +137,15 @@
 	background: transparent;
 }
 
+.cellOutlined {
+	border: 1px solid var(--text);
+	margin-top: auto;
+}
+
+.cellActive.cellOutlined {
+	border-color: var(--c-white);
+}
+
 /* HANDICAP в нижней строке колонки — длинное слово в узкой ячейке. */
 .cellHandicap {
 	font-size: 10px;
@@ -134,32 +154,12 @@
 	white-space: nowrap;
 }
 
-.reset {
-	height: 28px;
-	border-radius: 6px;
-	background: var(--filter-reset-bg);
-	color: var(--c-white);
-	font-size: 12px;
-	font-weight: 700;
-}
-
-.reset:disabled {
-	background: var(--filter-reset-disabled-bg);
-	color: var(--filter-reset-disabled-text);
-}
-
 :global(.theme-dark) .container {
 	--filter-cell-bg: var(--c-gray-500);
 	--filter-cell-text: var(--c-gray-900);
-	--filter-reset-bg: var(--c-green);
-	--filter-reset-disabled-bg: var(--c-gray-800);
-	--filter-reset-disabled-text: var(--c-gray-700);
 }
 
 :global(.theme-light) .container {
 	--filter-cell-bg: var(--c-gray-400);
 	--filter-cell-text: var(--c-gray-700);
-	--filter-reset-bg: var(--c-success);
-	--filter-reset-disabled-bg: var(--c-gray-300);
-	--filter-reset-disabled-text: var(--c-gray-500);
 }

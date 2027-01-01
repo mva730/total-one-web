@@ -31,6 +31,9 @@
 .star {
 	flex: none;
 	width: 36px;
+	margin-left: 4px;
+	/* Справа до времени тот же зазор, что слева от цветной полоски до звезды. */
+	margin-right: -2px;
 	align-self: stretch;
 	display: flex;
 	align-items: center;
