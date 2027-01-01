@@ -206,9 +206,10 @@ export const AccuracyReport = memo(
 							{filterLabel}
 						</span>
 					)}
-					<span className={styles.arrow}>
-						{isExpanded ? t('common.collapse') : t('common.expand')}
-					</span>
+					<span
+						className={`${styles.chevron} ${isExpanded ? styles.chevronOpen : ''}`}
+						aria-hidden="true"
+					/>
 				</button>
 
 				<div

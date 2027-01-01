@@ -7,9 +7,9 @@
 .header {
 	display: flex;
 	align-items: center;
-	gap: 4px;
+	gap: 8px;
 	width: 100%;
-	padding: 8px;
+	padding: 8px 12px 8px 16px;
 	text-align: left;
 }
 
@@ -48,11 +48,21 @@
 	color: var(--c-gray-900);
 }
 
-.arrow {
+.chevron {
 	margin-left: auto;
+	margin-right: 8.5px;
 	flex: none;
-	font-size: 11px;
-	color: var(--text-dim);
+	width: 7px;
+	height: 7px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: translateY(-1px) rotate(45deg);
+	transition: transform 0.2s ease;
+	color: var(--text);
+}
+
+.chevronOpen {
+	transform: translateY(2px) rotate(-135deg);
 }
 
 .panel {
