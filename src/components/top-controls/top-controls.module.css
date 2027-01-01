@@ -137,13 +137,8 @@
 	background: transparent;
 }
 
-.cellOutlined {
-	border: 1px solid var(--text);
+.cellBottom {
 	margin-top: auto;
-}
-
-.cellActive.cellOutlined {
-	border-color: var(--c-white);
 }
 
 /* HANDICAP в нижней строке колонки — длинное слово в узкой ячейке. */

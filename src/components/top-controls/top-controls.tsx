@@ -260,7 +260,7 @@ const TopControlsComponent = ({
 									active={isHandicapMatch}
 									onClick={onToggleHandicapMatches}
 									title={t('filters.chipHandicap')}
-									className={styles.cellOutlined}
+									className={styles.cellBottom}
 								>
 									<span className={styles.cellHandicap}>
 										{t('filters.handicap')}
