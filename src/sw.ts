@@ -2,13 +2,25 @@
 import { clientsClaim } from 'workbox-core';
 import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
-import { CacheFirst, NetworkFirst } from 'workbox-strategies';
+import { CacheFirst, NetworkFirst, NetworkOnly } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 
 declare let self: ServiceWorkerGlobalScope;
 
 cleanupOutdatedCaches();
-precacheAndRoute(self.__WB_MANIFEST);
+
+// Precache по умолчанию отбрасывает utm_* и отдаёт index.html из кэша.
+// Тогда переход по рекламной ссылке не доходит до nginx и счётчик молчит.
+registerRoute(
+	({ request, url }) =>
+		request.mode === 'navigate' &&
+		(url.searchParams.has('utm_source') || url.searchParams.has('utm_campaign')),
+	new NetworkOnly(),
+);
+
+precacheAndRoute(self.__WB_MANIFEST, {
+	ignoreURLParametersMatching: [/^fbclid$/],
+});
 clientsClaim();
 
 registerRoute(
