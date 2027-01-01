@@ -77,9 +77,9 @@ const PredictionRow = ({
 
 	const { home, away } = match.teams;
 
-	// World-соревнования (значок мира): страну пишем всегда, даже если лиги
-	// нет (сборные). В остальных случаях — только когда команды из разных лиг,
-	// а страны лиг различаются.
+	// Подпись лиги сервер пишет, когда её нужно показать: разные лиги,
+	// кубок или World. Если подпись есть, показываем её и при одной лиге.
+	// Страну добавляем только когда страны команд различаются.
 	const isWorld = match.league.country === 'World';
 	const hasAnyLabel = Boolean(
 		home.mainLeague ||
@@ -87,9 +87,7 @@ const PredictionRow = ({
 		home.mainLeagueCountry ||
 		away.mainLeagueCountry,
 	);
-	const showLeagues = isWorld
-		? hasAnyLabel
-		: Boolean(match.isDifferentLeagues && (home.mainLeague || away.mainLeague));
+	const showLeagues = hasAnyLabel;
 	const showCountry = isWorld
 		? true
 		: Boolean(
